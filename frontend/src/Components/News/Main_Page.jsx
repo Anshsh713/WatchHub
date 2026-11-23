@@ -112,7 +112,7 @@ export default function Main_Page() {
             className={mode === "News" ? "active" : ""}
             onClick={() => setMode("News")}
           >
-            <Clock size={18} style={{ marginRight: "8px" }} />
+            <Clock size={18} />
             Latest Scoop
           </button>
 
@@ -120,7 +120,7 @@ export default function Main_Page() {
             className={mode === "Events" ? "active" : ""}
             onClick={() => setMode("Events")}
           >
-            <Calendar size={18} style={{ marginRight: "8px" }} />
+            <Calendar size={18} />
             Major Events
           </button>
         </div>

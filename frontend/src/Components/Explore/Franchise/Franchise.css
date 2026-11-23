@@ -640,7 +640,7 @@
   font-weight: 700;
   color: var(--fx-text);
 }
-.banner-overlay {
+.FranchiseSection .banner-overlay {
   position: absolute;
   inset: 0;
   background: linear-gradient(

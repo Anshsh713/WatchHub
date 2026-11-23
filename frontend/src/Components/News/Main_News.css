@@ -75,11 +75,11 @@
 
 .mode-toggle {
   display: flex;
-  gap: 0.5rem;
-  background: rgba(26, 26, 26, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  padding: 6px;
-  border-radius: 16px;
+  gap: 4px;
+  background: var(--color-surface, #1a1a1a);
+  border: 1px solid var(--color-border, #333);
+  padding: 5px;
+  border-radius: 14px;
   width: fit-content;
   backdrop-filter: blur(10px);
 }
@@ -90,25 +90,34 @@
   border: none;
   outline: none;
   cursor: pointer;
-  padding: 12px 24px;
-  border-radius: 12px;
+  gap: 8px;
+  padding: 11px 20px;
+  border: 1px solid transparent;
+  border-radius: 10px;
   background: transparent;
   color: var(--color-text-secondary);
   font-size: 0.95rem;
   font-weight: 600;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 .mode-toggle button:hover {
-  color: white;
-  background: rgba(255, 255, 255, 0.03);
+  color: var(--color-text-main);
+  background: var(--color-surface-hover, #2a2a2a);
 }
 
 .mode-toggle button.active {
-  background: linear-gradient(135deg, var(--color-primary), #ff6b6b);
-  color: white;
-  box-shadow: 0 6px 20px rgba(229, 9, 20, 0.35);
-  transform: translateY(-1px);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-main);
+}
+
+.mode-toggle button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 /* ==================== SEARCH BAR ==================== */

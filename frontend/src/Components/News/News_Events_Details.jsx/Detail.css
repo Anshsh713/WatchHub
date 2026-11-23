@@ -312,37 +312,52 @@
     border-color: rgba(255, 255, 255, 0.15);
   }
 }
-/* ── Banner (unchanged) ── */
-.banner {
+/* ── News Detail Container ── */
+.news-detail-container {
+  background-color: var(--color-bg);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* ── Banner & Bottom Shadow ── */
+.news-detail-container .banner,
+.banner.news-banner {
   position: relative;
   width: 100%;
-  height: 80vh;
+  height: 75vh;
+  min-height: 480px;
+  max-height: 720px;
   overflow: hidden;
 }
-.banner img {
+.news-detail-container .banner img,
+.banner.news-banner img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center top;
+  object-position: center 25%;
   display: block;
-  filter: brightness(0.65);
+  filter: brightness(0.7);
 }
 .banner-placeholder {
   width: 100%;
   height: 100%;
   background: #111;
 }
-.banner-overlay {
+.news-detail-container .banner-overlay,
+.news-banner-overlay {
   position: absolute;
-  bottom: 0;
-  left: 0;
+  inset: 0;
   width: 100%;
-  height: 70%;
+  height: 100%;
+  pointer-events: none;
   background: linear-gradient(
     to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.5) 40%,
-    rgba(0, 0, 0, 0.9) 75%,
+    rgba(0, 0, 0, 0.45) 0%,
+    rgba(10, 10, 10, 0.05) 25%,
+    transparent 40%,
+    rgba(10, 10, 10, 0.6) 65%,
+    rgba(10, 10, 10, 0.9) 85%,
     #0a0a0a 100%
   );
 }
@@ -351,7 +366,7 @@
 .news-main-content {
   position: relative;
   z-index: 2;
-  margin-top: -200px;
+  margin-top: -180px;
   padding: 0 5%;
   max-width: 1100px;
   margin-inline: auto;
@@ -878,8 +893,13 @@
 
 /* ── Responsive ── */
 @media (max-width: 768px) {
+  .news-detail-container .banner,
+  .banner.news-banner {
+    height: 55vh;
+    min-height: 380px;
+  }
   .news-main-content {
-    margin-top: -140px;
+    margin-top: -130px;
     padding: 0 4%;
   }
   .nd-headline {

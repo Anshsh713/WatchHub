@@ -248,13 +248,13 @@ export default function Detail() {
   return (
     <div className="news-detail-container">
       {/* Banner */}
-      <div className="banner">
+      <div className="banner news-banner">
         {newsDetails?.image ? (
           <img loading="lazy" src={newsDetails.image} alt={newsDetails.title} />
         ) : (
           <div className="banner-placeholder" />
         )}
-        <div className="banner-overlay" />
+        <div className="banner-overlay news-banner-overlay" />
       </div>
 
       <div className="news-main-content">

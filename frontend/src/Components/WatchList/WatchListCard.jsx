@@ -79,8 +79,8 @@ export default function WatchListCard({ item, onOpenEditModal }) {
   return (
     <motion.div
       className="watchlist-card"
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2 }}
+      whileHover={{ y: -5, scale: 1.02 }}
+      transition={{ duration: 0.3 }}
       onClick={handleCardClick}
     >
       <div className="watchlist-poster-container">
@@ -100,14 +100,6 @@ export default function WatchListCard({ item, onOpenEditModal }) {
 
         {/* Badges on poster */}
         <div className="watchlist-card-top-tags">
-          <span className="media-type-tag">
-            {item.mediaType === "movie"
-              ? "Movie"
-              : item.mediaType === "anime"
-                ? "Anime"
-                : "TV Series"}
-          </span>
-
           <span
             className="watchlist-status-badge"
             style={{
@@ -198,7 +190,12 @@ export default function WatchListCard({ item, onOpenEditModal }) {
           <h4>{item.title}</h4>
 
           <div className="watchlist-card-meta">
-            {year && <span>{year}</span>}
+            <div className="watchlist-card-meta-details">
+              {year && <span>{year}</span>}
+              <span className="watchlist-media-type-tag">
+                {item.mediaType === "movie" ? "Movie" : "Series"}
+              </span>
+            </div>
 
             {item.personalRating ? (
               <span className="personal-rating-chip" title={`Your Rating: ${item.personalRating}/10`}>

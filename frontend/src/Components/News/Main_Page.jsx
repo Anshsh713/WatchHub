@@ -149,16 +149,29 @@ export default function Main_Page() {
             const Icon = cat.icon;
 
             return (
-              <button
+              <motion.button
                 key={cat.id}
                 className={`category-pill ${
                   category === cat.id ? "active" : ""
                 }`}
                 onClick={() => setCategory(cat.id)}
+                aria-pressed={category === cat.id}
+                whileTap={{ scale: 0.98 }}
               >
+                {category === cat.id && (
+                  <motion.span
+                    className={`category-pill-highlight ${cat.id}`}
+                    layoutId="insider-category-highlight"
+                    transition={{
+                      type: "spring",
+                      stiffness: 400,
+                      damping: 30,
+                    }}
+                  />
+                )}
                 <Icon size={16} />
                 <span>{cat.label}</span>
-              </button>
+              </motion.button>
             );
           })}
         </div>

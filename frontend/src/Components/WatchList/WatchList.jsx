@@ -14,10 +14,7 @@ import {
   Calendar,
   History,
   Star,
-  Film,
-  Tv,
   Sparkles,
-  Layers,
   ArrowUpDown,
   Bell,
   X,
@@ -47,10 +44,10 @@ const SORT_OPTIONS = [
 ];
 
 const MEDIA_TYPE_TABS = [
-  { id: "all", label: "All Items", icon: Layers },
-  { id: "movie", label: "Movies", icon: Film },
-  { id: "tv", label: "TV Shows", icon: Tv },
-  { id: "anime", label: "Anime", icon: Sparkles },
+  { id: "all", label: "All Items" },
+  { id: "movie", label: "Movies" },
+  { id: "tv", label: "Shows" },
+  { id: "anime", label: "Anime" },
 ];
 
 export default function WatchList() {
@@ -164,7 +161,11 @@ export default function WatchList() {
     const pages = [];
     pages.push(1);
     if (page > 3) pages.push("...");
-    for (let i = Math.max(2, page - 1); i <= Math.min(totalPages - 1, page + 1); i++) {
+    for (
+      let i = Math.max(2, page - 1);
+      i <= Math.min(totalPages - 1, page + 1);
+      i++
+    ) {
       pages.push(i);
     }
     if (page < totalPages - 2) pages.push("...");
@@ -195,7 +196,11 @@ export default function WatchList() {
         modalNotes,
       );
       if (modalStatus !== editModalItem.status) {
-        await updateStatus(editModalItem.tmdbId, editModalItem.mediaType, modalStatus);
+        await updateStatus(
+          editModalItem.tmdbId,
+          editModalItem.mediaType,
+          modalStatus,
+        );
       }
       closeEditModal();
     } catch (err) {
@@ -214,15 +219,8 @@ export default function WatchList() {
       <div className="watchlist-hero">
         <div className="watchlist-hero-content">
           <div className="watchlist-title-wrap">
-            <span className="watchlist-badge">
-              <Bookmark size={14} /> PERSONAL MEDIA TRACKER
-            </span>
-            <h1>My WatchList</h1>
-            <p>
-              Manage your queue, track your viewing status, rate what you've seen, and get release reminders.
-            </p>
+            <h2>My WatchList</h2>
           </div>
-
           <div className="watchlist-hero-actions">
             <button
               className={`watchlist-history-btn ${historyOpen ? "active" : ""}`}
@@ -230,7 +228,9 @@ export default function WatchList() {
             >
               <History size={17} />
               <span>Watch History</span>
-              {history.total > 0 && <span className="history-count-badge">{history.total}</span>}
+              {history.total > 0 && (
+                <span className="history-count-badge">{history.total}</span>
+              )}
             </button>
           </div>
         </div>
@@ -289,7 +289,9 @@ export default function WatchList() {
                           key={item._id}
                           item={item}
                           onUnwatch={markAsUnwatched}
-                          onNavigate={() => navigate(`/media/${item.mediaType}/${item.tmdbId}`)}
+                          onNavigate={() =>
+                            navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                          }
                         />
                       ))}
                     </div>
@@ -306,7 +308,9 @@ export default function WatchList() {
                           key={item._id}
                           item={item}
                           onUnwatch={markAsUnwatched}
-                          onNavigate={() => navigate(`/media/${item.mediaType}/${item.tmdbId}`)}
+                          onNavigate={() =>
+                            navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                          }
                         />
                       ))}
                     </div>
@@ -316,14 +320,18 @@ export default function WatchList() {
                 {/* Older */}
                 {history.older.length > 0 && (
                   <div className="history-group">
-                    <span className="history-group-tag">PREVIOUSLY WATCHED</span>
+                    <span className="history-group-tag">
+                      PREVIOUSLY WATCHED
+                    </span>
                     <div className="history-items-row">
                       {history.older.map((item) => (
                         <HistoryItemCard
                           key={item._id}
                           item={item}
                           onUnwatch={markAsUnwatched}
-                          onNavigate={() => navigate(`/media/${item.mediaType}/${item.tmdbId}`)}
+                          onNavigate={() =>
+                            navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                          }
                         />
                       ))}
                     </div>
@@ -346,7 +354,10 @@ export default function WatchList() {
                 </span>
                 <div>
                   <h2>Upcoming in Your WatchList</h2>
-                  <p>Saved titles scheduled to release soon — get ready for premiere day.</p>
+                  <p>
+                    Saved titles scheduled to release soon — get ready for
+                    premiere day.
+                  </p>
                 </div>
               </div>
 
@@ -361,7 +372,9 @@ export default function WatchList() {
                   key={`${item.mediaType}-${item.tmdbId}`}
                   className="upcoming-watchlist-card"
                   whileHover={{ y: -4 }}
-                  onClick={() => navigate(`/media/${item.mediaType}/${item.tmdbId}`)}
+                  onClick={() =>
+                    navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                  }
                 >
                   <div className="upcoming-card-poster">
                     {item.posterPath ? (
@@ -372,7 +385,9 @@ export default function WatchList() {
                     ) : (
                       <div className="placeholder-poster" />
                     )}
-                    <span className="upcoming-card-tag">{item.mediaType?.toUpperCase()}</span>
+                    <span className="upcoming-card-tag">
+                      {item.mediaType?.toUpperCase()}
+                    </span>
                   </div>
 
                   <div className="upcoming-card-info">
@@ -383,11 +398,14 @@ export default function WatchList() {
                     </div>
                     {item.releaseDate && (
                       <span className="upcoming-exact-date">
-                        {new Date(item.releaseDate).toLocaleDateString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
+                        {new Date(item.releaseDate).toLocaleDateString(
+                          "en-US",
+                          {
+                            month: "short",
+                            day: "numeric",
+                            year: "numeric",
+                          },
+                        )}
                       </span>
                     )}
                   </div>
@@ -402,17 +420,31 @@ export default function WatchList() {
           {/* Media Type Tabs */}
           <div className="watchlist-type-tabs">
             {MEDIA_TYPE_TABS.map((tab) => {
-              const Icon = tab.icon;
               const isActive = mediaType === tab.id;
               return (
-                <button
+                <motion.button
                   key={tab.id}
                   className={`type-tab-btn ${isActive ? "active" : ""}`}
                   onClick={() => handleMediaTypeChange(tab.id)}
+                  aria-pressed={isActive}
+                  initial={false}
+                  animate={{ color: isActive ? "#fff" : "#aaa" }}
+                  transition={{ color: { duration: 0.3, ease: "easeOut" } }}
+                  whileTap={{ scale: 0.98 }}
                 >
-                  <Icon size={16} />
+                  {isActive && (
+                    <motion.span
+                      className={`watchlist-filter-highlight ${tab.id}`}
+                      layoutId="watchlist-filter-highlight"
+                      transition={{
+                        type: "spring",
+                        stiffness: 400,
+                        damping: 30,
+                      }}
+                    />
+                  )}
                   <span>{tab.label}</span>
-                </button>
+                </motion.button>
               );
             })}
           </div>
@@ -428,7 +460,10 @@ export default function WatchList() {
                 onChange={(e) => setSearchInput(e.target.value)}
               />
               {searchInput && (
-                <button className="clear-search-btn" onClick={() => setSearchInput("")}>
+                <button
+                  className="clear-search-btn"
+                  onClick={() => setSearchInput("")}
+                >
                   <X size={14} />
                 </button>
               )}
@@ -478,7 +513,13 @@ export default function WatchList() {
           </div>
         ) : watchlist.length === 0 ? (
           <EmptyWatchList
-            type={searchQuery ? "search" : statusFilter !== "all" ? statusFilter : "default"}
+            type={
+              searchQuery
+                ? "search"
+                : statusFilter !== "all"
+                  ? statusFilter
+                  : "default"
+            }
             searchQuery={searchQuery}
             onClearFilter={() => {
               setSearchInput("");
@@ -512,7 +553,9 @@ export default function WatchList() {
 
                 {buildPageNumbers().map((p, idx) =>
                   p === "..." ? (
-                    <span key={`ellipsis-${idx}`} className="page-ellipsis">…</span>
+                    <span key={`ellipsis-${idx}`} className="page-ellipsis">
+                      …
+                    </span>
                   ) : (
                     <button
                       key={p}
@@ -521,7 +564,7 @@ export default function WatchList() {
                     >
                       {p}
                     </button>
-                  )
+                  ),
                 )}
 
                 <button
@@ -616,9 +659,14 @@ export default function WatchList() {
                       key={starVal}
                       type="button"
                       className={`star-btn ${starVal <= modalRating ? "filled" : ""}`}
-                      onClick={() => setModalRating(modalRating === starVal ? 0 : starVal)}
+                      onClick={() =>
+                        setModalRating(modalRating === starVal ? 0 : starVal)
+                      }
                     >
-                      <Star size={20} fill={starVal <= modalRating ? "#facc15" : "none"} />
+                      <Star
+                        size={20}
+                        fill={starVal <= modalRating ? "#facc15" : "none"}
+                      />
                     </button>
                   ))}
                 </div>
@@ -638,7 +686,11 @@ export default function WatchList() {
               </div>
 
               <div className="modal-footer-actions">
-                <button type="button" className="btn-cancel" onClick={closeEditModal}>
+                <button
+                  type="button"
+                  className="btn-cancel"
+                  onClick={closeEditModal}
+                >
                   Cancel
                 </button>
                 <button
@@ -668,7 +720,10 @@ function HistoryItemCard({ item, onUnwatch, onNavigate }) {
     <div className="history-card" onClick={onNavigate}>
       <div className="history-card-poster">
         {item.posterPath ? (
-          <img src={`https://image.tmdb.org/t/p/w200${item.posterPath}`} alt={item.title} />
+          <img
+            src={`https://image.tmdb.org/t/p/w200${item.posterPath}`}
+            alt={item.title}
+          />
         ) : (
           <div className="placeholder-poster" />
         )}
@@ -676,7 +731,9 @@ function HistoryItemCard({ item, onUnwatch, onNavigate }) {
 
       <div className="history-card-info">
         <h4>{item.title}</h4>
-        <span className="history-card-type">{item.mediaType?.toUpperCase()}</span>
+        <span className="history-card-type">
+          {item.mediaType?.toUpperCase()}
+        </span>
         <button
           className="history-unwatch-btn"
           onClick={(e) => {

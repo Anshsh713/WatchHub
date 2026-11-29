@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useAuth } from "../../Context/UserContext";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, X } from "lucide-react";
@@ -11,6 +11,8 @@ export default function Signup({ stateReset }) {
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  const errorTimeoutRef = useRef(null);
 
   const context = useAuth();
   if (!context) {
@@ -28,11 +30,34 @@ export default function Signup({ stateReset }) {
   const [otp, setOtp] = useState("");
   const [resending, setResending] = useState(false);
 
+  const verifyOtp = async () => {
+    if (loading) return;
+    if (!otp || otp.length !== 6) {
+      setError("Please enter a valid 6-digit OTP");
+      settingerror();
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      await SignupVerify(username, email, password, otp);
+      setOtp("");
+      setShowOtp(false);
+      setWant(false);
+      navigate("/");
+    } catch (error) {
+      setError(error.message || "Verification failed");
+      settingerror();
+    }
+    setLoading(false);
+  };
+
   useEffect(() => {
     if (!showOtp) return;
 
     const handleKeyDown = (e) => {
-      if (e.key === "Enter") {
+      if (e.key === "Enter" && !loading) {
         verifyOtp();
       }
     };
@@ -42,9 +67,23 @@ export default function Signup({ stateReset }) {
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [showOtp, otp]);
+  }, [showOtp, otp, loading, username, email, password]);
+
+  const settingerror = (duration = 4000) => {
+    if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
+    errorTimeoutRef.current = setTimeout(() => {
+      setError("");
+    }, duration);
+  };
 
   useEffect(() => {
+    return () => {
+      if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
     setUsername("");
     setEmail("");
     setPassword("");
@@ -52,27 +91,23 @@ export default function Signup({ stateReset }) {
     setLoading(false);
     setShowPassword(false);
     setShowOtp(false);
+    setWant(false);
   }, [stateReset]);
-
-  const settingerror = () => {
-    setTimeout(() => {
-      setError("");
-    }, 2000);
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError("");
 
-    if (!username) {
+    if (!username.trim()) {
       setError("Username is required");
       settingerror();
       setLoading(false);
       return;
     }
 
-    if (!email) {
+    if (!email.trim()) {
       setError("Email is required");
       settingerror();
       setLoading(false);
@@ -108,28 +143,8 @@ export default function Signup({ stateReset }) {
 
   const togglePassword = () => setShowPassword(!showPassword);
 
-  const verifyOtp = async () => {
-    if (!otp || otp.length !== 6) {
-      setError("Please enter a valid 6-digit OTP");
-      settingerror();
-      return;
-    }
-
-    setLoading(true);
-
-    try {
-      await SignupVerify(username, email, password, otp);
-      setOtp("");
-      setShowOtp(false);
-      navigate("/");
-    } catch (error) {
-      setError(error.message || "Verification failed");
-      settingerror();
-    }
-    setLoading(false);
-  };
-
   const resendOtp = async () => {
+    if (resending) return;
     setResending(true);
     try {
       setOtp("");
@@ -144,8 +159,9 @@ export default function Signup({ stateReset }) {
     setResending(false);
   };
 
-  const closeOtp = async () => {
+  const closeOtp = () => {
     setShowOtp(false);
+    setWant(false);
     setOtp("");
     setError("");
   };
@@ -180,7 +196,11 @@ export default function Signup({ stateReset }) {
               autoComplete="new-password"
               onChange={(e) => setPassword(e.target.value)}
             />
-            <button type="button" onClick={togglePassword}>
+            <button
+              type="button"
+              onClick={togglePassword}
+              aria-label="Toggle password visibility"
+            >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
             </button>
           </div>
@@ -198,33 +218,42 @@ export default function Signup({ stateReset }) {
           <p>Or sign up with</p>
         </div>
         <div className="social-Platform">
-          <button type="button">
+          <button type="button" aria-label="Sign up with Google">
             <i className="fa-brands fa-google"></i>
           </button>
-          <button type="button">
+          <button type="button" aria-label="Sign up with Github">
             <i className="fa-brands fa-github"></i>
           </button>
         </div>
       </div>
 
       {showOtp && (
-        <div className="otp-overlay" onClick={() => setWant(!want)}>
+        <div
+          className="otp-overlay"
+          onClick={() => {
+            if (want) setWant(false);
+            else setWant(true);
+          }}
+        >
           <div className="otp-box" onClick={(e) => e.stopPropagation()}>
             <div className="title">
               <h2>Email Verification</h2>
-              <button onClick={() => setWant(!want)}>
+              <button
+                type="button"
+                onClick={() => setWant(true)}
+                aria-label="Close OTP verification"
+              >
                 <X size={24} />
               </button>
             </div>
 
-            <p className="otp-subtext">
+            <div className="otp-subtext">
               <div className="otp-header">
-                Enter the 6-digit code sent to
+                <span>Enter the 6-digit code sent to</span>
                 <Timer key={timerKey} duration={otptimer} />
               </div>
-              <br />
-              <b>{email}</b>
-            </p>
+              <p className="otp-email-display">{email}</p>
+            </div>
 
             {error && <div className="otp-error">{error}</div>}
 
@@ -233,12 +262,13 @@ export default function Signup({ stateReset }) {
               placeholder="••••••"
               value={otp}
               disabled={loading}
-              onChange={(e) => setOtp(e.target.value)}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
               maxLength={6}
               className="otp-input"
             />
 
             <button
+              type="button"
               className="otp-verify-btn"
               onClick={verifyOtp}
               disabled={loading}
@@ -247,6 +277,7 @@ export default function Signup({ stateReset }) {
             </button>
 
             <button
+              type="button"
               className="otp-resend-btn"
               onClick={resendOtp}
               disabled={resending}
@@ -255,14 +286,14 @@ export default function Signup({ stateReset }) {
             </button>
           </div>
           {want && (
-            <div className="closing-box">
+            <div className="closing-box" onClick={(e) => e.stopPropagation()}>
               <div className="heading">
                 <h2>Discard OTP verification</h2>
-                <p>Do you not want to be part of WatchHub</p>
+                <p>Do you not want to be part of WatchHub?</p>
               </div>
               <div className="selection">
-                <button onClick={closeOtp}>Discard</button>
-                <button onClick={() => setWant(!want)}>Cancel</button>
+                <button type="button" onClick={closeOtp}>Discard</button>
+                <button type="button" onClick={() => setWant(false)}>Cancel</button>
               </div>
             </div>
           )}

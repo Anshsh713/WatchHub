@@ -45,27 +45,23 @@ export const MediaProvider = ({ children }) => {
       setLoading(true);
       setError(null);
 
-      const res1 = await API.get("/media", {
-        params: { type: "all" },
-      });
-      setAll(res1.data.results);
-      const res2 = await API.get("/media", {
-        params: { type: "movie" },
-      });
-      setMovies(res2.data.results);
-      const res3 = await API.get("/media", {
-        params: { type: "tv" },
-      });
-      setTVshow(res3.data.results);
-      const res4 = await API.get("/media", {
-        params: { type: "anime" },
-      });
-      setAnime(res4.data.results);
+      const [res1, res2, res3, res4] = await Promise.allSettled([
+        API.get("/media", { params: { type: "all" } }),
+        API.get("/media", { params: { type: "movie" } }),
+        API.get("/media", { params: { type: "tv" } }),
+        API.get("/media", { params: { type: "anime" } }),
+      ]);
+
+      if (res1.status === "fulfilled") setAll(res1.value.data?.results || []);
+      if (res2.status === "fulfilled") setMovies(res2.value.data?.results || []);
+      if (res3.status === "fulfilled") setTVshow(res3.value.data?.results || []);
+      if (res4.status === "fulfilled") setAnime(res4.value.data?.results || []);
+
       setCurrentType(type);
       localStorage.setItem("mediaType", type);
-      setLoading(false);
     } catch (err) {
       setError("Failed to fetch media");
+    } finally {
       setLoading(false);
     }
   };
@@ -320,13 +316,15 @@ export const MediaProvider = ({ children }) => {
   const fetchHomeSections = async (type = currentType) => {
     try {
       setHomeLoading(true);
+      setError(null);
       const res = await API.get("/media/home-sections", {
         params: { type },
       });
-      setHomeSections(res.data);
-      setHomeLoading(false);
+      setHomeSections(res.data || {});
     } catch (err) {
       console.error("Failed to fetch home sections", err);
+      setError("Failed to load home sections");
+    } finally {
       setHomeLoading(false);
     }
   };

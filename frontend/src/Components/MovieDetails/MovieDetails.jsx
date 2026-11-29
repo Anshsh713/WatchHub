@@ -382,9 +382,7 @@ export default function MediaDetail() {
                   backdropPath: mediaDetails.images?.backdrop,
                   releaseDate: mediaDetails.theatreStatus?.releaseDate,
                   voteAverage:
-                    mediaDetails.tmdb_rating ??
-                    mediaDetails.vote_average ??
-                    0,
+                    mediaDetails.tmdb_rating ?? mediaDetails.vote_average ?? 0,
                   genres:
                     mediaDetails.genres?.map((g) => g.name || g) ||
                     mediaDetails.vibeChart?.map((v) => v.name) ||
@@ -551,7 +549,7 @@ export default function MediaDetail() {
             )}
           </div>
         </div>
-        {/* <pre>{JSON.stringify(mediaDetails, null, 2)}</pre> */}
+        {/**<pre>{JSON.stringify(mediaDetails, null, 2)}</pre>**/}
       </div>
 
       {/* Related News Section */}

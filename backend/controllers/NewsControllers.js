@@ -241,18 +241,26 @@ exports.getNews = async (req, res) => {
 
     const finalQuery = `(${query}) ${EXCLUSION_QUERY}`;
 
-    // If requesting a specific category, fetch a larger batch of articles to ensure we can fulfill standard page sizes after strict JS category filtering
-    const fetchSize = targetCat === "all" ? 40 : 60;
+    // Use a pageSize of 25 to stay within NewsAPI developer tier total result limit (max 100) across pagination
+    const fetchSize = targetCat === "all" ? 25 : 30;
 
-    const news = await NewsAPI.fetchNews({
-      q: finalQuery,
-      pageSize: fetchSize,
-      page,
-    });
+    let news;
+    try {
+      news = await NewsAPI.fetchNews({
+        q: finalQuery,
+        pageSize: fetchSize,
+        page,
+      });
+    } catch (apiError) {
+      console.warn("NewsAPI fetch failed, returning empty articles:", apiError.response?.data || apiError.message);
+      news = { articles: [] };
+    }
 
-    const articles = news.articles
+    const rawArticles = Array.isArray(news?.articles) ? news.articles : [];
+
+    const articles = rawArticles
       .filter((article) => {
-        if (!article.title || article.title === "[Removed]") return false;
+        if (!article || !article.title || article.title === "[Removed]") return false;
         if (!isEntertainmentRelated(article)) return false;
 
         // Strict Category Validation
@@ -287,15 +295,20 @@ exports.getNews = async (req, res) => {
         };
       });
 
-    const articleUrls = articles.map((a) => a.url);
-    const reactions = await NewsReaction.find({ NewsID: { $in: articleUrls } });
+    const articleUrls = articles.map((a) => a.url).filter(Boolean);
+    const reactions = articleUrls.length
+      ? await NewsReaction.find({ NewsID: { $in: articleUrls } })
+      : [];
 
     const reactionMap = {};
     reactions.forEach((r) => {
       if (!reactionMap[r.NewsID]) {
         reactionMap[r.NewsID] = { like: 0, hype: 0, shocked: 0, sad: 0 };
       }
-      reactionMap[r.NewsID][r.ReactionType]++;
+      if (r.ReactionType) {
+        reactionMap[r.NewsID][r.ReactionType] =
+          (reactionMap[r.NewsID][r.ReactionType] || 0) + 1;
+      }
     });
 
     const emojiMap = {
@@ -348,21 +361,48 @@ exports.getNewsDetails = async (req, res) => {
         message: "Article URL is required",
       });
     }
-    console.log("1");
-    console.log("PARAM:", req.params.articleUrl);
-    console.log("DECODED:", decodeURIComponent(req.params.articleUrl));
 
-    const decodedUrl = decodeURIComponent(articleUrl);
+    let decodedUrl = articleUrl;
+    try {
+      decodedUrl = decodeURIComponent(articleUrl);
+    } catch {
+      decodedUrl = articleUrl;
+    }
 
-    const news = await NewsAPI.fetchNews({
-      q: "movie OR film OR television OR anime OR gaming",
-      pageSize: 100,
-    });
-    console.log("2");
-    console.log("PARAM:", req.params.articleUrl);
-    console.log("DECODED:", decodeURIComponent(req.params.articleUrl));
+    let article = null;
 
-    const article = news.articles.find((item) => item.url === decodedUrl);
+    try {
+      const news = await NewsAPI.fetchNews({
+        q: "movie OR film OR television OR anime OR gaming",
+        pageSize: 100,
+      });
+
+      if (Array.isArray(news?.articles)) {
+        article = news.articles.find((item) => item.url === decodedUrl);
+      }
+    } catch (apiErr) {
+      console.warn("NewsAPI detail search error:", apiErr.message);
+    }
+
+    // Fallback: check SavedNews if not found in top 100
+    if (!article) {
+      const savedDoc = await SavedNews.findOne({
+        $or: [{ Url: decodedUrl }, { NewsID: decodedUrl }],
+      });
+      if (savedDoc) {
+        article = {
+          title: savedDoc.Title,
+          description: savedDoc.Description,
+          content: savedDoc.Description,
+          urlToImage: savedDoc.Image,
+          source: { name: savedDoc.Source },
+          author: "",
+          url: savedDoc.Url,
+          publishedAt: savedDoc.PublishedAt,
+          category: savedDoc.Category,
+        };
+      }
+    }
 
     if (!article) {
       return res.status(404).json({
@@ -370,9 +410,6 @@ exports.getNewsDetails = async (req, res) => {
         message: "Article not found",
       });
     }
-    console.log("3");
-    console.log("PARAM:", req.params.articleUrl);
-    console.log("DECODED:", decodeURIComponent(req.params.articleUrl));
 
     const impact = getImpact(article.title);
 
@@ -382,7 +419,7 @@ exports.getNewsDetails = async (req, res) => {
         title: article.title,
         description: article.description,
         content: article.content,
-        image: article.urlToImage || "https://via.placeholder.com/1200x600",
+        image: article.urlToImage || "https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=600&auto=format&fit=crop",
 
         source: article.source?.name,
         author: article.author,
@@ -507,11 +544,13 @@ exports.getNewsReactions = async (req, res) => {
     };
 
     reactions.forEach((reaction) => {
-      result[reaction.ReactionType]++;
+      if (reaction.ReactionType && result[reaction.ReactionType] !== undefined) {
+        result[reaction.ReactionType]++;
+      }
 
       const userId = req.user?._id;
 
-      if (userId && reaction.User.toString() === userId.toString()) {
+      if (userId && reaction.User && reaction.User.toString() === userId.toString()) {
         result.userReaction = reaction.ReactionType;
       }
     });

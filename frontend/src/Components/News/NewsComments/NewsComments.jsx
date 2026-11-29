@@ -71,9 +71,13 @@ export default function NewsComments({
 
   const handlePostComment = async () => {
     if (!commentText.trim()) return;
-    await createComment(newsId, commentText);
-    setCommentText("");
-    setWritingComment(false);
+    try {
+      await createComment(newsId, commentText);
+      setCommentText("");
+      setWritingComment(false);
+    } catch (err) {
+      console.error("Failed to post comment:", err);
+    }
   };
 
   if (error) return <p style={{ color: "#aaa", padding: "20px" }}>Error loading comments</p>;
@@ -132,76 +136,81 @@ export default function NewsComments({
           </div>
         )}
 
-        {comments.map((comment) => (
-          <motion.div
-            key={comment._id}
-            layout
-            className="nc-card"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.25 }}
-          >
-            {/* header */}
-            <div className="nc-card-header">
-              <div className="nc-user">
-                <CircleUser size={24} />
-                <div className="nc-user-meta">
-                  <h4>{comment.User?.User_Name || user?.User_Name}</h4>
-                  <p>{formatRelativeTime(comment.createdAt)}</p>
+        {comments.map((comment) => {
+          const isOwnComment =
+            user &&
+            String(comment.User?._id || comment.User) === String(user._id);
+
+          return (
+            <motion.div
+              key={comment._id}
+              layout
+              className="nc-card"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.25 }}
+            >
+              {/* header */}
+              <div className="nc-card-header">
+                <div className="nc-user">
+                  <CircleUser size={24} />
+                  <div className="nc-user-meta">
+                    <h4>{comment.User?.User_Name || user?.User_Name}</h4>
+                    <p>{formatRelativeTime(comment.createdAt)}</p>
+                  </div>
                 </div>
+
+                {/* 3-dot menu (only for own comments) */}
+                {isOwnComment && (
+                  <div className="nc-menu-wrapper">
+                    <button
+                      className="nc-menu-btn"
+                      onClick={() =>
+                        setOpenMenu(openMenu === comment._id ? null : comment._id)
+                      }
+                    >
+                      <Ellipsis size={18} />
+                    </button>
+                    <AnimatePresence>
+                      {openMenu === comment._id && (
+                        <motion.div
+                          className="nc-dropdown"
+                          initial={{ opacity: 0, scale: 0.9, y: -6 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.9, y: -6 }}
+                          transition={{ duration: 0.15 }}
+                        >
+                          <button
+                            className="nc-dropdown-item danger"
+                            onClick={() => {
+                              deleteComment(comment._id);
+                              setOpenMenu(null);
+                            }}
+                          >
+                            <Trash2 size={14} /> Delete
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )}
+
+                {/* ellipsis for others */}
+                {!isOwnComment && (
+                  <div className="nc-report">
+                    <Ellipsis size={18} />
+                  </div>
+                )}
               </div>
 
-              {/* 3-dot menu (only for own comments) */}
-              {user && comment.User?._id?.toString() === user._id?.toString() && (
-                <div className="nc-menu-wrapper">
-                  <button
-                    className="nc-menu-btn"
-                    onClick={() =>
-                      setOpenMenu(openMenu === comment._id ? null : comment._id)
-                    }
-                  >
-                    <Ellipsis size={18} />
-                  </button>
-                  <AnimatePresence>
-                    {openMenu === comment._id && (
-                      <motion.div
-                        className="nc-dropdown"
-                        initial={{ opacity: 0, scale: 0.9, y: -6 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.9, y: -6 }}
-                        transition={{ duration: 0.15 }}
-                      >
-                        <button
-                          className="nc-dropdown-item danger"
-                          onClick={() => {
-                            deleteComment(comment._id);
-                            setOpenMenu(null);
-                          }}
-                        >
-                          <Trash2 size={14} /> Delete
-                        </button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
-
-              {/* ellipsis for others */}
-              {!(user && comment.User?._id?.toString() === user._id?.toString()) && (
-                <div className="nc-report">
-                  <Ellipsis size={18} />
-                </div>
-              )}
-            </div>
-
-            {/* body */}
-            <div className="nc-card-body">
-              <p>
-                {comment.comment.slice(0, 400)}
-                {comment.comment.length > 400 ? " ...more" : ""}
-              </p>
-            </div>
+              {/* body */}
+              <div className="nc-card-body">
+                <p>
+                  {(comment.comment || "").slice(0, 400)}
+                  {(comment.comment || "").length > 400 ? " ...more" : ""}
+                </p>
+              </div>
 
             {/* actions */}
             <div className="nc-card-actions">
@@ -242,7 +251,8 @@ export default function NewsComments({
               />
             )}
           </motion.div>
-        ))}
+        );
+      })}
       </div>
 
       <div ref={bottomRef} style={{ height: "20px" }} />

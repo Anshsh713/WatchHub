@@ -23,11 +23,23 @@ export default function News_Page({ category, searchQuery }) {
 
   const [viewsMap, setViewsMap] = useState({});
 
+  // Helper to deduplicate articles by URL
+  const deduplicateArticles = (articles = []) => {
+    const seen = new Set();
+    return articles.filter((item) => {
+      if (!item?.url || seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    });
+  };
+
   // Fetch initial news when filters change
   useEffect(() => {
     const loadInitialNews = async () => {
       setCurrentPage(1);
       setHasMore(true);
+      setAccumulatedNews([]);
+      setViewsMap({});
       // We call the context fetchNews for page 1
       await fetchNews({ contentType: category, search: searchQuery, page: 1 });
     };
@@ -38,8 +50,9 @@ export default function News_Page({ category, searchQuery }) {
   // Sync accumulated news with context when page 1 is loaded
   useEffect(() => {
     if (news) {
-      setAccumulatedNews(news);
-      if (news.length === 0) {
+      const unique = deduplicateArticles(news);
+      setAccumulatedNews(unique);
+      if (unique.length === 0) {
         setHasMore(false);
       } else {
         setHasMore(true);
@@ -47,25 +60,42 @@ export default function News_Page({ category, searchQuery }) {
     }
   }, [news]);
 
-  const loadViews = async () => {
-    const temp = {};
-
-    for (const article of accumulatedNews) {
-      try {
-        temp[article.url] = await getViews(article.url);
-      } catch {
-        temp[article.url] = 0;
-      }
-    }
-
-    setViewsMap(temp);
-  };
-
+  // Concurrent, non-blocking views fetch for newly loaded articles
   useEffect(() => {
-    if (accumulatedNews.length > 0) {
-      loadViews();
-    }
-  }, [accumulatedNews]);
+    if (!accumulatedNews.length) return;
+
+    let isCancelled = false;
+
+    const unmappedArticles = accumulatedNews.filter(
+      (article) => article.url && viewsMap[article.url] === undefined,
+    );
+
+    if (unmappedArticles.length === 0) return;
+
+    Promise.all(
+      unmappedArticles.map(async (article) => {
+        try {
+          const count = await getViews(article.url);
+          return { url: article.url, count: count || 0 };
+        } catch {
+          return { url: article.url, count: 0 };
+        }
+      }),
+    ).then((results) => {
+      if (isCancelled) return;
+      setViewsMap((prev) => {
+        const next = { ...prev };
+        results.forEach(({ url, count }) => {
+          next[url] = count;
+        });
+        return next;
+      });
+    });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [accumulatedNews, viewsMap, getViews]);
 
   // Load more pages
   const handleLoadMore = async () => {
@@ -84,7 +114,9 @@ export default function News_Page({ category, searchQuery }) {
       });
 
       if (data.articles && data.articles.length > 0) {
-        setAccumulatedNews((prev) => [...prev, ...data.articles]);
+        setAccumulatedNews((prev) =>
+          deduplicateArticles([...prev, ...data.articles]),
+        );
         setCurrentPage(nextPage);
       } else {
         setHasMore(false);
@@ -100,8 +132,14 @@ export default function News_Page({ category, searchQuery }) {
   // Helper to format Date string beautifully
   const formatDate = (dateStr) => {
     if (!dateStr) return "";
-    const options = { year: "numeric", month: "short", day: "numeric" };
-    return new Date(dateStr).toLocaleDateString(undefined, options);
+    const date = new Date(dateStr);
+    return isNaN(date.getTime())
+      ? ""
+      : date.toLocaleDateString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
   };
 
   // Format views with K/M suffixes
@@ -118,8 +156,14 @@ export default function News_Page({ category, searchQuery }) {
   };
 
   // Determine border and badge class by article content or category
-  const getCategoryClass = (title = "", desc = "") => {
-    const text = (title + " " + desc).toLowerCase();
+  const getCategoryClass = (title = "", desc = "", explicitCategory = "") => {
+    if (
+      explicitCategory &&
+      ["movie", "show", "anime", "game"].includes(explicitCategory.toLowerCase())
+    ) {
+      return explicitCategory.toLowerCase();
+    }
+    const text = ((title || "") + " " + (desc || "")).toLowerCase();
     if (
       text.includes("anime") ||
       text.includes("manga") ||
@@ -201,7 +245,11 @@ export default function News_Page({ category, searchQuery }) {
     <>
       <div className="news-grid">
         {accumulatedNews.map((article) => {
-          const catClass = getCategoryClass(article.title, article.description);
+          const catClass = getCategoryClass(
+            article.title,
+            article.description,
+            article.category,
+          );
           const viewCount = viewsMap[article.url];
           const hasViews = viewCount && viewCount > 0;
 

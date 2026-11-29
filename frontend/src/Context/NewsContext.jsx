@@ -45,8 +45,10 @@ export const NewsProvider = ({ children }) => {
       const res = await API.get(`/news/${encodeURIComponent(articleUrl)}`);
 
       setNewsDetails(res.data.article);
+      return res.data.article;
     } catch (error) {
       setError(error);
+      throw error;
     } finally {
       setLoading(false);
     }
@@ -75,6 +77,7 @@ export const NewsProvider = ({ children }) => {
       return res.data;
     } catch (err) {
       console.error(err);
+      throw err;
     }
   };
 
@@ -102,6 +105,7 @@ export const NewsProvider = ({ children }) => {
       return data;
     } catch (error) {
       console.error(error);
+      throw error;
     }
   };
 
@@ -116,6 +120,8 @@ export const NewsProvider = ({ children }) => {
       return data.saved;
     } catch (error) {
       console.error(error);
+      setIsSaved(false);
+      return false;
     }
   };
 
@@ -133,15 +139,17 @@ export const NewsProvider = ({ children }) => {
 
   const addView = async (NewsID) => {
     try {
-      await API.post(
+      const res = await API.post(
         "/news/view",
         { NewsID },
         {
           headers: { Authorization: `Bearer ${localStorage.getItem("token")}` },
         },
       );
+      return res.data?.views;
     } catch (error) {
       console.error("Error adding view:", error);
+      return null;
     }
   };
 

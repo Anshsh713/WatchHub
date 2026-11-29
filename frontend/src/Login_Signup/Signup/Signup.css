@@ -143,8 +143,18 @@
   color: #ff4d4d;
   font-size: 0.85rem;
   text-align: center;
-  min-height: 20px;
-  margin-bottom: 10px;
+  background: rgba(255, 77, 77, 0.1);
+  padding: 10px;
+  border-radius: 4px;
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+.otp-email-display {
+  color: var(--color-text-main);
+  font-weight: 700;
+  margin-top: 5px;
+  word-break: break-all;
 }
 
 /* OTP Overlay - Glassmorphism Modal */

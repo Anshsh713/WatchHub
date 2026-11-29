@@ -773,6 +773,7 @@ exports.getHomeSections = async (req, res) => {
         : {};
 
     // 4. Upcoming
+    const todayStr = new Date().toISOString().split("T")[0];
     const upcomingEp =
       type === "tv"
         ? "/discover/tv"
@@ -781,12 +782,12 @@ exports.getHomeSections = async (req, res) => {
         : "/movie/upcoming";
     const upcomingParams =
       type === "tv"
-        ? { "first_air_date.gte": "2025-01-01", sort_by: "popularity.desc" }
+        ? { "first_air_date.gte": todayStr, sort_by: "popularity.desc" }
         : type === "anime"
         ? {
             with_genres: 16,
             with_original_language: "ja",
-            "first_air_date.gte": "2024-01-01",
+            "first_air_date.gte": todayStr,
             sort_by: "popularity.desc",
           }
         : {};

@@ -21,6 +21,7 @@ exports.createComments = async (req, res) => {
       existingComment.comment = comment;
 
       await existingComment.save();
+      await existingComment.populate("User", "User_Name");
 
       return res.json({
         message: "Comment updated successfully",
@@ -36,6 +37,7 @@ exports.createComments = async (req, res) => {
     });
 
     await newComment.save();
+    await newComment.populate("User", "User_Name");
 
     return res.status(201).json({
       message: "Comment created successfully",
@@ -336,6 +338,7 @@ exports.getCommentsByNews = async (req, res) => {
 exports.getReplies = async (req, res) => {
   try {
     const { commentId } = req.params;
+    const userId = req.user?._id;
 
     const comment = await NewsComment.findById(commentId)
       .populate("replies.user", "User_Name")
@@ -347,9 +350,13 @@ exports.getReplies = async (req, res) => {
       });
     }
 
-    const replies = comment.replies.map((reply) => ({
+    const replies = (comment.replies || []).map((reply) => ({
       ...reply,
       likesCount: reply.likes?.length || 0,
+      isLiked:
+        userId && reply.likes
+          ? reply.likes.some((id) => id.toString() === userId.toString())
+          : false,
     }));
 
     res.json({

@@ -5,8 +5,22 @@ import "./Home.css";
 
 export default function HeroCarousel() {
   const { mediaMap, loading, currentType } = useMedia();
-  const selectedMedia = mediaMap[currentType] || [];
   const [currentIndex, setCurrentIndex] = useState(0);
+
+  // Filter for valid items with backdrop and title/name
+  const selectedMedia = useMemo(() => {
+    const list = Array.isArray(mediaMap?.[currentType])
+      ? mediaMap[currentType]
+      : [];
+    return list.filter(
+      (item) => item && item.backdrop_path && (item.title || item.name),
+    );
+  }, [mediaMap, currentType]);
+
+  // Reset index when category tab changes
+  useEffect(() => {
+    setCurrentIndex(0);
+  }, [currentType]);
 
   // Select 5 random items effectively
   const randomSelection = useMemo(() => {
@@ -16,27 +30,30 @@ export default function HeroCarousel() {
     return shuffled.slice(0, 5);
   }, [selectedMedia]);
 
+  // Restart 5-second timer cleanly on slide change
   useEffect(() => {
-    if (randomSelection.length === 0) return;
+    if (randomSelection.length <= 1) return;
 
     const timer = setInterval(() => {
       setCurrentIndex((prev) => (prev + 1) % randomSelection.length);
     }, 5000); // 5 seconds per slide
 
     return () => clearInterval(timer);
-  }, [randomSelection]);
+  }, [randomSelection.length, currentIndex]);
 
-  if (loading || randomSelection.length === 0) {
+  const safeIndex =
+    currentIndex < randomSelection.length ? currentIndex : 0;
+  const currentItem = randomSelection[safeIndex];
+
+  if (loading || !currentItem) {
     return null; // Or a skeleton loader
   }
-
-  const currentItem = randomSelection[currentIndex];
 
   return (
     <div className="hero-carousel">
       <AnimatePresence mode="wait">
         <motion.div
-          key={currentItem.id}
+          key={currentItem.id || safeIndex}
           className="hero-slide"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -47,6 +64,12 @@ export default function HeroCarousel() {
             <img
               src={`https://image.tmdb.org/t/p/original${currentItem.backdrop_path}`}
               alt={currentItem.title || currentItem.name}
+              onError={(e) => {
+                e.target.onerror = null;
+                if (currentItem.poster_path) {
+                  e.target.src = `https://image.tmdb.org/t/p/original${currentItem.poster_path}`;
+                }
+              }}
             />
             <div className="hero-overlay"></div>
           </div>
@@ -64,7 +87,7 @@ export default function HeroCarousel() {
               animate={{ y: 0, opacity: 1 }}
               transition={{ delay: 0.3, duration: 0.5 }}
             >
-              {currentItem.overview}
+              {currentItem.overview || ""}
             </motion.p>
             <motion.div
               className="hero-actions"
@@ -80,7 +103,7 @@ export default function HeroCarousel() {
         {randomSelection.map((_, index) => (
           <button
             key={index}
-            className={`indicator-dot ${index === currentIndex ? "active" : ""}`}
+            className={`indicator-dot ${index === safeIndex ? "active" : ""}`}
             onClick={() => setCurrentIndex(index)}
           />
         ))}

@@ -22,14 +22,22 @@ function useScrollOverflowMask(scrollXProgress) {
   const maskImage = useMotionValue(
     `linear-gradient(90deg, ${opaque}, ${opaque} ${left}, ${opaque} ${rightInset}, ${transparent})`,
   );
+  const stateRef = useRef("start");
 
   useMotionValueEvent(scrollXProgress, "change", (value) => {
-    if (value <= 0.02) {
+    let nextState = "middle";
+    if (value <= 0.02) nextState = "start";
+    else if (value >= 0.98) nextState = "end";
+
+    if (stateRef.current === nextState) return;
+    stateRef.current = nextState;
+
+    if (nextState === "start") {
       animate(
         maskImage,
         `linear-gradient(90deg, ${opaque}, ${opaque} ${left}, ${opaque} ${rightInset}, ${transparent})`,
       );
-    } else if (value >= 0.98) {
+    } else if (nextState === "end") {
       animate(
         maskImage,
         `linear-gradient(90deg, ${transparent}, ${opaque} ${leftInset}, ${opaque} ${right}, ${opaque})`,
@@ -96,6 +104,7 @@ export default function HorizontalMediaList({
             <button
               className={`scroll-arrow-btn prev ${!canScrollLeft ? "disabled" : ""}`}
               onClick={() => handleScroll("left")}
+              disabled={!canScrollLeft}
               aria-label="Scroll left"
             >
               <ChevronLeft size={20} />
@@ -103,6 +112,7 @@ export default function HorizontalMediaList({
             <button
               className={`scroll-arrow-btn next ${!canScrollRight ? "disabled" : ""}`}
               onClick={() => handleScroll("right")}
+              disabled={!canScrollRight}
               aria-label="Scroll right"
             >
               <ChevronRight size={20} />
@@ -119,7 +129,8 @@ export default function HorizontalMediaList({
                   <div className="media-card skeleton-pulse" />
                 </li>
               ))
-            : media.map((item) => {
+            : media.map((item, index) => {
+                if (!item) return null;
                 const targetType =
                   item.media_type ||
                   (type === "all"
@@ -127,25 +138,31 @@ export default function HorizontalMediaList({
                       ? "tv"
                       : "movie"
                     : type);
-                const year = (
+                const year = String(
                   item.release_date ||
                   item.first_air_date ||
                   ""
                 ).split("-")[0];
 
                 return (
-                  <Link
-                    key={item.id}
-                    to={`/media/${targetType}/${item.id}`}
-                    className="media-card-link"
+                  <li
+                    key={`${item.id}-${index}`}
+                    className="media-card-wrapper"
                   >
-                    <li className="media-card-wrapper">
+                    <Link
+                      to={`/media/${targetType}/${item.id}`}
+                      className="media-card-link"
+                    >
                       <div className="media-card">
                         {item.poster_path ? (
                           <img
                             src={`https://image.tmdb.org/t/p/w500${item.poster_path}`}
                             alt={item.title || item.name}
                             loading="lazy"
+                            onError={(e) => {
+                              e.target.onerror = null;
+                              e.target.style.display = "none";
+                            }}
                           />
                         ) : (
                           <div className="media-placeholder">No Image</div>
@@ -166,8 +183,8 @@ export default function HorizontalMediaList({
                           </div>
                         </div>
                       </div>
-                    </li>
-                  </Link>
+                    </Link>
+                  </li>
                 );
               })}
         </motion.ul>

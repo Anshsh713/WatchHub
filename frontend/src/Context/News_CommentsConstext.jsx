@@ -21,6 +21,7 @@ export const NewsCommentsProvider = ({ children }) => {
   ) => {
     try {
       setLoading(true);
+      setError(null);
       const res = await API.get(
         `/comments/${encodeURIComponent(newsId)}?page=${page}&sort=${sort}&filter=${filter}`,
         {
@@ -30,12 +31,12 @@ export const NewsCommentsProvider = ({ children }) => {
         },
       );
       if (page === 1) {
-        setComments(res.data.comments);
+        setComments(res.data.comments || []);
       } else {
-        setComments((prev) => [...prev, ...res.data.comments]);
+        setComments((prev) => [...prev, ...(res.data.comments || [])]);
       }
-      setTotalPages(res.data.totalPages);
-      setCurrentPage(res.data.currentPage);
+      setTotalPages(res.data.totalPages || 1);
+      setCurrentPage(res.data.currentPage || 1);
     } catch (err) {
       setError(err);
     } finally {
@@ -60,7 +61,7 @@ export const NewsCommentsProvider = ({ children }) => {
       if (res.data.isUpdate) {
         setComments((prev) =>
           prev.map((c) =>
-            c._id === res.data.comment._id ? res.data.comment : c,
+            String(c._id) === String(res.data.comment._id) ? res.data.comment : c,
           ),
         );
       } else {
@@ -70,6 +71,7 @@ export const NewsCommentsProvider = ({ children }) => {
       return res.data;
     } catch (err) {
       console.error("Create Comment Error:", err.response?.data || err.message);
+      throw err;
     } finally {
       setCreating(false);
     }
@@ -90,7 +92,7 @@ export const NewsCommentsProvider = ({ children }) => {
 
       setComments((prev) =>
         prev.map((c) =>
-          c._id === commentId
+          String(c._id) === String(commentId)
             ? { ...c, likesCount: res.data.likesCount, isLiked: res.data.isLiked }
             : c,
         ),
@@ -108,7 +110,7 @@ export const NewsCommentsProvider = ({ children }) => {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
       });
-      setComments((prev) => prev.filter((c) => c._id !== commentId));
+      setComments((prev) => prev.filter((c) => String(c._id) !== String(commentId)));
     } catch (err) {
       console.error("Delete Comment Error:", err);
     }
@@ -134,7 +136,7 @@ export const NewsCommentsProvider = ({ children }) => {
 
       setComments((prev) =>
         prev.map((c) =>
-          c._id === commentId
+          String(c._id) === String(commentId)
             ? { ...c, repliesCount: (c.repliesCount || 0) + 1 }
             : c,
         ),
@@ -160,7 +162,7 @@ export const NewsCommentsProvider = ({ children }) => {
       setRepliesMap((prev) => ({
         ...prev,
         [commentId]: prev[commentId]?.map((r) =>
-          r._id === replyId
+          String(r._id) === String(replyId)
             ? { ...r, likesCount: res.data.likesCount, isLiked: res.data.isLiked }
             : r,
         ),

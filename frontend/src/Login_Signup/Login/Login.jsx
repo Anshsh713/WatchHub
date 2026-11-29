@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../Context/UserContext.jsx";
 import { Eye, EyeOff } from "lucide-react";
@@ -21,10 +21,13 @@ export default function Login({ stateReset }) {
   const [resetEmail, setResetEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [resetError, setResetError] = useState("");
   const [want, setWant] = useState(false);
   const [otptimer, setOtptimer] = useState(0);
   const [timerKey, setTimerKey] = useState(0);
+
+  const errorTimeoutRef = useRef(null);
 
   const context = useAuth();
   if (!context) {
@@ -40,14 +43,22 @@ export default function Login({ stateReset }) {
 
   const navigate = useNavigate();
 
-  const ResetingERROR = () => {
-    setTimeout(() => {
+  const ResetingERROR = (duration = 4000) => {
+    if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
+    errorTimeoutRef.current = setTimeout(() => {
       setError("");
       setResetError("");
-    }, 2000);
+    }, duration);
   };
 
   useEffect(() => {
+    return () => {
+      if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (errorTimeoutRef.current) clearTimeout(errorTimeoutRef.current);
     setEmail("");
     setPassword("");
     setResetEmail("");
@@ -56,12 +67,15 @@ export default function Login({ stateReset }) {
     setNewPassword("");
     setLoading(false);
     setShowPassword(false);
+    setShowNewPassword(false);
     setShowReset(false);
     setResetStep(null);
+    setWant(false);
   }, [stateReset]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     setLoading(true);
     setError("");
 
@@ -95,6 +109,7 @@ export default function Login({ stateReset }) {
   };
 
   const handleSendOTP = async () => {
+    if (loading) return;
     if (!resetEmail) {
       setResetError("Please enter your email");
       ResetingERROR();
@@ -115,6 +130,7 @@ export default function Login({ stateReset }) {
   };
 
   const handleVerifyOTP = async () => {
+    if (loading) return;
     if (!otp) {
       setResetError("Please enter your OTP");
       ResetingERROR();
@@ -135,6 +151,7 @@ export default function Login({ stateReset }) {
   };
 
   const handlePasswordReseting = async () => {
+    if (loading) return;
     if (!newPassword) {
       setResetError("Please enter your New Password");
       ResetingERROR();
@@ -150,6 +167,7 @@ export default function Login({ stateReset }) {
       setResetEmail("");
       setOtp("");
       setNewPassword("");
+      setWant(false);
     } catch (err) {
       setResetError(err.message);
       ResetingERROR();
@@ -158,6 +176,7 @@ export default function Login({ stateReset }) {
   };
 
   const resendOtp = async () => {
+    if (resending) return;
     try {
       setResending(true);
       setOtp("");
@@ -177,8 +196,10 @@ export default function Login({ stateReset }) {
     setNewPassword("");
     setLoading(false);
     setShowPassword(false);
+    setShowNewPassword(false);
     setShowReset(false);
     setResetStep(null);
+    setWant(false);
   };
 
   const renderResetFlow = () => {
@@ -195,8 +216,9 @@ export default function Login({ stateReset }) {
         >
           <h3 style={{ fontSize: "1.2rem" }}>Reset Password</h3>
           <button
+            type="button"
             onClick={() => {
-              setWant(!want);
+              setWant(true);
             }}
             style={{ color: "var(--color-text-secondary)" }}
           >
@@ -224,6 +246,7 @@ export default function Login({ stateReset }) {
               />
             </div>
             <button
+              type="button"
               className="submit-btn"
               disabled={loading}
               onClick={handleSendOTP}
@@ -243,7 +266,8 @@ export default function Login({ stateReset }) {
                 placeholder="Enter OTP"
                 value={otp}
                 disabled={loading}
-                onChange={(e) => setOtp(e.target.value)}
+                maxLength={6}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
@@ -253,13 +277,15 @@ export default function Login({ stateReset }) {
               />
             </div>
             <button
+              type="button"
               className="submit-btn"
               onClick={handleVerifyOTP}
               disabled={loading}
             >
-              {loading ? "Verifing OTP..." : "Verify OTP"}
+              {loading ? "Verifying OTP..." : "Verify OTP"}
             </button>
             <button
+              type="button"
               className="otp-resend-btn"
               onClick={resendOtp}
               disabled={resending}
@@ -272,7 +298,7 @@ export default function Login({ stateReset }) {
           <>
             <div className="input-group">
               <input
-                type="password"
+                type={showNewPassword ? "text" : "password"}
                 placeholder="New Password"
                 value={newPassword}
                 disabled={loading}
@@ -284,25 +310,36 @@ export default function Login({ stateReset }) {
                   }
                 }}
               />
+              <button
+                type="button"
+                className="password-toggle"
+                onClick={() => setShowNewPassword(!showNewPassword)}
+                aria-label="Toggle password visibility"
+              >
+                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
             <button
+              type="button"
               className="submit-btn"
               onClick={handlePasswordReseting}
               disabled={loading}
             >
-              {loading ? "Reseting Password" : "Reset Password"}
+              {loading ? "Resetting Password..." : "Reset Password"}
             </button>
           </>
         )}
         {want && (
-          <div className="closing-box">
-            <div className="heading">
-              <h2>Discard Password Reset</h2>
-              <p>You Remember Your Password Now</p>
-            </div>
-            <div className="selection">
-              <button onClick={closeReset}>Yes</button>
-              <button onClick={() => setWant(!want)}>No</button>
+          <div className="otp-overlay" onClick={() => setWant(false)}>
+            <div className="closing-box" onClick={(e) => e.stopPropagation()}>
+              <div className="heading">
+                <h2>Discard Password Reset</h2>
+                <p>You remember your password now?</p>
+              </div>
+              <div className="selection">
+                <button type="button" onClick={closeReset}>Yes</button>
+                <button type="button" onClick={() => setWant(false)}>No</button>
+              </div>
             </div>
           </div>
         )}

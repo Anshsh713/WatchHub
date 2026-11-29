@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNews } from "../../../Context/NewsContext";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import VideoLoader from "../../Common/VideoLoader.jsx";
 import {
   ArrowRight,
@@ -20,7 +20,15 @@ import NewsComments from "../NewsComments/NewsComments.jsx";
 export default function Detail() {
   const location = useLocation();
   const navigate = useNavigate();
-  const newsDetails = location.state?.article || location.state;
+  const { articleId } = useParams();
+
+  const [articleData, setArticleData] = useState(
+    location.state?.article || (location.state?.url ? location.state : null),
+  );
+  const [loadingArticle, setLoadingArticle] = useState(!articleData);
+  const [loadError, setLoadError] = useState(null);
+
+  const newsDetails = articleData;
   const allNews = location.state?.allNews || [];
   const [views, setViews] = useState(0);
   const [viewsUpdated, setViewsUpdated] = useState(false);
@@ -32,6 +40,48 @@ export default function Detail() {
   const [showReactionPicker, setShowReactionPicker] = useState(false);
   const viewUpdateTimeoutRef = useRef(null);
   const reactionPickerRef = useRef(null);
+  const sortMenuRef = useRef(null);
+
+  const [localIsSaved, setLocalIsSaved] = useState(false);
+
+  const {
+    fetchNewsDetails,
+    getNewsReactions,
+    toggleReaction,
+    checkBookmark,
+    toggleBookmark,
+    addView,
+    getViews,
+  } = useNews();
+
+  // Load article if accessed directly via URL or on page refresh
+  useEffect(() => {
+    if (location.state?.article) {
+      setArticleData(location.state.article);
+      setLoadingArticle(false);
+      return;
+    }
+
+    if (articleId) {
+      setLoadingArticle(true);
+      setLoadError(null);
+      fetchNewsDetails(articleId)
+        .then((art) => {
+          if (art) {
+            setArticleData(art);
+          } else {
+            setLoadError("Article not found");
+          }
+        })
+        .catch((err) => {
+          console.error("Error loading article:", err);
+          setLoadError("Failed to load article");
+        })
+        .finally(() => {
+          setLoadingArticle(false);
+        });
+    }
+  }, [articleId, location.state]);
 
   const relatedNews = allNews
     .filter(
@@ -41,16 +91,6 @@ export default function Detail() {
     )
     .slice(0, 5);
 
-  const {
-    getNewsReactions,
-    toggleReaction,
-    isSaved,
-    checkBookmark,
-    toggleBookmark,
-    addView,
-    getViews,
-  } = useNews();
-
   const [reactionStats, setReactionStats] = useState({
     like: 0,
     hype: 0,
@@ -58,6 +98,19 @@ export default function Detail() {
     sad: 0,
     userReaction: null,
   });
+
+  // Reset local state when switching articles
+  useEffect(() => {
+    setViews(0);
+    setReactionStats({
+      like: 0,
+      hype: 0,
+      shocked: 0,
+      sad: 0,
+      userReaction: null,
+    });
+    setLocalIsSaved(false);
+  }, [newsDetails?.url]);
 
   useEffect(() => {
     if (newsDetails?.url) {
@@ -67,11 +120,15 @@ export default function Detail() {
         })
         .catch((err) => console.error("Error loading reactions:", err));
     }
-  }, [newsDetails]);
+  }, [newsDetails?.url]);
 
   useEffect(() => {
-    if (newsDetails?.url) checkBookmark(newsDetails.url);
-  }, [newsDetails]);
+    if (newsDetails?.url) {
+      checkBookmark(newsDetails.url).then((saved) => {
+        setLocalIsSaved(Boolean(saved));
+      });
+    }
+  }, [newsDetails?.url]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -81,6 +138,12 @@ export default function Detail() {
       ) {
         setShowReactionPicker(false);
       }
+      if (
+        sortMenuRef.current &&
+        !sortMenuRef.current.contains(event.target)
+      ) {
+        setShowSortMenu(false);
+      }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -88,6 +151,8 @@ export default function Detail() {
 
   const handleReactionClick = async (type) => {
     if (!newsDetails?.url) return;
+
+    const previousReaction = { ...reactionStats };
 
     setReactionStats((prev) => {
       const next = { ...prev };
@@ -107,9 +172,8 @@ export default function Detail() {
     try {
       await toggleReaction(newsDetails.url, type);
     } catch (err) {
-      console.error("Failed to toggle reaction:", err);
-      const data = await getNewsReactions(newsDetails.url);
-      if (data && data.reactions) setReactionStats(data.reactions);
+      console.error("Failed to toggle reaction, rolling back:", err);
+      setReactionStats(previousReaction);
     }
   };
 
@@ -121,14 +185,35 @@ export default function Detail() {
     sad: "Sad",
   };
 
-  const getCategoryClass = (title = "", desc = "") => {
-    const text = (title + " " + desc).toLowerCase();
-    if (text.includes("anime") || text.includes("manga")) return "anime";
-    if (text.includes("game") || text.includes("gaming")) return "game";
+  const getCategoryClass = (title = "", desc = "", explicitCategory = "") => {
+    if (
+      explicitCategory &&
+      ["movie", "show", "anime", "game"].includes(explicitCategory.toLowerCase())
+    ) {
+      return explicitCategory.toLowerCase();
+    }
+    const text = ((title || "") + " " + (desc || "")).toLowerCase();
+    if (
+      text.includes("anime") ||
+      text.includes("manga") ||
+      text.includes("crunchyroll") ||
+      text.includes("naruto")
+    )
+      return "anime";
+    if (
+      text.includes("game") ||
+      text.includes("gaming") ||
+      text.includes("playstation") ||
+      text.includes("xbox") ||
+      text.includes("nintendo") ||
+      text.includes("steam")
+    )
+      return "game";
     if (
       text.includes("television") ||
       text.includes("series") ||
       text.includes("netflix") ||
+      text.includes("hbo") ||
       text.includes("show")
     )
       return "show";
@@ -137,11 +222,14 @@ export default function Detail() {
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "";
-    return new Date(dateStr).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
+    const date = new Date(dateStr);
+    return isNaN(date.getTime())
+      ? ""
+      : date.toLocaleDateString(undefined, {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
   };
 
   // Format views with K/M suffixes
@@ -164,6 +252,7 @@ export default function Detail() {
   }, []);
 
   const handleShare = async () => {
+    if (!newsDetails?.url) return;
     const watchhubLink = `${window.location.origin}/news/${encodeURIComponent(newsDetails.url)}`;
 
     try {
@@ -173,7 +262,7 @@ export default function Detail() {
           text: newsDetails.description,
           url: watchhubLink,
         });
-      } else {
+      } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(watchhubLink);
         setShowCopiedFeedback(true);
         setTimeout(() => setShowCopiedFeedback(false), 2000);
@@ -190,31 +279,21 @@ export default function Detail() {
       if (!newsDetails?.url) return;
 
       try {
-        // Get current views before adding
         const currentViews = await getViews(newsDetails.url);
+        setViews(currentViews || 0);
 
-        // Add new view
-        await addView(newsDetails.url);
-
-        // Get updated total
-        const totalViews = await getViews(newsDetails.url);
-
-        // Only trigger animation if views actually increased
-        if (totalViews > (currentViews || 0)) {
-          setViews(totalViews);
+        const updatedViews = await addView(newsDetails.url);
+        if (updatedViews && updatedViews > (currentViews || 0)) {
+          setViews(updatedViews);
           setViewsUpdated(true);
 
-          // Clear any existing timeout
           if (viewUpdateTimeoutRef.current) {
             clearTimeout(viewUpdateTimeoutRef.current);
           }
 
-          // Reset animation class after animation completes
           viewUpdateTimeoutRef.current = setTimeout(() => {
             setViewsUpdated(false);
           }, 1000);
-        } else {
-          setViews(totalViews || currentViews || 0);
         }
       } catch (error) {
         console.error("Error updating views:", error);
@@ -223,7 +302,6 @@ export default function Detail() {
 
     updateViews();
 
-    // Cleanup timeout on unmount
     return () => {
       if (viewUpdateTimeoutRef.current) {
         clearTimeout(viewUpdateTimeoutRef.current);
@@ -231,10 +309,53 @@ export default function Detail() {
     };
   }, [newsDetails?.url]);
 
-  if (!newsDetails) {
+  const handleBookmarkToggle = async () => {
+    if (!newsDetails?.url) return;
+    const prev = localIsSaved;
+    setLocalIsSaved(!prev);
+    try {
+      const res = await toggleBookmark(newsDetails);
+      if (res && res.saved !== undefined) {
+        setLocalIsSaved(res.saved);
+      }
+    } catch (err) {
+      console.error("Bookmark toggle failed, rolling back:", err);
+      setLocalIsSaved(prev);
+    }
+  };
+
+  if (loadingArticle) {
     return (
       <div className="news-detail-container">
         <VideoLoader />
+      </div>
+    );
+  }
+
+  if (loadError || !newsDetails) {
+    return (
+      <div className="news-detail-container">
+        <div style={{ textAlign: "center", padding: "80px 20px", color: "#aaa" }}>
+          <h2 style={{ color: "#fff", marginBottom: "12px" }}>
+            {loadError || "Article not found"}
+          </h2>
+          <p style={{ marginBottom: "24px" }}>
+            The requested article could not be loaded or is no longer available.
+          </p>
+          <button
+            onClick={() => navigate("/insider")}
+            style={{
+              padding: "10px 24px",
+              background: "#e50914",
+              color: "#fff",
+              border: "none",
+              borderRadius: "8px",
+              cursor: "pointer",
+            }}
+          >
+            Back to News
+          </button>
+        </div>
       </div>
     );
   }
@@ -243,6 +364,12 @@ export default function Detail() {
   const totalReactions = Object.keys(emojiMap).reduce(
     (s, k) => s + (reactionStats[k] || 0),
     0,
+  );
+
+  const categoryClassName = getCategoryClass(
+    newsDetails.title,
+    newsDetails.description,
+    newsDetails.category,
   );
 
   return (
@@ -260,22 +387,23 @@ export default function Detail() {
       <div className="news-main-content">
         {/* Badge row */}
         <div className="nd-badge-row">
-          {newsDetails.category && (
+          {(newsDetails.category || categoryClassName) && (
             <span
-              className={`nd-badge badge-${getCategoryClass(newsDetails.title, newsDetails.description)}`}
+              className={`nd-badge badge-${categoryClassName}`}
             >
-              {getCategoryClass(newsDetails.title, newsDetails.description) ===
-              "show"
+              {categoryClassName === "show"
                 ? "TV Show"
-                : getCategoryClass(newsDetails.title, newsDetails.description)}
+                : categoryClassName.toUpperCase()}
             </span>
           )}
           {newsDetails.source && (
             <span className="nd-badge badge-source">{newsDetails.source}</span>
           )}
-          <div className={`impact-badge ${newsDetails.impact?.toLowerCase()}`}>
-            {newsDetails.impact}
-          </div>
+          {newsDetails.impact && (
+            <div className={`impact-badge ${newsDetails.impact.toLowerCase()}`}>
+              {newsDetails.impact}
+            </div>
+          )}
 
           {/* Reactions trigger & Popover */}
           <div className="reaction-trigger-container" ref={reactionPickerRef}>
@@ -352,10 +480,10 @@ export default function Detail() {
           </div>
           <div className="bookmark">
             <button
-              className={`bookmark-btn ${isSaved ? "saved" : ""}`}
-              onClick={() => toggleBookmark(newsDetails)}
+              className={`bookmark-btn ${localIsSaved ? "saved" : ""}`}
+              onClick={handleBookmarkToggle}
             >
-              {isSaved ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}
+              {localIsSaved ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}
             </button>
           </div>
         </div>
@@ -467,7 +595,7 @@ export default function Detail() {
             </div>
             <div className="nd-comments-controls">
               {/* Sort */}
-              <div className="nd-sort-wrapper">
+              <div className="nd-sort-wrapper" ref={sortMenuRef}>
                 <button
                   className="nd-sort-btn"
                   onClick={() => setShowSortMenu((p) => !p)}

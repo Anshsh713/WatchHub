@@ -22,12 +22,13 @@ export default function NewsCommentReply({ comment, replies, closing }) {
   const buildNestedReplies = (replies) => {
     const map = {};
     const roots = [];
-    replies.forEach((r) => (map[r._id] = { ...r, children: [] }));
+    replies.forEach((r) => (map[String(r._id)] = { ...r, children: [] }));
     replies.forEach((r) => {
-      if (r.replyingTo) {
-        map[r.replyingTo]?.children.push(map[r._id]);
+      const parentId = r.replyingTo ? String(r.replyingTo) : null;
+      if (parentId && map[parentId]) {
+        map[parentId].children.push(map[String(r._id)]);
       } else {
-        roots.push(map[r._id]);
+        roots.push(map[String(r._id)]);
       }
     });
     return roots;

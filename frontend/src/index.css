@@ -330,3 +330,156 @@ body::-webkit-scrollbar {
   max-width: 140px;
   transform: translateX(0);
 }
+
+/* Shared WatchHub radial genre-card button treatment */
+body :is(
+  .btn-primary,
+  .btn-primary-sm,
+  .submit-btn,
+  .otp-verify-btn,
+  .btn-save,
+  .btn-save-sm,
+  .btn-create-club,
+  .btn-sell-primary,
+  .btn-sell-item,
+  .btn-write-review,
+  .hub-create-btn,
+  .btn-pay-submit,
+  .btn-action-primary,
+  .btn-profile-follow,
+  .btn-profile-edit,
+  .btn-join-club,
+  .btn-browse-movies,
+  .btn-view-pass,
+  .btn-add-snack,
+  .btn-detect-gps,
+  .btn-quick-fill,
+  .nd-write-btn,
+  .nc-post-btn,
+  .event-btn,
+  .retry-btn,
+  .load-more-btn,
+  .empty-action-btn,
+  .empty-state-btn,
+  .join-discussion-btn,
+  .ann-trailer-btn,
+  .nd-read-btn,
+  .modal-read-full-btn,
+  .action-btn-primary
+) {
+  background:
+    radial-gradient(
+      circle at bottom right,
+      color-mix(in srgb, var(--color-primary, #e50914) 82%, #191919),
+      color-mix(in srgb, var(--color-primary, #e50914) 18%, #191919) 68%
+    );
+  border: 1px solid
+    color-mix(in srgb, var(--color-primary, #e50914) 24%, transparent);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    box-shadow 0.25s ease,
+    transform 0.25s ease;
+}
+
+body :is(
+  .btn-primary,
+  .btn-primary-sm,
+  .submit-btn,
+  .otp-verify-btn,
+  .btn-save,
+  .btn-save-sm,
+  .btn-create-club,
+  .btn-sell-primary,
+  .btn-sell-item,
+  .btn-write-review,
+  .hub-create-btn,
+  .btn-pay-submit,
+  .btn-action-primary,
+  .btn-profile-follow,
+  .btn-profile-edit,
+  .btn-join-club,
+  .btn-browse-movies,
+  .btn-view-pass,
+  .btn-add-snack,
+  .btn-detect-gps,
+  .btn-quick-fill,
+  .nd-write-btn,
+  .nc-post-btn,
+  .event-btn,
+  .retry-btn,
+  .load-more-btn,
+  .empty-action-btn,
+  .empty-state-btn,
+  .join-discussion-btn,
+  .ann-trailer-btn,
+  .nd-read-btn,
+  .modal-read-full-btn,
+  .action-btn-primary
+):hover:not(:disabled) {
+  background:
+    radial-gradient(
+      circle at bottom right,
+      color-mix(in srgb, var(--color-primary, #e50914) 92%, #191919),
+      color-mix(in srgb, var(--color-primary, #e50914) 28%, #191919) 68%
+    );
+  border-color:
+    color-mix(in srgb, var(--color-primary, #e50914) 55%, transparent);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  transform: translateY(-2px);
+}
+
+body :is(
+  .btn-secondary,
+  .btn-secondary-sm,
+  .btn-cancel,
+  .btn-cancel-sm,
+  .action-btn-secondary,
+  .empty-nav-chip,
+  .back-btn,
+  .btn-action-outline,
+  .btn-action-subtle,
+  .sort-dropdown-button
+) {
+  background:
+    radial-gradient(
+      circle at bottom right,
+      color-mix(in srgb, var(--color-primary, #e50914) 14%, transparent),
+      rgba(25, 25, 25, 0.95) 65%
+    );
+  border: 1px solid
+    color-mix(in srgb, var(--color-primary, #e50914) 16%, transparent);
+  color: #e4e4e7;
+  transition:
+    background 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease,
+    transform 0.25s ease;
+}
+
+body :is(
+  .btn-secondary,
+  .btn-secondary-sm,
+  .btn-cancel,
+  .btn-cancel-sm,
+  .action-btn-secondary,
+  .empty-nav-chip,
+  .back-btn,
+  .btn-action-outline,
+  .btn-action-subtle,
+  .sort-dropdown-button
+):hover:not(:disabled) {
+  background:
+    radial-gradient(
+      circle at bottom right,
+      color-mix(in srgb, var(--color-primary, #e50914) 24%, transparent),
+      rgba(25, 25, 25, 0.95) 65%
+    );
+  border-color:
+    color-mix(in srgb, var(--color-primary, #e50914) 55%, transparent);
+  color: #ffffff;
+  transform: translateY(-2px);
+}

@@ -31,6 +31,7 @@ import WatchListStats from "./WatchListStats";
 import WatchListCard from "./WatchListCard";
 import EmptyWatchList from "./EmptyWatchList";
 import VideoLoader from "../Common/VideoLoader";
+import { formatCompactNumber } from "../../utils/formatters";
 import "./WatchList.css";
 
 const SORT_OPTIONS = [
@@ -55,7 +56,7 @@ export default function WatchList() {
   const {
     watchlist,
     stats,
-    statusCounts,
+    typeCounts,
     upcoming,
     history,
     loading,
@@ -237,7 +238,6 @@ export default function WatchList() {
 
         {/* Status Count Pills Overview */}
         <WatchListStats
-          statusCounts={statusCounts}
           activeStatus={statusFilter}
           onSelectStatus={handleStatusSelect}
         />
@@ -421,6 +421,7 @@ export default function WatchList() {
           <div className="watchlist-type-tabs">
             {MEDIA_TYPE_TABS.map((tab) => {
               const isActive = mediaType === tab.id;
+              const count = typeCounts[tab.id] ?? 0;
               return (
                 <motion.button
                   key={tab.id}
@@ -444,6 +445,11 @@ export default function WatchList() {
                     />
                   )}
                   <span>{tab.label}</span>
+                  {count > 0 && (
+                    <span className="type-tab-count">
+                      {formatCompactNumber(count)}
+                    </span>
+                  )}
                 </motion.button>
               );
             })}

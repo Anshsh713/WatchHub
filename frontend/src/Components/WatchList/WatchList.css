@@ -12,7 +12,6 @@
   overflow-x: hidden;
   font-family: inherit;
 }
-
 .watchlist-page button:focus-visible,
 .watchlist-page a:focus-visible {
   outline: 2px solid var(--color-primary, #e50914);
@@ -88,7 +87,6 @@
       color-mix(in srgb, var(--color-primary, #e50914) 5%, transparent) 0%,
       transparent 60%
     );
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   position: relative;
 }
 
@@ -195,100 +193,135 @@
 }
 
 /* ==========================================================================
-   STATS BAR (Status Overview Pills)
+   STATS BAR — status overview pills
 ========================================================================== */
 .watchlist-stats-bar {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
+  width: 100%;
+  padding: 2px;
 }
 
 .watchlist-stat-pill {
-  background: #111216;
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 12px;
-  padding: 12px 14px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  gap: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  background:
+    radial-gradient(
+      circle at bottom right,
+      color-mix(in srgb, var(--status-color) 17%, transparent),
+      rgba(25, 25, 25, 0.95) 65%
+    );
+  border: 1px solid color-mix(in srgb, var(--status-color) 16%, transparent);
+  border-radius: 14px;
+  color: var(--status-color);
+  font-family: var(--font-heading, inherit);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.3px;
   text-align: left;
-  position: relative;
-  overflow: hidden;
-}
-
-.watchlist-stat-pill::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 3px;
-  height: 100%;
-  background: var(--pill-color, #e4e4e7);
-  opacity: 0;
-  border-radius: 12px 0 0 12px;
-  transition: opacity 0.2s ease;
+  cursor: pointer;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
 }
 
 .watchlist-stat-pill:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.14);
-  transform: translateY(-1px);
+  background:
+    radial-gradient(
+      circle at bottom right,
+      color-mix(in srgb, var(--status-color) 24%, transparent),
+      rgba(25, 25, 25, 0.95) 65%
+    );
+  border-color: color-mix(in srgb, var(--status-color) 55%, transparent);
+  color: #ffffff;
 }
 
 .watchlist-stat-pill.active {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+  border-color: transparent;
 }
 
-.watchlist-stat-pill.active::before {
-  opacity: 1;
+.watchlist-status-highlight {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background:
+    radial-gradient(
+      circle at bottom right,
+      color-mix(in srgb, var(--status-color) 82%, #191919),
+      color-mix(in srgb, var(--status-color) 18%, #191919) 68%
+    );
+  pointer-events: none;
 }
 
-.stat-icon-wrapper {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: rgba(255, 255, 255, 0.05);
+.stat-icon {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  color: var(--pill-color, #e4e4e7);
-  transition: background 0.2s ease;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--status-color) 20%, transparent);
+  color: var(--status-color);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.3s ease;
 }
 
-.watchlist-stat-pill.active .stat-icon-wrapper {
-  background: color-mix(in srgb, var(--pill-color, #e4e4e7) 18%, transparent);
+.watchlist-stat-pill:hover .stat-icon {
+  transform: scale(1.1) rotate(-6deg);
 }
 
-.stat-label-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+.watchlist-stat-pill.active .stat-icon {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
 }
 
 .stat-title {
-  font-size: 0.74rem;
-  color: #71717a;
-  font-weight: 500;
-  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.watchlist-stat-pill.active .stat-title {
-  color: #a1a1aa;
+@media (max-width: 1100px) {
+  .watchlist-stats-bar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.stat-counter {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #ffffff;
-  line-height: 1;
+@media (max-width: 560px) {
+  .watchlist-stats-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .watchlist-stat-pill {
+    padding: 10px 11px;
+    font-size: 0.85rem;
+  }
+
+  .stat-icon {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchlist-stat-pill,
+  .stat-icon {
+    transition: none;
+  }
 }
 
 /* ==========================================================================
@@ -729,6 +762,13 @@
   color: #ffffff;
 }
 
+.type-tab-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.75;
+  pointer-events: none;
+}
+
 .type-tab-btn:hover {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.08);
@@ -744,23 +784,43 @@
 }
 
 .watchlist-filter-highlight.all {
-  background: #e50914;
-  box-shadow: 0 2px 12px rgba(229, 9, 20, 0.3);
+  background:
+    radial-gradient(
+      circle at bottom right,
+      rgba(229, 9, 20, 0.9),
+      rgba(70, 28, 32, 0.95) 68%
+    );
+  box-shadow: 0 2px 12px rgba(229, 9, 20, 0.18);
 }
 
 .watchlist-filter-highlight.movie {
-  background: #2980b9;
-  box-shadow: 0 2px 12px rgba(41, 128, 185, 0.3);
+  background:
+    radial-gradient(
+      circle at bottom right,
+      rgba(41, 128, 185, 0.9),
+      rgba(25, 38, 48, 0.95) 68%
+    );
+  box-shadow: 0 2px 12px rgba(41, 128, 185, 0.18);
 }
 
 .watchlist-filter-highlight.tv {
-  background: #8e44ad;
-  box-shadow: 0 2px 12px rgba(142, 68, 173, 0.3);
+  background:
+    radial-gradient(
+      circle at bottom right,
+      rgba(142, 68, 173, 0.9),
+      rgba(43, 31, 48, 0.95) 68%
+    );
+  box-shadow: 0 2px 12px rgba(142, 68, 173, 0.18);
 }
 
 .watchlist-filter-highlight.anime {
-  background: #e67e22;
-  box-shadow: 0 2px 12px rgba(230, 126, 34, 0.3);
+  background:
+    radial-gradient(
+      circle at bottom right,
+      rgba(230, 126, 34, 0.9),
+      rgba(49, 38, 27, 0.95) 68%
+    );
+  box-shadow: 0 2px 12px rgba(230, 126, 34, 0.18);
 }
 
 .type-tab-btn > svg,
@@ -1879,9 +1939,6 @@
     grid-template-columns: repeat(4, 1fr);
   }
 
-  .watchlist-stats-bar {
-    grid-template-columns: repeat(3, 1fr);
-  }
 }
 
 /* 900px: 3 columns */
@@ -1892,10 +1949,6 @@
 
   .watchlist-grid,
   .upcoming-watchlist-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .watchlist-stats-bar {
     grid-template-columns: repeat(3, 1fr);
   }
 
@@ -1945,11 +1998,6 @@
     gap: 12px;
   }
 
-  .watchlist-stats-bar {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 10px;
-  }
-
   .watchlist-filters-right {
     flex-direction: column;
   }
@@ -1985,10 +2033,6 @@
 @media (max-width: 400px) {
   .watchlist-hero h1 {
     font-size: 1.75rem;
-  }
-
-  .watchlist-stats-bar {
-    grid-template-columns: 1fr 1fr;
   }
 
   .watchlist-grid,

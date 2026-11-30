@@ -70,7 +70,7 @@ exports.getWatchlist = async (req, res) => {
     };
 
     const typeCounts = {
-      all: allUserItems.length,
+      all: 0,
       movie: 0,
       tv: 0,
       anime: 0,
@@ -80,8 +80,12 @@ exports.getWatchlist = async (req, res) => {
       if (statusCounts[item.status] !== undefined) {
         statusCounts[item.status]++;
       }
-      if (typeCounts[item.mediaType] !== undefined) {
-        typeCounts[item.mediaType]++;
+
+      if (status === "all" || item.status === status) {
+        typeCounts.all++;
+        if (typeCounts[item.mediaType] !== undefined) {
+          typeCounts[item.mediaType]++;
+        }
       }
     });
 

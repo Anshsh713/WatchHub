@@ -11,12 +11,9 @@ import {
   CheckCircle2,
   PauseCircle,
   XCircle,
-  Calendar,
   History,
   Star,
-  Sparkles,
   ArrowUpDown,
-  Bell,
   X,
   RotateCcw,
   Trash2,
@@ -31,6 +28,7 @@ import WatchListStats from "./WatchListStats";
 import WatchListCard from "./WatchListCard";
 import EmptyWatchList from "./EmptyWatchList";
 import VideoLoader from "../Common/VideoLoader";
+import WatchHubRatingPill from "../Common/WatchHubRatingPill";
 import { formatCompactNumber } from "../../utils/formatters";
 import "./WatchList.css";
 
@@ -95,6 +93,14 @@ export default function WatchList() {
   const [savingModal, setSavingModal] = useState(false);
 
   const sortRef = useRef(null);
+  const upcomingScrollRef = useRef(null);
+
+  const scrollUpcoming = (direction) => {
+    upcomingScrollRef.current?.scrollBy({
+      left: direction === "left" ? -720 : 720,
+      behavior: "smooth",
+    });
+  };
 
   // Debounced search
   useEffect(() => {
@@ -344,77 +350,6 @@ export default function WatchList() {
       </AnimatePresence>
 
       <div className="watchlist-content-container">
-        {/* 3. UPCOMING WATCHLIST SECTION (Connected to Discover) */}
-        {upcoming.length > 0 && (
-          <section className="upcoming-watchlist-section">
-            <div className="section-header-row">
-              <div className="section-title-wrap">
-                <span className="section-icon-badge amber">
-                  <Bell size={18} />
-                </span>
-                <div>
-                  <h2>Upcoming in Your WatchList</h2>
-                  <p>
-                    Saved titles scheduled to release soon — get ready for
-                    premiere day.
-                  </p>
-                </div>
-              </div>
-
-              <Link to="/discover" className="discover-link-chip">
-                Discover More Releases <Sparkles size={14} />
-              </Link>
-            </div>
-
-            <div className="upcoming-watchlist-grid">
-              {upcoming.slice(0, 6).map((item) => (
-                <motion.div
-                  key={`${item.mediaType}-${item.tmdbId}`}
-                  className="upcoming-watchlist-card"
-                  whileHover={{ y: -4 }}
-                  onClick={() =>
-                    navigate(`/media/${item.mediaType}/${item.tmdbId}`)
-                  }
-                >
-                  <div className="upcoming-card-poster">
-                    {item.posterPath ? (
-                      <img
-                        src={`https://image.tmdb.org/t/p/w300${item.posterPath}`}
-                        alt={item.title}
-                      />
-                    ) : (
-                      <div className="placeholder-poster" />
-                    )}
-                    <span className="upcoming-card-tag">
-                      {item.mediaType?.toUpperCase()}
-                    </span>
-                  </div>
-
-                  <div className="upcoming-card-info">
-                    <h4>{item.title}</h4>
-                    <div className="upcoming-release-badge">
-                      <Calendar size={13} />
-                      <span>{item.releaseStatus || "Release TBA"}</span>
-                    </div>
-                    {item.releaseDate && (
-                      <span className="upcoming-exact-date">
-                        {new Date(item.releaseDate).toLocaleDateString(
-                          "en-US",
-                          {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                          },
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </section>
-        )}
-
         {/* 4. CONTROLS & FILTER BAR */}
         <div className="watchlist-controls-bar">
           {/* Media Type Tabs */}
@@ -512,6 +447,105 @@ export default function WatchList() {
           </div>
         </div>
 
+        {/* 3. UPCOMING WATCHLIST SECTION */}
+        {upcoming.length > 0 && (
+          <section className="upcoming-watchlist-section">
+            <div className="section-header-row">
+              <div className="section-title-wrap">
+                <div>
+                  <h2>Upcoming in Your WatchList</h2>
+                  <p>
+                    Saved titles scheduled to release soon — get ready for
+                    premiere day.
+                  </p>
+                </div>
+              </div>
+
+              <div className="upcoming-section-actions">
+                <Link to="/discover" className="discover-link-chip">
+                  Discover More Releases
+                </Link>
+                <div className="upcoming-scroll-controls">
+                  <button
+                    type="button"
+                    className="upcoming-scroll-btn"
+                    onClick={() => scrollUpcoming("left")}
+                    aria-label="Scroll upcoming titles left"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    className="upcoming-scroll-btn"
+                    onClick={() => scrollUpcoming("right")}
+                    aria-label="Scroll upcoming titles right"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="upcoming-watchlist-grid" ref={upcomingScrollRef}>
+              {upcoming.map((item) => (
+                <motion.div
+                  key={`${item.mediaType}-${item.tmdbId}`}
+                  className="upcoming-watchlist-card"
+                  whileHover={{ y: -4 }}
+                >
+                  <Link
+                    to={`/media/${item.mediaType}/${item.tmdbId}`}
+                    className="upcoming-media-card-link"
+                  >
+                    <div className="media-card upcoming-media-card">
+                      {item.posterPath ? (
+                        <img
+                          src={`https://image.tmdb.org/t/p/w500${item.posterPath}`}
+                          alt={item.title}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="media-placeholder">No Image</div>
+                      )}
+
+                      {item.watchhub_rating && (
+                        <WatchHubRatingPill item={item} />
+                      )}
+
+                      <span className="upcoming-card-tag">
+                        {item.mediaType === "movie" ? "Movie" : "Series"}
+                      </span>
+                      <span className="upcoming-release-badge">
+                        {item.releaseStatus || "Release TBA"}
+                      </span>
+
+                      <div className="media-info upcoming-media-info">
+                        <h4>{item.title}</h4>
+                        <div className="media-meta">
+                          {item.releaseDate && (
+                            <span>{item.releaseDate.split("-")[0]}</span>
+                          )}
+                          {item.releaseDate && (
+                            <span className="media-type-tag">
+                              {new Date(item.releaseDate).toLocaleDateString(
+                                "en-US",
+                                {
+                                  month: "short",
+                                  day: "numeric",
+                                },
+                              )}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* 5. MAIN WATCHLIST GRID */}
         {loading ? (
           <div className="watchlist-loader-container">
@@ -584,6 +618,7 @@ export default function WatchList() {
             )}
           </>
         )}
+
       </div>
 
       {/* 7. EDIT RATING & NOTES MODAL */}

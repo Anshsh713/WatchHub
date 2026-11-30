@@ -25,6 +25,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
 import API from "../../Services/Axios_api";
+import { useLocationContext } from "../../Context/LocationContext";
 import "./TheatreBooking.css";
 
 // Supported States and their Cities in India
@@ -123,18 +124,8 @@ export default function TheatreBooking() {
   const [movie, setMovie] = useState(null);
   const [loadingMovie, setLoadingMovie] = useState(true);
 
-  // User Location State
-  const [userLocation, setUserLocation] = useState(() => {
-    try {
-      const saved = localStorage.getItem("watchhub_user_location");
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return { state: "Maharashtra", city: "Mumbai" };
-  });
-
-  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-  const [locSearch, setLocSearch] = useState("");
-  const [detectingGps, setDetectingGps] = useState(false);
+  // User Location from unified LocationContext
+  const { userLocation, setIsLocationModalOpen } = useLocationContext();
 
   // Booking Flow Steps: 1: Theatres & Showtimes, 2: Seat Selection, 3: Snacks, 4: Payment, 5: Ticket Confirmed
   const [step, setStep] = useState(1);
@@ -240,12 +231,18 @@ export default function TheatreBooking() {
         }
       } catch (err) {
         console.warn("Backend theatres endpoint error, using local fallback:", err);
+        const cityName = userLocation?.city || userLocation?.state || "City Center";
+        const stateName = userLocation?.state || userLocation?.country || "Region";
+        const cityKey = (userLocation?.city || userLocation?.state || "city")
+          .toLowerCase()
+          .replace(/[^a-z0-9]/g, "-");
+
         // Fallback local list for state/city
         setTheatres([
           {
-            id: `pvr-${userLocation.city.toLowerCase()}-1`,
-            name: `PVR INOX: Central Plaza, ${userLocation.city}`,
-            address: `Main City Centre, ${userLocation.city}, ${userLocation.state}`,
+            id: `pvr-${cityKey}-1`,
+            name: `PVR INOX: Central Plaza, ${cityName}`,
+            address: `Main City Centre, ${cityName}, ${stateName}`,
             distance: "1.9 km away",
             screens: ["Audi 1 - IMAX Laser", "Audi 2 - Dolby Atmos"],
             experiences: ["IMAX 2D", "Dolby Atmos", "2D"],
@@ -258,9 +255,9 @@ export default function TheatreBooking() {
             ],
           },
           {
-            id: `cinepolis-${userLocation.city.toLowerCase()}-2`,
-            name: `Cinépolis: Grand Megaplex, ${userLocation.city}`,
-            address: `High Street Avenue, ${userLocation.city}, ${userLocation.state}`,
+            id: `cinepolis-${cityKey}-2`,
+            name: `Cinépolis: Grand Megaplex, ${cityName}`,
+            address: `High Street Avenue, ${cityName}, ${stateName}`,
             distance: "3.5 km away",
             screens: ["Screen 1 - VIP Lounge", "Screen 2 - Macro XE"],
             experiences: ["Macro XE", "VIP Lounge", "2D"],
@@ -279,54 +276,6 @@ export default function TheatreBooking() {
 
     fetchTheatres();
   }, [userLocation, id]);
-
-  // Handle location update
-  const handleSelectLocation = (state, city) => {
-    const newLoc = { state, city };
-    setUserLocation(newLoc);
-    localStorage.setItem("watchhub_user_location", JSON.stringify(newLoc));
-    setIsLocationModalOpen(false);
-  };
-
-  // Detect GPS Location
-  const handleDetectGPS = () => {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser.");
-      return;
-    }
-    setDetectingGps(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`
-          );
-          const data = await res.json();
-          const detectedCity =
-            data.address?.city ||
-            data.address?.town ||
-            data.address?.state_district ||
-            "Mumbai";
-          const detectedState = data.address?.state || "Maharashtra";
-
-          handleSelectLocation(detectedState, detectedCity);
-        } catch (e) {
-          // Default to Mumbai if geocode fails
-          handleSelectLocation("Maharashtra", "Mumbai");
-        } finally {
-          setDetectingGps(false);
-        }
-      },
-      (err) => {
-        console.warn("GPS error:", err);
-        setDetectingGps(false);
-        alert("Could not detect location. Please select your state and city manually.");
-      },
-      { timeout: 7000 }
-    );
-  };
 
   // Generate realistic pseudo-random booked seats for a showtime
   const generateRandomBookedSeats = (showtimeStr, dateStr) => {
@@ -563,7 +512,9 @@ export default function TheatreBooking() {
             <div className="loc-text">
               <span className="loc-label">Your Location</span>
               <strong className="loc-val">
-                {userLocation.city}, {userLocation.state}
+                {userLocation.city
+                  ? `${userLocation.city}, ${userLocation.state}`
+                  : userLocation.state || userLocation.country}
               </strong>
             </div>
             <span className="btn-change-loc">Change</span>
@@ -606,7 +557,8 @@ export default function TheatreBooking() {
               </div>
               <p className="hero-state-note">
                 <Compass size={15} /> Showing in cinemas across{" "}
-                <strong>{userLocation.state}</strong> ({userLocation.city})
+                <strong>{userLocation.state || userLocation.country}</strong>
+                {userLocation.city ? ` (${userLocation.city})` : ""}
               </p>
             </div>
           </div>
@@ -696,7 +648,7 @@ export default function TheatreBooking() {
             {/* Theatres Listing */}
             <div className="theatres-listing-section">
               <div className="section-headline">
-                <h2>Theatres in {userLocation.city}</h2>
+                <h2>Theatres in {userLocation.city || userLocation.state || userLocation.country}</h2>
                 <span className="theatre-count">
                   {filteredTheatres.length} cinemas showing "{movie?.name || "Movie"}"
                 </span>
@@ -705,7 +657,7 @@ export default function TheatreBooking() {
               {loadingTheatres ? (
                 <div className="theatres-loading">
                   <div className="spinner" />
-                  <p>Finding theatres showing in {userLocation.city}...</p>
+                  <p>Finding theatres showing in {userLocation.city || userLocation.state || userLocation.country}...</p>
                 </div>
               ) : filteredTheatres.length === 0 ? (
                 <div className="no-theatres-card">
@@ -713,7 +665,7 @@ export default function TheatreBooking() {
                   <h3>No theatres matched your current filters</h3>
                   <p>
                     Try choosing a different date, filter, or switch to another city in{" "}
-                    {userLocation.state}.
+                    {userLocation.state || userLocation.country}.
                   </p>
                   <button
                     className="btn-primary"
@@ -1339,127 +1291,6 @@ export default function TheatreBooking() {
           </div>
         )}
       </div>
-
-      {/* ===================== LOCATION MODAL ===================== */}
-      <AnimatePresence>
-        {isLocationModalOpen && (
-          <div className="modal-backdrop">
-            <motion.div
-              className="location-modal-card"
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            >
-              <div className="modal-header">
-                <div className="header-icon-title">
-                  <MapPin className="pin-icon" size={24} />
-                  <div>
-                    <h3>Select Your Location</h3>
-                    <p>Find cinemas and showtimes in your state & city</p>
-                  </div>
-                </div>
-                <button
-                  className="btn-close-modal"
-                  onClick={() => setIsLocationModalOpen(false)}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-
-              {/* GPS Auto-Detect Button */}
-              <div className="gps-section">
-                <button
-                  className="btn-detect-gps"
-                  disabled={detectingGps}
-                  onClick={handleDetectGPS}
-                >
-                  <Compass size={18} />
-                  <span>
-                    {detectingGps
-                      ? "Detecting your location..."
-                      : "Use Current Location (GPS Auto-Detect)"}
-                  </span>
-                </button>
-              </div>
-
-              <div className="modal-section-divider">
-                <span>OR SELECT REGION</span>
-              </div>
-
-              {/* Popular Cities */}
-              <div className="popular-cities-wrap">
-                <span className="pop-label">Popular Cinema Hubs:</span>
-                <div className="pop-cities-chips">
-                  {POPULAR_CITIES.map((item) => (
-                    <button
-                      key={item.city}
-                      className={`pop-chip ${
-                        userLocation.city === item.city &&
-                        userLocation.state === item.state
-                          ? "selected"
-                          : ""
-                      }`}
-                      onClick={() => handleSelectLocation(item.state, item.city)}
-                    >
-                      {item.city}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Full State & City Dropdowns */}
-              <div className="custom-loc-selectors">
-                <div className="selector-field">
-                  <label>State / Region</label>
-                  <select
-                    value={userLocation.state}
-                    onChange={(e) => {
-                      const newState = e.target.value;
-                      const cities = INDIAN_STATES_CITIES[newState] || ["City Center"];
-                      setUserLocation({ state: newState, city: cities[0] });
-                    }}
-                  >
-                    {Object.keys(INDIAN_STATES_CITIES).map((st) => (
-                      <option key={st} value={st}>
-                        {st}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="selector-field">
-                  <label>City / District</label>
-                  <select
-                    value={userLocation.city}
-                    onChange={(e) =>
-                      setUserLocation({ ...userLocation, city: e.target.value })
-                    }
-                  >
-                    {(INDIAN_STATES_CITIES[userLocation.state] || [userLocation.city]).map(
-                      (c) => (
-                        <option key={c} value={c}>
-                          {c}
-                        </option>
-                      )
-                    )}
-                  </select>
-                </div>
-              </div>
-
-              <div className="modal-footer">
-                <button
-                  className="btn-primary full-width"
-                  onClick={() =>
-                    handleSelectLocation(userLocation.state, userLocation.city)
-                  }
-                >
-                  Confirm & View Theatres in {userLocation.city}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

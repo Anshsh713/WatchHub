@@ -7,6 +7,7 @@ const {
   getUpcomingTrailers,
   getFranchiseUpdates,
   getTrendingDiscussions,
+  getTheatreReleases,
 } = require("../controllers/Discover/DiscoverControllers");
 
 const {
@@ -20,6 +21,9 @@ const router = express.Router();
 
 // Upcoming media
 router.get("/discover/upcoming", getUpcoming);
+
+// Theatrical releases by Country/Region
+router.get("/discover/theatre", getTheatreReleases);
 
 // Release calendar
 router.get("/discover/calendar", getReleaseCalendar);

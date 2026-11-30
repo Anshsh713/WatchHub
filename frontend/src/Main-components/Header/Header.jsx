@@ -16,7 +16,8 @@ import {
   Check,
   Trash2,
   Ticket,
-  ShoppingBag,
+  MapPin,
+  ChevronDown,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
@@ -24,11 +25,14 @@ import "./Header.css";
 import { useMedia } from "../../Context/MediaContext";
 import { useAuth } from "../../Context/UserContext";
 import { useNotifications } from "../../Context/NotificationContext";
+import { useLocationContext } from "../../Context/LocationContext";
+import LocationModal from "./LocationModal";
 
 export default function Header() {
   const { currentType } = useMedia();
   const { user } = useSelector((state) => state.auth);
   const { logoutUser } = useAuth();
+  const { userLocation, setIsLocationModalOpen } = useLocationContext();
   const {
     notifications,
     unreadCount,
@@ -78,7 +82,6 @@ export default function Header() {
   const navLinks = [
     { name: "Home", path: "/home" },
     { name: "Discover", path: "/discover" },
-    { name: "Store", path: "/marketplace" },
     { name: "Insider", path: "/insider" },
     { name: "Community", path: "/community" },
     { name: "Collections", path: "/collections" },
@@ -108,6 +111,26 @@ export default function Header() {
           <Link to="/home" className="logo">
             Watch<span className="logo-accent">Hub</span>
           </Link>
+
+          {/* Amazon-style Location Button */}
+          <div
+            className="header-location-btn"
+            onClick={() => setIsLocationModalOpen(true)}
+            role="button"
+            tabIndex={0}
+            title="Select location for movie releases and theatres"
+          >
+            <MapPin size={17} className="loc-pin-icon" />
+            <div className="loc-text-wrap">
+              <span className="loc-subtext">Releasing in</span>
+              <span className="loc-primary">
+                {userLocation.city
+                  ? `${userLocation.city}, ${userLocation.state}`
+                  : `${userLocation.state || userLocation.country}`}
+              </span>
+            </div>
+            <ChevronDown size={14} className="loc-chevron" />
+          </div>
         </div>
 
         <div className="header-right">
@@ -284,10 +307,6 @@ export default function Header() {
                     <Ticket size={18} /> Cinema Tickets
                   </Link>
 
-                  <Link to="/marketplace" onClick={() => setUserWork(false)}>
-                    <ShoppingBag size={18} /> Merch Store
-                  </Link>
-
                   <Link to="/settings" onClick={() => setUserWork(false)}>
                     <SettingsIcon size={18} /> Settings
                   </Link>
@@ -324,6 +343,22 @@ export default function Header() {
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2 }}
           >
+            <div
+              className="mobile-location-bar"
+              onClick={() => {
+                setIsLocationModalOpen(true);
+                setIsMobileMenuOpen(false);
+              }}
+            >
+              <MapPin size={16} className="loc-pin-icon" />
+              <span>
+                {userLocation.city
+                  ? `${userLocation.city}, ${userLocation.state}`
+                  : `${userLocation.state || userLocation.country}`}
+              </span>
+              <span className="change-btn">Change Location</span>
+            </div>
+
             <nav>
               <ul>
                 {navLinks.map((link) => (
@@ -360,6 +395,9 @@ export default function Header() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Global Location Modal */}
+      <LocationModal />
     </header>
   );
 }

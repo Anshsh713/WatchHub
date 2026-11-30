@@ -293,6 +293,42 @@
   letter-spacing: -0.01em;
 }
 
+.theatre-tickets-title-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.theatre-loc-badge-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(229, 9, 20, 0.12);
+  border: 1px solid rgba(229, 9, 20, 0.3);
+  color: #fca5a5;
+  padding: 4px 9px;
+  border-radius: 14px;
+  font-size: 0.74rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  max-width: 160px;
+}
+
+.theatre-loc-badge-btn:hover {
+  background: var(--color-primary, #e50914);
+  color: #fff;
+  border-color: var(--color-primary, #e50914);
+}
+
+.theatre-loc-badge-btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .theatre p {
   font-size: 0.95rem;
   line-height: 1.6;

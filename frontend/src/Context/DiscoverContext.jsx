@@ -23,6 +23,8 @@ export const DiscoverProvider = ({ children }) => {
   const [franchiseUpdates, setFranchiseUpdates] = useState([]);
   const [isPersonalizedFranchises, setIsPersonalizedFranchises] = useState(false);
   const [discussions, setDiscussions] = useState([]);
+  const [theatreReleases, setTheatreReleases] = useState([]);
+  const [loadingTheatre, setLoadingTheatre] = useState(false);
 
   // Loading states
   const [initialLoading, setInitialLoading] = useState(true);
@@ -220,6 +222,21 @@ export const DiscoverProvider = ({ children }) => {
     }
   }, []);
 
+  // 15. Fetch Regional Theatrical Releases
+  const fetchTheatreReleases = useCallback(async (region = "IN", range = "now") => {
+    try {
+      setLoadingTheatre(true);
+      const res = await API.get("/discover/theatre", {
+        params: { region, range },
+      });
+      setTheatreReleases(res.data.results || []);
+    } catch (err) {
+      console.error("Error fetching theatre releases:", err);
+    } finally {
+      setLoadingTheatre(false);
+    }
+  }, []);
+
   // Load all initial data simultaneously
   const loadAllDiscoverData = useCallback(async () => {
     try {
@@ -227,8 +244,14 @@ export const DiscoverProvider = ({ children }) => {
       setError(null);
 
       const todayStr = new Date().toISOString().split("T")[0];
+      let savedRegion = "IN";
+      try {
+        const saved = localStorage.getItem("watchhub_user_location");
+        if (saved) savedRegion = JSON.parse(saved).countryCode || "IN";
+      } catch (e) {}
 
       await Promise.allSettled([
+        fetchTheatreReleases(savedRegion, "now"),
         fetchReleasingToday("all"),
         fetchReleasingThisWeek("all"),
         fetchThisMonth("all"),
@@ -251,6 +274,7 @@ export const DiscoverProvider = ({ children }) => {
       setInitialLoading(false);
     }
   }, [
+    fetchTheatreReleases,
     fetchReleasingToday,
     fetchReleasingThisWeek,
     fetchThisMonth,
@@ -271,6 +295,7 @@ export const DiscoverProvider = ({ children }) => {
     <DiscoverContext.Provider
       value={{
         // Data
+        theatreReleases,
         releasingToday,
         releasingThisWeek,
         thisMonth,
@@ -290,6 +315,7 @@ export const DiscoverProvider = ({ children }) => {
 
         // Loading states
         initialLoading,
+        loadingTheatre,
         loadingToday,
         loadingWeek,
         loadingThisMonth,
@@ -300,6 +326,7 @@ export const DiscoverProvider = ({ children }) => {
         error,
 
         // Actions
+        fetchTheatreReleases,
         fetchReleasingToday,
         fetchReleasingThisWeek,
         fetchThisMonth,

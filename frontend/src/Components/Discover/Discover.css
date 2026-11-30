@@ -1665,3 +1665,150 @@
     flex: 0 0 150px;
   }
 }
+
+/* ==========================================================================
+   THEATRE DISCOVER & REGIONAL LOCATION STYLES
+========================================================================== */
+.theatre-discover-section {
+  position: relative;
+  background: radial-gradient(
+    circle at top left,
+    rgba(229, 9, 20, 0.08) 0%,
+    rgba(17, 18, 24, 0.6) 60%,
+    transparent 100%
+  );
+  border-radius: 18px;
+  padding: 24px;
+  border: 1px solid rgba(229, 9, 20, 0.15);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.theatre-headline-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 4px;
+}
+
+.theatre-headline-row h2 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.location-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f4f4f5;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  backdrop-filter: blur(8px);
+}
+
+.location-pill-btn:hover {
+  background: rgba(229, 9, 20, 0.18);
+  border-color: rgba(229, 9, 20, 0.5);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.3);
+}
+
+.location-pill-btn .loc-pin {
+  color: var(--color-primary, #e50914);
+  flex-shrink: 0;
+}
+
+.location-pill-btn .loc-text {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location-pill-btn .loc-change-tag {
+  font-size: 0.72rem;
+  color: #f87171;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  margin-left: 2px;
+}
+
+.discover-nav-strip button.nav-theatre-pill {
+  background: rgba(229, 9, 20, 0.15);
+  border: 1px solid rgba(229, 9, 20, 0.35);
+  color: #ff6b6b;
+  font-weight: 600;
+}
+
+.discover-nav-strip button.nav-theatre-pill:hover {
+  background: var(--color-primary, #e50914);
+  color: #ffffff;
+  border-color: var(--color-primary, #e50914);
+  box-shadow: 0 4px 16px rgba(229, 9, 20, 0.45);
+}
+
+.media-type-badge.theatre-badge {
+  background: rgba(229, 9, 20, 0.9);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  box-shadow: 0 2px 8px rgba(229, 9, 20, 0.4);
+}
+
+.btn-card-book-tickets {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 7px 12px;
+  background: var(--color-primary, #e50914);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--color-primary, #e50914) 40%, transparent);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-card-book-tickets:hover {
+  background: #f40612;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--color-primary, #e50914) 60%, transparent);
+}
+
+.btn-card-book-tickets:active {
+  transform: scale(0.97);
+}
+
+@media (max-width: 768px) {
+  .theatre-discover-section {
+    padding: 16px 12px;
+  }
+
+  .theatre-headline-row {
+    gap: 8px;
+  }
+
+  .theatre-headline-row h2 {
+    font-size: 1.25rem;
+  }
+
+  .location-pill-btn {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+  }
+}

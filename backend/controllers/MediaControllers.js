@@ -196,11 +196,55 @@ exports.getMediaDetails = async (req, res) => {
       percent: Math.round((genreWeightMap[g.id] / totalWeight) * 100),
     }));
 
-    const releaseDate = details.release_date || details.first_air_date;
+    const targetRegion = (req.query.region || req.query.countryCode || "IN").toUpperCase();
 
-    const isInTheatre =
-      releaseDate &&
-      new Date(releaseDate) > new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    let releaseDate = details.release_date || details.first_air_date || null;
+    let isInTheatre = false;
+    let isUpcomingInTheatre = false;
+    let theatricalReleaseDate = null;
+
+    // Strict rule: TV Shows and Anime series CANNOT have theatrical releases
+    if (mediaType === "movie") {
+      let targetRelease = null;
+      if (releaseDates?.results) {
+        targetRelease =
+          releaseDates.results.find((r) => r.iso_3166_1 === targetRegion) ||
+          releaseDates.results.find((r) => r.iso_3166_1 === "IN") ||
+          releaseDates.results.find((r) => r.iso_3166_1 === "US") ||
+          releaseDates.results[0];
+      }
+
+      const theatricalList =
+        targetRelease?.release_dates?.filter(
+          (d) => d.type === 2 || d.type === 3 || d.type === 1,
+        ) || [];
+
+      if (theatricalList.length > 0) {
+        theatricalReleaseDate =
+          theatricalList[0].release_date?.split("T")[0] || null;
+      }
+
+      if (theatricalReleaseDate) {
+        releaseDate = theatricalReleaseDate;
+      }
+
+      if (releaseDate) {
+        const rDate = new Date(releaseDate);
+        const now = new Date();
+        const advanceBookingOpen = new Date(
+          now.getTime() + 7 * 24 * 60 * 60 * 1000,
+        );
+        const theatricalClosed = new Date(
+          now.getTime() - 45 * 24 * 60 * 60 * 1000,
+        );
+
+        // Active in theatre if within the theatrical run window (-45 days to +7 days advance booking)
+        isInTheatre = rDate <= advanceBookingOpen && rDate >= theatricalClosed;
+        isUpcomingInTheatre =
+          rDate > now &&
+          rDate <= new Date(now.getTime() + 120 * 24 * 60 * 60 * 1000);
+      }
+    }
 
     let duration = null;
     let totalSeasons = null;
@@ -224,6 +268,12 @@ exports.getMediaDetails = async (req, res) => {
         episodeRuntime = details.seasons[0].episode_run_time?.[0] || null;
       }
     }
+
+    const regionalPlatforms =
+      providers.results?.[targetRegion] ||
+      providers.results?.IN ||
+      providers.results?.US ||
+      null;
 
     res.json({
       id: details.id,
@@ -261,11 +311,14 @@ exports.getMediaDetails = async (req, res) => {
 
       productionHouses: details.production_companies,
 
-      platforms: providers.results?.IN || null,
+      platforms: regionalPlatforms,
 
       theatreStatus: {
         releaseDate,
+        theatricalReleaseDate,
         isInTheatre,
+        isUpcomingInTheatre,
+        region: targetRegion,
       },
 
       vibeChart,

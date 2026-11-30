@@ -30,9 +30,12 @@ import {
   Calendar,
   Radio,
   Zap,
+  MapPin,
+  Ticket,
 } from "lucide-react";
 
 import { useDiscover } from "../../Context/DiscoverContext";
+import { useLocationContext } from "../../Context/LocationContext";
 import VideoLoader from "../Common/VideoLoader";
 import AddToCollectionButton from "../Collections/AddToCollectionButton";
 import WatchHubRatingPill from "../Common/WatchHubRatingPill";
@@ -96,7 +99,11 @@ function getDayString(offset = 0) {
 |--------------------------------------------------------------------------
 */
 export default function Discover() {
+  const { userLocation, setIsLocationModalOpen } = useLocationContext();
   const {
+    theatreReleases,
+    loadingTheatre,
+    fetchTheatreReleases,
     releasingToday,
     releasingThisWeek,
     thisMonth,
@@ -133,6 +140,7 @@ export default function Discover() {
   const navigate = useNavigate();
 
   // Filter states
+  const [theatreFilter, setTheatreFilter] = useState("now");
   const [todayFilter, setTodayFilter] = useState("all");
   const [weekFilter, setWeekFilter] = useState("all");
   const [thisMonthFilter, setThisMonthFilter] = useState("all");
@@ -143,6 +151,7 @@ export default function Discover() {
   const [selectedVisual, setSelectedVisual] = useState(null);
 
   // Section Refs
+  const theatreRef = useRef(null);
   const todayRef = useRef(null);
   const weekRef = useRef(null);
   const thisMonthRef = useRef(null);
@@ -162,6 +171,13 @@ export default function Discover() {
   useEffect(() => {
     loadAllDiscoverData();
   }, [loadAllDiscoverData]);
+
+  // Sync theatre releases when user location or theatre filter changes
+  useEffect(() => {
+    if (userLocation?.countryCode) {
+      fetchTheatreReleases(userLocation.countryCode, theatreFilter);
+    }
+  }, [userLocation?.countryCode, theatreFilter, fetchTheatreReleases]);
 
   const handleTodayFilterChange = (type) => {
     setTodayFilter(type);
@@ -229,6 +245,9 @@ export default function Discover() {
 
       {/* QUICK SECTION NAVIGATION STRIP */}
       <div className="discover-nav-strip">
+        <button onClick={() => scrollToSection(theatreRef)} className="nav-theatre-pill">
+          <Ticket size={15} /> In Theatres ({userLocation.city || userLocation.state || userLocation.country || "Local"})
+        </button>
         <button onClick={() => scrollToSection(todayRef)}>
           <Radio size={15} /> Releasing Today
         </button>
@@ -274,6 +293,68 @@ export default function Discover() {
       </div>
 
       <div className="discover-content-wrap">
+        {/* ===================================================================
+            0. IN THEATRES & RELEASES IN LOCAL REGION
+        =================================================================== */}
+        <section className="discover-section theatre-discover-section" ref={theatreRef}>
+          <div className="discover-section-header">
+            <div className="section-title-wrap">
+              <span className="section-icon-badge red live-pulse">
+                <Ticket size={20} />
+              </span>
+              <div>
+                <div className="theatre-headline-row">
+                  <h2>
+                    {theatreFilter === "now" ? "Now In Theatres" : "Upcoming Theatrical Releases"}
+                  </h2>
+                  <button
+                    type="button"
+                    className="location-pill-btn"
+                    onClick={() => setIsLocationModalOpen(true)}
+                    title="Change location to see releases in your city/state"
+                  >
+                    <MapPin size={13} className="loc-pin" />
+                    <span className="loc-text">
+                      {userLocation.city
+                        ? `${userLocation.city}, ${userLocation.state}`
+                        : userLocation.state || userLocation.country}
+                    </span>
+                    <span className="loc-change-tag">Change</span>
+                  </button>
+                </div>
+                <p>
+                  Movies releasing on big screens across {userLocation.city ? `${userLocation.city}, ` : ""}{userLocation.state || userLocation.country}. Strictly verified cinema releases.
+                </p>
+              </div>
+            </div>
+
+            <div className="discover-filter-pills">
+              <button
+                className={theatreFilter === "now" ? "active" : ""}
+                onClick={() => setTheatreFilter("now")}
+              >
+                <Ticket size={14} style={{ marginRight: 6 }} />
+                In Theatres Now
+              </button>
+              <button
+                className={theatreFilter === "upcoming" ? "active" : ""}
+                onClick={() => setTheatreFilter("upcoming")}
+              >
+                <CalendarDays size={14} style={{ marginRight: 6 }} />
+                Upcoming in Cinemas
+              </button>
+            </div>
+          </div>
+
+          <HorizontalMediaSlider
+            items={theatreReleases}
+            loading={loadingTheatre}
+            isTheatre={true}
+            emptyMessage={`No theatrical releases found in ${userLocation.city || userLocation.state || userLocation.country}.`}
+            onItemClick={(item) => navigate(`/media/movie/${item.id}`)}
+          />
+        </section>
+
         {/* ===================================================================
             1. RELEASING TODAY
         =================================================================== */}
@@ -1100,7 +1181,8 @@ function DiscoverHero({ item, onNavigate }) {
 | HORIZONTAL MEDIA SLIDER (No countdown pill on cards, abundant items)
 |--------------------------------------------------------------------------
 */
-function HorizontalMediaSlider({ items = [], loading = false, emptyMessage, onItemClick }) {
+function HorizontalMediaSlider({ items = [], loading = false, emptyMessage, onItemClick, isTheatre = false }) {
+  const navigate = useNavigate();
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -1179,8 +1261,13 @@ function HorizontalMediaSlider({ items = [], loading = false, emptyMessage, onIt
                     <WatchHubRatingPill item={item} />
 
                     <div className="discover-card-badges" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                      <span className="media-type-badge">
-                        {item.media_type === "movie"
+                      <span className={`media-type-badge ${isTheatre ? "theatre-badge" : ""}`}>
+                        {isTheatre ? (
+                          <>
+                            <Ticket size={11} style={{ marginRight: 3, verticalAlign: "middle" }} />
+                            Cinema
+                          </>
+                        ) : item.media_type === "movie"
                           ? "Movie"
                           : item.media_type === "anime"
                             ? "Anime"
@@ -1203,6 +1290,19 @@ function HorizontalMediaSlider({ items = [], loading = false, emptyMessage, onIt
                     <div className="discover-card-info">
                       <h4>{title}</h4>
                       <p className="discover-card-date">{formatDate(date)}</p>
+                      {isTheatre && (
+                        <button
+                          type="button"
+                          className="btn-card-book-tickets"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/booking/movie/${item.id}`);
+                          }}
+                        >
+                          <Ticket size={13} />
+                          <span>Book Tickets</span>
+                        </button>
+                      )}
                     </div>
                   </motion.div>
                 </div>

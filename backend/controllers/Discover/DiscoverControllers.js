@@ -651,3 +651,74 @@ exports.getTrendingDiscussions = async (req, res) => {
     });
   }
 };
+
+/*
+|--------------------------------------------------------------------------
+| THEATRICAL RELEASES (Now In Theatres & Releasing Soon by Region)
+|--------------------------------------------------------------------------
+*/
+exports.getTheatreReleases = async (req, res) => {
+  try {
+    const { region = "IN", range = "now", page = 1 } = req.query;
+    const targetRegion = (region || "IN").toUpperCase();
+    const cacheKey = `theatre-releases-${targetRegion}-${range}-${page}`;
+
+    const cached = getCache(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+
+    const now = new Date();
+    let startDate, endDate;
+
+    if (range === "now") {
+      // In theatres now: released within last 45 days to today (+ 7 days for advance bookings)
+      const past = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000);
+      const nearFuture = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      startDate = getDateString(past);
+      endDate = getDateString(nearFuture);
+    } else {
+      // Upcoming in theatres: next 60 days
+      const tomorrow = new Date(now.getTime() + 1 * 24 * 60 * 60 * 1000);
+      const future = new Date(now.getTime() + 60 * 24 * 60 * 60 * 1000);
+      startDate = getDateString(tomorrow);
+      endDate = getDateString(future);
+    }
+
+    const params = {
+      page: Number(page),
+      region: targetRegion,
+      with_release_type: "2|3",
+      "primary_release_date.gte": startDate,
+      "primary_release_date.lte": endDate,
+      sort_by: range === "now" ? "popularity.desc" : "primary_release_date.asc",
+      include_adult: false,
+    };
+
+    const data = await fetchFromTMDB("/discover/movie", params);
+    const results = (data.results || []).map((item) => ({
+      ...item,
+      media_type: "movie",
+      release_date: item.release_date || null,
+      theatreStatus: {
+        isInTheatre: range === "now",
+        region: targetRegion,
+      },
+    }));
+
+    const responsePayload = {
+      page: data.page || 1,
+      total_pages: data.total_pages || 1,
+      total_results: data.total_results || 0,
+      region: targetRegion,
+      range,
+      results,
+    };
+
+    setCache(cacheKey, responsePayload);
+    return res.json(responsePayload);
+  } catch (error) {
+    console.error("THEATRE RELEASES ERROR:", error.message);
+    res.status(500).json({ message: "Failed to fetch theatrical releases" });
+  }
+};

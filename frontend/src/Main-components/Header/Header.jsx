@@ -15,7 +15,6 @@ import {
   Sparkles,
   Check,
   Trash2,
-  Ticket,
   MapPin,
   ChevronDown,
 } from "lucide-react";
@@ -301,10 +300,6 @@ export default function Header() {
 
                   <Link to="/watchlist" onClick={() => setUserWork(false)}>
                     <Clock size={18} /> My WatchList
-                  </Link>
-
-                  <Link to="/bookings" onClick={() => setUserWork(false)}>
-                    <Ticket size={18} /> Cinema Tickets
                   </Link>
 
                   <Link to="/settings" onClick={() => setUserWork(false)}>

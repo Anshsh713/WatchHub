@@ -11,11 +11,8 @@ import {
   Calendar,
   User,
   ArrowRight,
-  Ticket,
-  MapPin,
 } from "lucide-react";
 import { useLocationContext } from "../../Context/LocationContext";
-import "../TheatreBooking/TheatreBooking.css";
 import VibeChart from "../Common/VideChart";
 import { useRef } from "react";
 import ReviewFilter from "../MediaReviews/Review";
@@ -140,7 +137,7 @@ const ScrollablePeople = ({ title, data }) => {
 export default function MediaDetail() {
   const { id, type } = useParams();
   const navigate = useNavigate();
-  const { userLocation, setIsLocationModalOpen } = useLocationContext();
+  const { userLocation } = useLocationContext();
   const { fetchMediaDetails, mediaDetails, loading, error, setCurrentType } =
     useMedia();
   const [video, setVideo] = useState(false);
@@ -239,45 +236,6 @@ export default function MediaDetail() {
       content: getLanguageName(mediaDetails?.language),
     },
     { title: "Age Rating", content: mediaDetails.ageRating || "N/A" },
-  ];
-
-  const isMovieTheatrical =
-    (type === "movie" || mediaDetails?.type === "movie") &&
-    mediaDetails?.theatreStatus?.isInTheatre === true;
-
-  const getTicketingPlatform = () => {
-    const code = userLocation?.countryCode || "IN";
-    const locName = userLocation?.city || userLocation?.state || "";
-    if (code === "US") {
-      return {
-        name: "Fandango / AMC",
-        logo: "https://www.fandango.com/favicon.ico",
-        link: `https://www.google.com/search?q=${encodeURIComponent(`Fandango tickets ${mediaDetails.name} ${locName}`)}`,
-      };
-    }
-    if (code === "GB") {
-      return {
-        name: "Odeon / Cineworld",
-        logo: "https://www.odeon.co.uk/favicon.ico",
-        link: `https://www.google.com/search?q=${encodeURIComponent(`Cinema tickets ${mediaDetails.name} ${locName}`)}`,
-      };
-    }
-    return {
-      name: "BookMyShow",
-      logo: "https://play-lh.googleusercontent.com/TB_8RMvDjxGmx06LBK-8opRFJ0msb6hSZalEtOMBmxgJ4jYE_i0BmdRuMWChCE76tLnxoytZ75Cew_r0_JDd",
-      link: `https://www.google.com/search?q=${encodeURIComponent(
-        `BookMyShow ${mediaDetails.name} movie tickets ${locName}`,
-      )}`,
-    };
-  };
-
-  const bookingPlatforms = [
-    getTicketingPlatform(),
-    {
-      name: "WatchHub Booking",
-      logo: "/Watchhub.png",
-      link: `/booking/movie/${id}`,
-    },
   ];
 
   const normalizePlatforms = (platforms) => {
@@ -416,19 +374,6 @@ export default function MediaDetail() {
                 }}
                 variant="icon"
               />
-              {isMovieTheatrical ? (
-                <MotionButton
-                  className="btn-book-tickets-direct icon-only"
-                  aria-label="Buy tickets"
-                  title={`Buy tickets in ${userLocation.city || userLocation.state}`}
-                  onClick={() => navigate(`/booking/movie/${id}`)}
-                  whileHover={{ scale: 1.1 }}
-                  whileTap={{ scale: 0.95 }}
-                  transition={{ type: "spring", stiffness: 400, damping: 17 }}
-                >
-                  <Ticket size={18} />
-                </MotionButton>
-              ) : null}
               {mediaDetails.theatreStatus?.releaseDate <= today ? (
                 <WatchedButton
                   mediaId={id}
@@ -486,71 +431,7 @@ export default function MediaDetail() {
             <VibeChart data={mediaDetails.vibeChart} />
           </div>
           <div className="watch">
-            {isMovieTheatrical ? (
-              <div className="theatre">
-                <div className="theatre-tickets-title-bar">
-                  <h3>Tickets On</h3>
-                  <button
-                    type="button"
-                    className="theatre-loc-badge-btn"
-                    onClick={() => setIsLocationModalOpen(true)}
-                    title="Change location"
-                  >
-                    <MapPin size={11} />
-                    <span>{userLocation.city || userLocation.state || userLocation.country}</span>
-                  </button>
-                </div>
-                {bookingPlatforms.map((platform) =>
-                  platform.name === "WatchHub Booking" ? (
-                    <button
-                      type="button"
-                      key={platform.name}
-                      className="whaton"
-                      onClick={() =>
-                        navigate(`/booking/movie/${id}`)
-                      }
-                    >
-                      <div className="logo-show">
-                        <img
-                          src={platform.logo}
-                          alt={platform.name}
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src = "/Watchhub.png";
-                          }}
-                        />
-                      </div>
-                      <span>{platform.name}</span>
-                      <ChevronRight />
-                    </button>
-                  ) : (
-                    <a
-                      key={platform.name}
-                      className="whaton"
-                      href={platform.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <div className="logo-show">
-                        <img
-                          src={platform.logo}
-                          alt={platform.name}
-                          onError={(e) => {
-                            e.target.onerror = null;
-                            e.target.src =
-                              "https://via.placeholder.com/40?text=▶";
-                          }}
-                        />
-                      </div>
-
-                      <span>{platform.name}</span>
-
-                      <ChevronRight />
-                    </a>
-                  ),
-                )}
-              </div>
-            ) : mediaDetails.platforms != null ? (
+            {mediaDetails.platforms != null ? (
               <div className="theatre">
                 <h3>Watch On</h3>
                 {streamingPlatforms.map((platform) => (

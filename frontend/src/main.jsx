@@ -38,8 +38,6 @@ import Settings from "./Components/Settings/Settings.jsx";
 import Main_Page from "./Components/News/Main_Page.jsx";
 import Detail from "./Components/News/News_Events_Details.jsx/Detail.jsx";
 import Discover from "./Components/Discover/Discover.jsx";
-import TheatreBooking from "./Components/TheatreBooking/TheatreBooking.jsx";
-import MyBookings from "./Components/TheatreBooking/MyBookings.jsx";
 import App from "./App.jsx";
 import "./index.css";
 import ErrorBoundary from "./Components/ErrorBoundary/ErrorBoundary.jsx";
@@ -104,30 +102,6 @@ const router = createBrowserRouter([
         element: (
           <Protected>
             <MediaDetials />
-          </Protected>
-        ),
-      },
-      {
-        path: "/booking/:type/:id",
-        element: (
-          <Protected>
-            <TheatreBooking />
-          </Protected>
-        ),
-      },
-      {
-        path: "/booking/:id",
-        element: (
-          <Protected>
-            <TheatreBooking />
-          </Protected>
-        ),
-      },
-      {
-        path: "/bookings",
-        element: (
-          <Protected>
-            <MyBookings />
           </Protected>
         ),
       },

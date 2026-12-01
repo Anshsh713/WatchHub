@@ -342,6 +342,7 @@ export const WatchListProvider = ({ children }) => {
         return next;
       });
 
+      await fetchWatchlist();
       fetchStats();
       fetchUpcoming();
       fetchHistory();

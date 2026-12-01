@@ -31,7 +31,6 @@ import {
   Radio,
   Zap,
   MapPin,
-  Ticket,
 } from "lucide-react";
 
 import { useDiscover } from "../../Context/DiscoverContext";
@@ -246,7 +245,7 @@ export default function Discover() {
       {/* QUICK SECTION NAVIGATION STRIP */}
       <div className="discover-nav-strip">
         <button onClick={() => scrollToSection(theatreRef)} className="nav-theatre-pill">
-          <Ticket size={15} /> In Theatres ({userLocation.city || userLocation.state || userLocation.country || "Local"})
+          <Film size={15} /> In Theatres ({userLocation.city || userLocation.state || userLocation.country || "Local"})
         </button>
         <button onClick={() => scrollToSection(todayRef)}>
           <Radio size={15} /> Releasing Today
@@ -300,7 +299,7 @@ export default function Discover() {
           <div className="discover-section-header">
             <div className="section-title-wrap">
               <span className="section-icon-badge red live-pulse">
-                <Ticket size={20} />
+                <Film size={20} />
               </span>
               <div>
                 <div className="theatre-headline-row">
@@ -333,7 +332,7 @@ export default function Discover() {
                 className={theatreFilter === "now" ? "active" : ""}
                 onClick={() => setTheatreFilter("now")}
               >
-                <Ticket size={14} style={{ marginRight: 6 }} />
+                <Film size={14} style={{ marginRight: 6 }} />
                 In Theatres Now
               </button>
               <button
@@ -1182,7 +1181,6 @@ function DiscoverHero({ item, onNavigate }) {
 |--------------------------------------------------------------------------
 */
 function HorizontalMediaSlider({ items = [], loading = false, emptyMessage, onItemClick, isTheatre = false }) {
-  const navigate = useNavigate();
   const scrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -1264,7 +1262,7 @@ function HorizontalMediaSlider({ items = [], loading = false, emptyMessage, onIt
                       <span className={`media-type-badge ${isTheatre ? "theatre-badge" : ""}`}>
                         {isTheatre ? (
                           <>
-                            <Ticket size={11} style={{ marginRight: 3, verticalAlign: "middle" }} />
+                            <Film size={11} style={{ marginRight: 3, verticalAlign: "middle" }} />
                             Cinema
                           </>
                         ) : item.media_type === "movie"
@@ -1290,19 +1288,6 @@ function HorizontalMediaSlider({ items = [], loading = false, emptyMessage, onIt
                     <div className="discover-card-info">
                       <h4>{title}</h4>
                       <p className="discover-card-date">{formatDate(date)}</p>
-                      {isTheatre && (
-                        <button
-                          type="button"
-                          className="btn-card-book-tickets"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/booking/movie/${item.id}`);
-                          }}
-                        >
-                          <Ticket size={13} />
-                          <span>Book Tickets</span>
-                        </button>
-                      )}
                     </div>
                   </motion.div>
                 </div>

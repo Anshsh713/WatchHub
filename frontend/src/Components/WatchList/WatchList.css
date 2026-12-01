@@ -168,28 +168,18 @@
 
 .watchlist-history-btn:hover,
 .watchlist-history-btn.active {
-  background: color-mix(
-    in srgb,
-    var(--color-primary, #e50914) 15%,
-    transparent
-  );
-  border-color: color-mix(
-    in srgb,
-    var(--color-primary, #e50914) 60%,
-    transparent
-  );
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
-  box-shadow: 0 0 16px
-    color-mix(in srgb, var(--color-primary, #e50914) 20%, transparent);
+  box-shadow: none;
 }
 
 .history-count-badge {
-  background: var(--color-primary, #e50914);
-  color: #ffffff;
-  font-size: 0.7rem;
+  background: transparent;
+  color: #a1a1aa;
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 10px;
+  padding: 0 0 0 2px;
 }
 
 /* ==========================================================================
@@ -324,18 +314,39 @@
 /* ==========================================================================
    2. WATCH HISTORY PANEL
 ========================================================================== */
+.watch-history-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(0, 0, 0, 0.74);
+  backdrop-filter: blur(8px);
+}
+
 .watch-history-panel {
-  background: #0d0e12;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  padding: 26px 6%;
+  width: min(940px, calc(100vw - 48px));
+  max-height: min(82vh, 760px);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+  padding: 24px;
+  background: #111217;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
 }
 
 .history-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 22px;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  flex-shrink: 0;
 }
 
 .history-title-group {
@@ -350,7 +361,7 @@
 
 .history-title-group h3 {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
@@ -403,7 +414,7 @@
 
 .history-loading,
 .history-empty {
-  padding: 30px 0;
+  padding: 44px 16px;
   color: #71717a;
   font-size: 0.9rem;
   text-align: center;
@@ -413,6 +424,8 @@
   display: flex;
   flex-direction: column;
   gap: 22px;
+  overflow-y: auto;
+  padding-right: 4px;
 }
 
 .history-group-tag {
@@ -438,8 +451,8 @@
 }
 
 .history-card {
-  flex: 0 0 220px;
-  background: #15161d;
+  flex: 0 0 240px;
+  background: #191a21;
   border: 1px solid rgba(255, 255, 255, 0.07);
   border-radius: 10px;
   padding: 10px;
@@ -452,12 +465,42 @@
 }
 
 .history-card:hover {
-  border-color: color-mix(
-    in srgb,
-    var(--color-primary, #e50914) 40%,
-    transparent
-  );
-  background: #1a1b23;
+  border-color: rgba(255, 255, 255, 0.2);
+  background: #20212a;
+}
+
+@media (max-width: 560px) {
+  .watch-history-backdrop {
+    padding: 12px;
+  }
+
+  .watch-history-panel {
+    width: 100%;
+    max-height: 88vh;
+    padding: 18px;
+    border-radius: 14px;
+  }
+
+  .history-panel-header {
+    align-items: flex-start;
+  }
+
+  .history-title-group {
+    gap: 8px;
+  }
+
+  .history-title-group h3 {
+    font-size: 1rem;
+  }
+
+  .history-actions {
+    gap: 8px;
+  }
+
+  .clear-history-btn {
+    padding: 6px 8px;
+    font-size: 0.72rem;
+  }
 }
 
 .history-card-poster {
@@ -1751,14 +1794,18 @@
 .watchlist-modal-box {
   background: #111318;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 18px;
+  border-radius: 16px;
   width: 100%;
-  max-width: 540px;
-  padding: 26px;
+  max-width: 500px;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #3f414b transparent;
+  padding: 22px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
 .modal-header {
@@ -1766,7 +1813,7 @@
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  padding-bottom: 16px;
+  padding-bottom: 12px;
 }
 
 .modal-header h3 {
@@ -1798,17 +1845,17 @@
 
 .modal-media-preview {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   align-items: center;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 14px;
-  border-radius: 12px;
+  padding: 12px;
+  border-radius: 10px;
 }
 
 .modal-media-preview img {
-  width: 64px;
-  height: 94px;
+  width: 56px;
+  height: 82px;
   object-fit: cover;
   border-radius: 8px;
   flex-shrink: 0;
@@ -1816,8 +1863,8 @@
 }
 
 .modal-media-preview .placeholder-poster {
-  width: 64px;
-  height: 94px;
+  width: 56px;
+  height: 82px;
   border-radius: 8px;
   background: #1e1f28;
   flex-shrink: 0;
@@ -1850,7 +1897,7 @@
 .modal-field-group {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .modal-field-group label {
@@ -1870,12 +1917,25 @@
   background: #191a22;
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #9ca3af;
-  padding: 7px 13px;
+  padding: 7px 9px;
   border-radius: 7px;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
   font-weight: 500;
   cursor: pointer;
   transition: all 0.2s ease;
+}
+
+.watchlist-modal-box::-webkit-scrollbar {
+  width: 7px;
+}
+
+.watchlist-modal-box::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.watchlist-modal-box::-webkit-scrollbar-thumb {
+  background: #3f414b;
+  border-radius: 999px;
 }
 
 .modal-status-btn:hover:not(.active) {
@@ -1948,7 +2008,7 @@
   transition:
     border-color 0.2s ease,
     background 0.2s ease;
-  min-height: 96px;
+  min-height: 80px;
 }
 
 .modal-field-group textarea:focus {
@@ -1975,7 +2035,7 @@
   justify-content: flex-end;
   gap: 10px;
   margin-top: 4px;
-  padding-top: 16px;
+  padding-top: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.07);
 }
 
@@ -2119,8 +2179,8 @@
   }
 
   .watchlist-modal-box {
-    padding: 20px;
-    gap: 16px;
+    padding: 18px;
+    gap: 14px;
   }
 
   .stars-input-row {

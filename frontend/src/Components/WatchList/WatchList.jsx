@@ -126,6 +126,17 @@ export default function WatchList() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  useEffect(() => {
+    if (!historyOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") setHistoryOpen(false);
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [historyOpen]);
+
   const handleMediaTypeChange = (type) => {
     setMediaType(type);
     setPage(1);
@@ -232,6 +243,8 @@ export default function WatchList() {
             <button
               className={`watchlist-history-btn ${historyOpen ? "active" : ""}`}
               onClick={toggleHistory}
+              aria-expanded={historyOpen}
+              aria-haspopup="dialog"
             >
               <History size={17} />
               <span>Watch History</span>
@@ -249,102 +262,116 @@ export default function WatchList() {
         />
       </div>
 
-      {/* 2. WATCH HISTORY DRAWER (Collapsible) */}
+      {/* 2. WATCH HISTORY DIALOG */}
       <AnimatePresence>
         {historyOpen && (
           <motion.div
-            className="watch-history-panel"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
+            className="watch-history-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            onClick={() => setHistoryOpen(false)}
           >
-            <div className="history-panel-header">
-              <div className="history-title-group">
-                <History size={20} className="history-icon" />
-                <h3>Recently Watched History</h3>
-              </div>
+            <motion.section
+              className="watch-history-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="history-dialog-title"
+              initial={{ opacity: 0, y: 16, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="history-panel-header">
+                <div className="history-title-group">
+                  <History size={20} className="history-icon" />
+                  <h3 id="history-dialog-title">Recently Watched History</h3>
+                </div>
 
-              <div className="history-actions">
-                {history.total > 0 && (
-                  <button className="clear-history-btn" onClick={clearHistory}>
-                    <Trash2 size={15} /> Clear All History
+                <div className="history-actions">
+                  {history.total > 0 && (
+                    <button className="clear-history-btn" onClick={clearHistory}>
+                      <Trash2 size={15} /> Clear All History
+                    </button>
+                  )}
+                  <button
+                    className="close-history-btn"
+                    onClick={() => setHistoryOpen(false)}
+                    aria-label="Close watch history"
+                  >
+                    <X size={18} />
                   </button>
-                )}
-                <button className="close-history-btn" onClick={toggleHistory}>
-                  <X size={18} />
-                </button>
+                </div>
               </div>
-            </div>
 
-            {loadingHistory ? (
-              <div className="history-loading">Loading watch history...</div>
-            ) : history.total === 0 ? (
-              <div className="history-empty">
-                <p>No completed or watched items in your history yet.</p>
-              </div>
-            ) : (
-              <div className="history-groups">
-                {/* Today */}
-                {history.today.length > 0 && (
-                  <div className="history-group">
-                    <span className="history-group-tag">TODAY</span>
-                    <div className="history-items-row">
-                      {history.today.map((item) => (
-                        <HistoryItemCard
-                          key={item._id}
-                          item={item}
-                          onUnwatch={markAsUnwatched}
-                          onNavigate={() =>
-                            navigate(`/media/${item.mediaType}/${item.tmdbId}`)
-                          }
-                        />
-                      ))}
+              {loadingHistory ? (
+                <div className="history-loading">Loading watch history...</div>
+              ) : history.total === 0 ? (
+                <div className="history-empty">
+                  <p>No completed or watched items in your history yet.</p>
+                </div>
+              ) : (
+                <div className="history-groups">
+                  {history.today.length > 0 && (
+                    <div className="history-group">
+                      <span className="history-group-tag">TODAY</span>
+                      <div className="history-items-row">
+                        {history.today.map((item) => (
+                          <HistoryItemCard
+                            key={item._id}
+                            item={item}
+                            onUnwatch={markAsUnwatched}
+                            onNavigate={() =>
+                              navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                            }
+                          />
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Yesterday */}
-                {history.yesterday.length > 0 && (
-                  <div className="history-group">
-                    <span className="history-group-tag">YESTERDAY</span>
-                    <div className="history-items-row">
-                      {history.yesterday.map((item) => (
-                        <HistoryItemCard
-                          key={item._id}
-                          item={item}
-                          onUnwatch={markAsUnwatched}
-                          onNavigate={() =>
-                            navigate(`/media/${item.mediaType}/${item.tmdbId}`)
-                          }
-                        />
-                      ))}
+                  {history.yesterday.length > 0 && (
+                    <div className="history-group">
+                      <span className="history-group-tag">YESTERDAY</span>
+                      <div className="history-items-row">
+                        {history.yesterday.map((item) => (
+                          <HistoryItemCard
+                            key={item._id}
+                            item={item}
+                            onUnwatch={markAsUnwatched}
+                            onNavigate={() =>
+                              navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                            }
+                          />
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                {/* Older */}
-                {history.older.length > 0 && (
-                  <div className="history-group">
-                    <span className="history-group-tag">
-                      PREVIOUSLY WATCHED
-                    </span>
-                    <div className="history-items-row">
-                      {history.older.map((item) => (
-                        <HistoryItemCard
-                          key={item._id}
-                          item={item}
-                          onUnwatch={markAsUnwatched}
-                          onNavigate={() =>
-                            navigate(`/media/${item.mediaType}/${item.tmdbId}`)
-                          }
-                        />
-                      ))}
+                  {history.older.length > 0 && (
+                    <div className="history-group">
+                      <span className="history-group-tag">
+                        PREVIOUSLY WATCHED
+                      </span>
+                      <div className="history-items-row">
+                        {history.older.map((item) => (
+                          <HistoryItemCard
+                            key={item._id}
+                            item={item}
+                            onUnwatch={markAsUnwatched}
+                            onNavigate={() =>
+                              navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                            }
+                          />
+                        ))}
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
-            )}
+                  )}
+                </div>
+              )}
+            </motion.section>
           </motion.div>
         )}
       </AnimatePresence>

@@ -73,9 +73,10 @@
 }
 
 .dropdown button:hover {
-  background: rgba(229, 9, 20, 0.12);
-  border-color: rgba(229, 9, 20, 0.4);
-  box-shadow: 0 4px 16px rgba(229, 9, 20, 0.25);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  box-shadow: none;
 }
 
 /* ===== Dropdown Menu ===== */

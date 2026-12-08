@@ -1,4 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+} from "react";
 import API from "../Services/Axios_api";
 
 const MediaReviewsContext = createContext();
@@ -14,39 +19,37 @@ export const MediaReviewsProvider = ({ children }) => {
   const [repliesMap, setRepliesMap] = useState({});
   const [repliesPagination, setRepliesPagination] = useState({});
 
-  const fetchReviews = async (
-    mediaId,
-    page = 1,
-    sort = "mostLiked",
-    filter = "all",
-  ) => {
-    try {
-      setLoading(true);
-      const res = await API.get(
-        `/reviews/${mediaId}?page=${page}&sort=${sort}&filter=${filter}`,
-      );
-      if (page === 1) {
-        setReviews(res.data.reviews);
-      } else {
-        setReviews((prev) => [...prev, ...res.data.reviews]);
+  const fetchReviews = useCallback(
+    async (mediaId, page = 1, sort = "mostLiked", filter = "all") => {
+      try {
+        setLoading(true);
+        const res = await API.get(
+          `/reviews/${mediaId}?page=${page}&sort=${sort}&filter=${filter}`,
+        );
+        if (page === 1) {
+          setReviews(res.data.reviews);
+        } else {
+          setReviews((prev) => [...prev, ...res.data.reviews]);
+        }
+        setTotalPages(res.data.totalPages);
+        setCurrentPage(res.data.currentPage);
+      } catch (error) {
+        setError(error);
+      } finally {
+        setLoading(false);
       }
-      setTotalPages(res.data.totalPages);
-      setCurrentPage(res.data.currentPage);
-    } catch (error) {
-      setError(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    },
+    [],
+  );
 
-  const fetchStats = async (mediaId) => {
+  const fetchStats = useCallback(async (mediaId) => {
     try {
       const res = await API.get(`/reviews/stats/${mediaId}`);
       setStats(res.data);
     } catch (error) {
       setError(error);
     }
-  };
+  }, []);
 
   const CreateReview = async (data) => {
     try {

@@ -12,40 +12,41 @@ import { formatCompactNumber } from "../../utils/formatters";
 const MotionDiv = motion.div;
 const MotionSpan = motion.span;
 const MotionUl = motion.ul;
+const sortMap = {
+  "Most Liked": "mostLiked",
+  "Most Recent": "latest",
+  Oldest: "oldest",
+};
+const filterMap = {
+  All: "all",
+  "By Me": "byMe",
+  Following: "following",
+  Friends: "friends",
+};
 
 export default function ReviewFilter({ mediaID, mediaType }) {
   const [sortOpen, setSortOpen] = useState(false);
   const [typeOpen, setTypeOpen] = useState(false);
   const [sortValue, setSortValue] = useState("Most Liked");
   const [typeValue, setTypeValue] = useState("All");
-  const { fetchStats, stats } = useMediaReviews();
+  const { fetchReviews, fetchStats, stats } = useMediaReviews();
   const { fetchWatchlistItem, getWatchlistItemData } = useWatchList();
   const { status: authStatus } = useSelector((state) => state.auth);
   const optionsSort = ["Most Liked", "Most Recent", "Oldest"];
   const optionsType = ["All", "Following", "Friends", "By Me"];
-  const sortMap = {
-    "Most Liked": "mostLiked",
-    "Most Recent": "latest",
-    Oldest: "oldest",
-  };
-
-  const filterMap = {
-    All: "all",
-    "By Me": "byMe",
-    Following: "following",
-    Friends: "friends",
-  };
 
   const [isOn, setIsOn] = useState(false);
   const [writingReviewKey, setWritingReviewKey] = useState(null);
-  const reviewEligibilityKey = `${authStatus}-${mediaType}-${mediaID}`;
   const watchlistItem = getWatchlistItemData(mediaID, mediaType);
+  const reviewEligibilityKey = `${authStatus}-${mediaType}-${mediaID}-${watchlistItem?.updatedAt ?? "new"}`;
   const canWriteReview =
     authStatus &&
     ["completed", "watching", "on_hold", "dropped"].includes(
       watchlistItem?.status,
     );
-  const writingReview = writingReviewKey === reviewEligibilityKey;
+  const watchlistItemRef = useRef(watchlistItem);
+  const writingReview =
+    canWriteReview && writingReviewKey === reviewEligibilityKey;
   const totalReviews = stats?.total ?? 0;
 
   useEffect(() => {
@@ -53,6 +54,33 @@ export default function ReviewFilter({ mediaID, mediaType }) {
       fetchWatchlistItem(mediaID, mediaType);
     }
   }, [authStatus, fetchWatchlistItem, mediaID, mediaType]);
+
+  useEffect(() => {
+    const previousItem = watchlistItemRef.current;
+    const leftCompleted =
+      previousItem?.status === "completed" &&
+      watchlistItem?.status !== "completed";
+    const removedFromWatchlist = Boolean(previousItem && !watchlistItem);
+
+    watchlistItemRef.current = watchlistItem;
+
+    if (leftCompleted || removedFromWatchlist) {
+      fetchReviews(
+        mediaID,
+        1,
+        sortMap[sortValue],
+        filterMap[typeValue],
+      );
+      fetchStats(mediaID);
+    }
+  }, [
+    fetchReviews,
+    fetchStats,
+    mediaID,
+    sortValue,
+    typeValue,
+    watchlistItem,
+  ]);
 
   const toggleSwitch = () => {
     setIsOn(!isOn);
@@ -96,7 +124,7 @@ export default function ReviewFilter({ mediaID, mediaType }) {
 
   useEffect(() => {
     fetchStats(mediaID);
-  }, [mediaID]);
+  }, [fetchStats, mediaID]);
 
   return (
     <div className="review">

@@ -116,7 +116,7 @@
   padding: 10px 20px;
   border-radius: 10px;
   text-align: center;
-  border: none;
+  border: 1px solid transparent;
   background: var(--color-accent);
   color: #fff;
   font-weight: 500;
@@ -126,6 +126,8 @@
 
 .posting button:hover {
   background: var(--color-primary);
+  border-color: var(--color-primary);
+  box-shadow: none;
 }
 
 .spoiler-button {

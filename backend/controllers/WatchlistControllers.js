@@ -1,4 +1,12 @@
 const Watchlist = require("../models/WatchHub_Watchlist_model");
+const MediaReview = require("../models/Media_Reviews");
+
+const deleteUserReview = (userId, mediaType, mediaId) =>
+  MediaReview.deleteOne({
+    User: userId,
+    MediaType: mediaType,
+    MediaID: String(mediaId),
+  });
 
 /*
 |--------------------------------------------------------------------------
@@ -225,6 +233,12 @@ exports.updateWatchlistStatus = async (req, res) => {
       });
     }
 
+    const currentItem = await Watchlist.findOne({
+      user: userId,
+      tmdbId: Number(mediaId),
+      mediaType,
+    }).select("status");
+
     const updateFields = { status };
     if (status === "completed") {
       updateFields.watchedAt = new Date();
@@ -247,6 +261,13 @@ exports.updateWatchlistStatus = async (req, res) => {
         success: false,
         message: "Item not found in watchlist",
       });
+    }
+
+    if (
+      (currentItem?.status === "completed" && status !== "completed") ||
+      status === "want_to_watch"
+    ) {
+      await deleteUserReview(userId, mediaType, mediaId);
     }
 
     res.json({
@@ -331,6 +352,15 @@ exports.updateWatchlistItem = async (req, res) => {
     if (watchedAt !== undefined) updateFields.watchedAt = watchedAt;
     if (progress !== undefined) updateFields.progress = progress;
 
+    const currentItem =
+      status && status !== "completed"
+        ? await Watchlist.findOne({
+            user: userId,
+            tmdbId: Number(mediaId),
+            mediaType,
+          }).select("status")
+        : null;
+
     const item = await Watchlist.findOneAndUpdate(
       {
         user: userId,
@@ -346,6 +376,10 @@ exports.updateWatchlistItem = async (req, res) => {
         success: false,
         message: "Item not found in watchlist",
       });
+    }
+
+    if (currentItem?.status === "completed" || status === "want_to_watch") {
+      await deleteUserReview(userId, mediaType, mediaId);
     }
 
     res.json({
@@ -384,6 +418,8 @@ exports.removeFromWatchlist = async (req, res) => {
         message: "Item not found in watchlist",
       });
     }
+
+    await deleteUserReview(userId, mediaType, mediaId);
 
     res.json({
       success: true,
@@ -485,6 +521,8 @@ exports.removeFromHistory = async (req, res) => {
       });
     }
 
+    await deleteUserReview(userId, mediaType, mediaId);
+
     res.json({
       success: true,
       message: "Marked as unwatched",
@@ -508,10 +546,27 @@ exports.clearWatchHistory = async (req, res) => {
   try {
     const userId = req.user._id;
 
+    const historyItems = await Watchlist.find({
+      user: userId,
+      $or: [{ watchedAt: { $ne: null } }, { status: "completed" }],
+    })
+      .select("tmdbId mediaType")
+      .lean();
+
     await Watchlist.updateMany(
       { user: userId, $or: [{ watchedAt: { $ne: null } }, { status: "completed" }] },
       { $set: { watchedAt: null, status: "want_to_watch" } },
     );
+
+    if (historyItems.length > 0) {
+      await MediaReview.deleteMany({
+        User: userId,
+        $or: historyItems.map(({ tmdbId, mediaType }) => ({
+          MediaID: String(tmdbId),
+          MediaType: mediaType,
+        })),
+      });
+    }
 
     res.json({
       success: true,

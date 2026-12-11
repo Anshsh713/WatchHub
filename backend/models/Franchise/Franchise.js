@@ -33,7 +33,7 @@ const FranchiseSchema = new mongoose.Schema(
     // Primary source shown in the UI
     sourceType: {
       type: String,
-      enum: ["collection", "company", "keyword"],
+      enum: ["collection", "company", "keyword", "curated"],
       required: true,
     },
 
@@ -48,8 +48,101 @@ const FranchiseSchema = new mongoose.Schema(
       default: null,
     },
 
+    tmdbCompanyIds: {
+      type: [Number],
+      default: [],
+    },
+
     keywords: {
       type: [String],
+      default: [],
+    },
+
+    tmdbCollectionIds: {
+      type: [Number],
+      default: [],
+    },
+
+    tmdbKeywordIds: {
+      type: [Number],
+      default: [],
+    },
+
+    tmdbMovieIds: {
+      type: [Number],
+      default: [],
+    },
+
+    tmdbTvIds: {
+      type: [Number],
+      default: [],
+    },
+
+    includeTitlePatterns: {
+      type: [String],
+      default: [],
+    },
+
+    excludeTitlePatterns: {
+      type: [String],
+      default: [],
+    },
+
+    requireKeywordWithCompany: {
+      type: Boolean,
+      default: false,
+    },
+
+    excludeIds: {
+      type: [String],
+      default: [],
+    },
+
+    pendingSuggestions: {
+      type: [
+        {
+          mediaType: { type: String, enum: ["movie", "tv"], required: true },
+          tmdbId: { type: Number, required: true },
+          title: { type: String, default: "" },
+          year: { type: String, default: "" },
+          posterPath: { type: String, default: null },
+          releaseDate: { type: String, default: "" },
+          foundAt: { type: Date, default: Date.now },
+          source: { type: String, default: "" },
+        },
+      ],
+      default: [],
+    },
+
+    ignoredSuggestionIds: {
+      type: [String],
+      default: [],
+    },
+
+    status: {
+      type: String,
+      enum: ["draft", "active"],
+      default: "active",
+    },
+
+    lastScanAt: {
+      type: Date,
+      default: null,
+    },
+
+    lastHealthCheckAt: {
+      type: Date,
+      default: null,
+    },
+
+    healthIssues: {
+      type: [
+        {
+          type: { type: String, default: "" },
+          id: { type: mongoose.Schema.Types.Mixed },
+          error: { type: String, default: "" },
+        },
+      ],
       default: [],
     },
 

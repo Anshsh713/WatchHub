@@ -14,6 +14,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useFranchise } from "../../../Context/FranchiseContext";
 import VideoLoader from "../../Common/VideoLoader";
+import Search from "../../Common/Search";
 import AddToCollectionModal from "../../Collections/AddToCollectionModal";
 import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
 import "../../Home/Home.css";
@@ -33,9 +34,12 @@ export default function FranchiseDetails() {
     fetchFranchiseContent,
     followFranchise,
     unfollowFranchise,
+    contentPage,
+    hasMoreContent,
+    loadingMoreContent,
+    setContentPage,
   } = useFranchise();
 
-  const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState("all"); // 'all', 'movie', 'tv'
   const [sortBy, setSortBy] = useState("release"); // 'release', 'title', 'rating'
   const [imageErrors, setImageErrors] = useState({});
@@ -47,9 +51,9 @@ export default function FranchiseDetails() {
     setLogoError(false);
     if (slug) {
       fetchFranchiseDetails(slug);
-      fetchFranchiseContent(slug);
+      fetchFranchiseContent(slug, { page: 1, append: false });
     }
-  }, [slug]);
+  }, [slug, fetchFranchiseDetails, fetchFranchiseContent]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -89,12 +93,6 @@ export default function FranchiseDetails() {
   // Filter & sort franchise items
   const filteredContent = franchiseContent
     .filter((item) => {
-      const title = item.title || item.name || "";
-      const matchesSearch = title
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase());
-      if (!matchesSearch) return false;
-
       const mediaType = item.media_type || (item.title ? "movie" : "tv");
       if (filterType === "movie") return mediaType === "movie";
       if (filterType === "tv") return mediaType === "tv";
@@ -142,7 +140,6 @@ export default function FranchiseDetails() {
       </div>
     );
   }
-
 
   return (
     <div className="FranchiseSection franchise-detail-page">
@@ -205,11 +202,36 @@ export default function FranchiseDetails() {
                 {franchiseContent.length} Titles
               </span>
 
+              {(currentFranchise.pendingSuggestions?.length || 0) > 0 && (
+                <Link
+                  to="/explore/franchise/admin"
+                  className="followers-badge flex items-center gap-xs"
+                  style={{ background: "#e50914", color: "#fff", textDecoration: "none" }}
+                >
+                  <Sparkles size={14} />
+                  {currentFranchise.pendingSuggestions.length} Pending Suggestions
+                </Link>
+              )}
+
+              {(currentFranchise.healthIssues?.length || 0) > 0 && (
+                <Link
+                  to="/explore/franchise/admin"
+                  className="followers-badge flex items-center gap-xs"
+                  style={{ background: "#991b1b", color: "#fecaca", textDecoration: "none" }}
+                >
+                  {currentFranchise.healthIssues.length} Health Issue(s)
+                </Link>
+              )}
+
               {franchiseContent.length > 0 && (
                 <button
                   type="button"
                   className="btn-add-to-collection"
-                  style={{ padding: "5px 12px", fontSize: "0.8rem", marginLeft: "8px" }}
+                  style={{
+                    padding: "5px 12px",
+                    fontSize: "0.8rem",
+                    marginLeft: "8px",
+                  }}
                   onClick={() => setFranchiseModalOpen(true)}
                 >
                   <Layers size={14} /> Add Franchise to Collection
@@ -222,14 +244,10 @@ export default function FranchiseDetails() {
 
       {/* Content Controls: Search within franchise, type tabs, sorting */}
       <div className="detail-controls">
-        <div className="search-box">
-          <input
-            type="text"
-            placeholder={`Search titles in ${currentFranchise.name}...`}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
+        <Search
+          placeholder={`Search titles in ${currentFranchise.name}...`}
+          franchiseSlug={slug}
+        />
 
         <div className="filter-tabs flex gap-sm">
           <button
@@ -319,9 +337,7 @@ export default function FranchiseDetails() {
           <Film size={40} className="empty-icon" />
           <h3>No Titles Found</h3>
           <p>
-            {searchQuery
-              ? `No movies or series matching "${searchQuery}" inside this franchise.`
-              : "Fetching titles or no items available for this franchise source."}
+            Fetching titles or no items available for this franchise source.
           </p>
         </div>
       ) : (
@@ -365,12 +381,35 @@ export default function FranchiseDetails() {
                       <span className="media-type-tag">
                         {mediaType === "movie" ? "Movie" : "Series"}
                       </span>
+                      {item.is_upcoming && (
+                        <span className="media-type-tag" style={{ background: "#e50914", color: "#fff" }}>
+                          Upcoming
+                        </span>
+                      )}
                     </div>
                   </div>
                 </Link>
               </motion.div>
             );
           })}
+        </div>
+      )}
+
+      {hasMoreContent && (
+        <div className="franchise-load-more-wrap">
+          <button
+            type="button"
+            className="load-more-btn franchise-load-more-btn"
+            disabled={loadingMoreContent}
+            onClick={() =>
+              fetchFranchiseContent(slug, {
+                page: contentPage + 1,
+                append: true,
+              })
+            }
+          >
+            {loadingMoreContent ? "Loading..." : "Load More"}
+          </button>
         </div>
       )}
 

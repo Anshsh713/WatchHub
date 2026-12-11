@@ -3,12 +3,14 @@ import { Search as SearchIcon, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMedia } from "../../Context/MediaContext";
+import API from "../../Services/Axios_api";
 import "./Search.css";
 
 export default function Search({
   placeholder = "Search movies, shows, anime...",
   scopedResults,
   scope,
+  franchiseSlug,
 }) {
   const navigate = useNavigate();
   const containerRef = useRef(null);
@@ -17,13 +19,17 @@ export default function Search({
 
   const [query, setQuery] = useState("");
   const [showResults, setShowResults] = useState(false);
-  const displayedResults = Array.isArray(scopedResults)
-    ? scopedResults.filter((item) =>
-        (item.title || item.name || "")
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
-      )
-    : searchResults;
+  const [franchiseResults, setFranchiseResults] = useState([]);
+
+  const displayedResults = franchiseSlug
+    ? franchiseResults
+    : Array.isArray(scopedResults)
+      ? scopedResults.filter((item) =>
+          (item.title || item.name || "")
+            .toLowerCase()
+            .includes(query.trim().toLowerCase()),
+        )
+      : searchResults;
 
   const scopeKey = scope ? JSON.stringify(scope) : "";
 
@@ -38,19 +44,30 @@ export default function Search({
   }, []);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timer = setTimeout(async () => {
       if (query.trim()) {
-        if (!Array.isArray(scopedResults)) {
+        if (franchiseSlug) {
+          try {
+            const res = await API.get(`/franchises/${franchiseSlug}/content`, {
+              params: { search: query.trim(), page: 1 },
+            });
+            setFranchiseResults(res.data?.results || []);
+          } catch (err) {
+            console.error("Franchise search error:", err);
+            setFranchiseResults([]);
+          }
+        } else if (!Array.isArray(scopedResults)) {
           searchMedia(query, scope);
         }
         setShowResults(true);
       } else {
         setShowResults(false);
+        if (franchiseSlug) setFranchiseResults([]);
       }
     }, 300);
 
     return () => clearTimeout(timer);
-  }, [query, searchMedia, scopedResults, scopeKey]);
+  }, [query, searchMedia, scopedResults, scopeKey, franchiseSlug]);
 
   const handleSelect = (item) => {
     const mediaType = item.media_type || (item.title ? "movie" : "tv");

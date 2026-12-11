@@ -1,6 +1,11 @@
 require("dotenv").config();
 const express = require("express");
+const cron = require("node-cron");
 const WatchHub_Connect = require("./config/Database");
+const {
+  runWeeklyReleaseScan,
+  runWeeklyHealthCheck,
+} = require("./controllers/FranchiseControllers");
 const cors = require("cors");
 const UserRoutes = require("./routes/UserRoutes");
 const MediaRoutes = require("./routes/MediaRoutes");
@@ -63,6 +68,18 @@ const startServer = async () => {
     // 3. Start Server
     const server = WatchHub.listen(PORT, () => {
       console.log(`🚀 Server running on port ${PORT}`);
+    });
+
+    // 4. Weekly franchise watcher & health check (Sundays 03:00 & 04:00)
+    cron.schedule("0 3 * * 0", () => {
+      runWeeklyReleaseScan().catch((err) =>
+        console.error("Weekly franchise scan failed:", err.message),
+      );
+    });
+    cron.schedule("0 4 * * 0", () => {
+      runWeeklyHealthCheck().catch((err) =>
+        console.error("Weekly franchise health check failed:", err.message),
+      );
     });
 
     process.on("SIGINT", () => {

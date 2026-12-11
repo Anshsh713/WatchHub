@@ -10,7 +10,12 @@ const INITIAL_FORM_STATE = {
   banner: "",
   sourceType: "collection",
   tmdbCollectionId: "",
+  tmdbCollectionIds: "",
   tmdbCompanyId: "",
+  tmdbKeywordIds: "",
+  tmdbMovieIds: "",
+  tmdbTvIds: "",
+  excludeIds: "",
   keywords: "",
   slugEdited: false,
 };
@@ -86,9 +91,23 @@ export default function CreateFranchiseModal({ isOpen, onClose }) {
       } else if (formData.sourceType === "company") {
         payload.tmdbCompanyId = Number(formData.tmdbCompanyId);
       } else if (formData.sourceType === "keyword") {
-        payload.keywords = formData.keywords
+        payload.tmdbKeywordIds = formData.tmdbKeywordIds
           .split(",")
-          .map((k) => k.trim())
+          .map((id) => Number(id.trim()))
+          .filter((id) => Number.isFinite(id));
+      } else if (formData.sourceType === "curated") {
+        const toNumbers = (value) =>
+          value
+            .split(",")
+            .map((id) => Number(id.trim()))
+            .filter((id) => Number.isFinite(id));
+        payload.tmdbCollectionIds = toNumbers(formData.tmdbCollectionIds);
+        payload.tmdbKeywordIds = toNumbers(formData.tmdbKeywordIds);
+        payload.tmdbMovieIds = toNumbers(formData.tmdbMovieIds);
+        payload.tmdbTvIds = toNumbers(formData.tmdbTvIds);
+        payload.excludeIds = formData.excludeIds
+          .split(",")
+          .map((id) => id.trim())
           .filter(Boolean);
       }
 
@@ -98,53 +117,6 @@ export default function CreateFranchiseModal({ isOpen, onClose }) {
     } catch (err) {
       setError(err.message || "Failed to create franchise");
       setLoading(false);
-    }
-  };
-
-  // Preset quick fill templates for popular franchises
-  const handleQuickFill = (preset) => {
-    if (preset === "mcu") {
-      setFormData({
-        name: "Marvel Cinematic Universe",
-        slug: "marvel-cinematic-universe",
-        description:
-          "The epic superhero franchise encompassing Earth's mightiest heroes, cosmic defenders, and the multiverse.",
-        logo: "https://image.tmdb.org/t/p/w500/8qBwBD2Yx3d30vJ7mlyJ3d57P9p.png",
-        banner:
-          "https://image.tmdb.org/t/p/original/muth4OYamXf41G2evdrLEg8d3om.jpg",
-        sourceType: "collection",
-        tmdbCollectionId: "86311",
-        tmdbCompanyId: "",
-        keywords: "",
-      });
-    } else if (preset === "starwars") {
-      setFormData({
-        name: "Star Wars",
-        slug: "star-wars",
-        description:
-          "In a galaxy far, far away... Explore the legendary saga of Jedi, Sith, and galactic conflict.",
-        logo: "https://image.tmdb.org/t/p/w500/6804WSpTM8k41LioZgvtMVPp4v4.png",
-        banner:
-          "https://image.tmdb.org/t/p/original/5iwx1ScqU220uHw7tB62qmoqL4r.jpg",
-        sourceType: "collection",
-        tmdbCollectionId: "10",
-        tmdbCompanyId: "",
-        keywords: "",
-      });
-    } else if (preset === "ghibli") {
-      setFormData({
-        name: "Studio Ghibli",
-        slug: "studio-ghibli",
-        description:
-          "Whimsical, enchanting animated masterpieces created by Hayao Miyazaki and Isao Takahata.",
-        logo: "",
-        banner:
-          "https://image.tmdb.org/t/p/original/706awcxVJ6V4txw3Z9W6d328H8L.jpg",
-        sourceType: "company",
-        tmdbCollectionId: "",
-        tmdbCompanyId: "10342",
-        keywords: "",
-      });
     }
   };
 
@@ -164,31 +136,6 @@ export default function CreateFranchiseModal({ isOpen, onClose }) {
           </button>
         </div>
         {error && <div className="modal-error">{error}</div>}
-
-        <div className="quick-presets flex gap-sm items-center">
-          <span>Quick Presets:</span>
-          <button
-            type="button"
-            onClick={() => handleQuickFill("mcu")}
-            className="preset-chip"
-          >
-            Marvel MCU
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickFill("starwars")}
-            className="preset-chip"
-          >
-            Star Wars
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickFill("ghibli")}
-            className="preset-chip"
-          >
-            Studio Ghibli
-          </button>
-        </div>
 
         <form onSubmit={handleSubmit} className="franchise-form">
           <div className="form-group">
@@ -291,7 +238,21 @@ export default function CreateFranchiseModal({ isOpen, onClose }) {
                   onChange={handleChange}
                 />
                 <Key size={18} />
-                <span>Keywords</span>
+                <span>TMDB Keywords</span>
+              </label>
+
+              <label
+                className={`type-card ${formData.sourceType === "curated" ? "active" : ""}`}
+              >
+                <input
+                  type="radio"
+                  name="sourceType"
+                  value="curated"
+                  checked={formData.sourceType === "curated"}
+                  onChange={handleChange}
+                />
+                <Sparkles size={18} />
+                <span>Curated IDs</span>
               </label>
             </div>
           </div>
@@ -326,16 +287,45 @@ export default function CreateFranchiseModal({ isOpen, onClose }) {
 
           {formData.sourceType === "keyword" && (
             <div className="form-group">
-              <label>Keywords (comma separated) *</label>
+              <label>TMDB Keyword IDs (comma separated) *</label>
               <input
                 type="text"
-                name="keywords"
+                name="tmdbKeywordIds"
                 required
-                placeholder="e.g. Batman, Dark Knight"
-                value={formData.keywords}
+                placeholder="e.g. 180547"
+                value={formData.tmdbKeywordIds}
                 onChange={handleChange}
               />
             </div>
+          )}
+
+          {formData.sourceType === "curated" && (
+            <>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Collection IDs</label>
+                  <input type="text" name="tmdbCollectionIds" placeholder="556, 531241" value={formData.tmdbCollectionIds} onChange={handleChange} />
+                </div>
+                <div className="form-group">
+                  <label>Keyword IDs</label>
+                  <input type="text" name="tmdbKeywordIds" placeholder="180547" value={formData.tmdbKeywordIds} onChange={handleChange} />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Movie IDs</label>
+                  <input type="text" name="tmdbMovieIds" placeholder="330459, 348350" value={formData.tmdbMovieIds} onChange={handleChange} />
+                </div>
+                <div className="form-group">
+                  <label>TV IDs</label>
+                  <input type="text" name="tmdbTvIds" placeholder="82856, 83867" value={formData.tmdbTvIds} onChange={handleChange} />
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Excluded IDs</label>
+                <input type="text" name="excludeIds" placeholder="movie-123, tv-456" value={formData.excludeIds} onChange={handleChange} />
+              </div>
+            </>
           )}
 
           <div className="modal-actions flex justify-end gap-md">

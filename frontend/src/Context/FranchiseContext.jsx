@@ -12,6 +12,9 @@ export const FranchiseProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [contentLoading, setContentLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [contentPage, setContentPage] = useState(1);
+  const [hasMoreContent, setHasMoreContent] = useState(false);
+  const [loadingMoreContent, setLoadingMoreContent] = useState(false);
 
   // Fetch all franchises with optional sorting and sourceType filtering
   const fetchFranchises = useCallback(
@@ -71,35 +74,45 @@ export const FranchiseProvider = ({ children }) => {
     }
   }, []);
 
-  const fetchFranchiseContent = useCallback(async (slug) => {
-    try {
-      setContentLoading(true);
-      setError(null);
+  const fetchFranchiseContent = useCallback(
+    async (slug, { page = 1, search = "", append = false } = {}) => {
+      try {
+        if (append) setLoadingMoreContent(true);
+        else setContentLoading(true);
+        setError(null);
 
-      const res = await API.get(`/franchises/${slug}/content`);
+        const res = await API.get(`/franchises/${slug}/content`, {
+          params: {
+            page,
+            ...(search.trim() ? { search: search.trim() } : {}),
+          },
+        });
 
-      const data = res.data || {};
+        const data = res.data || {};
+        const newResults = data.results || [];
 
-      setFranchiseContent(data.results || []);
-
-      return data;
-    } catch (err) {
-      console.error("Failed to fetch franchise content:", err);
-
-      setError(err.response?.data?.message || "Failed to fetch content");
-
-      setFranchiseContent([]);
-
-      return {
-        results: [],
-        total: 0,
-        movies: 0,
-        tvShows: 0,
-      };
-    } finally {
-      setContentLoading(false);
-    }
-  }, []);
+        setFranchiseContent((prev) => {
+          if (!append) return newResults;
+          const merged = [...prev, ...newResults];
+          return Array.from(
+            new Map(merged.map((i) => [`${i.media_type}-${i.id}`, i])).values(),
+          );
+        });
+        setContentPage(data.page || page);
+        setHasMoreContent(Boolean(data.hasMore));
+        return data;
+      } catch (err) {
+        console.error("Failed to fetch franchise content:", err);
+        setError(err.response?.data?.message || "Failed to fetch content");
+        if (!append) setFranchiseContent([]);
+        return { results: [], total: 0, movies: 0, tvShows: 0 };
+      } finally {
+        setContentLoading(false);
+        setLoadingMoreContent(false);
+      }
+    },
+    [],
+  );
 
   // Follow a franchise
   const followFranchise = async (franchiseId) => {
@@ -229,6 +242,61 @@ export const FranchiseProvider = ({ children }) => {
     }
   };
 
+  // Admin: Builder, Sources, Watcher & Health
+  const buildFranchiseDraft = useCallback(async ({ name, extraTerms = [] }) => {
+    const res = await API.post("/franchises/build", { name, extraTerms });
+    return res.data;
+  }, []);
+
+  const saveBuiltFranchise = useCallback(async (payload) => {
+    const res = await API.post("/franchises/build/save", payload);
+    setFranchises((prev) => [res.data, ...prev]);
+    return res.data;
+  }, []);
+
+  const updateFranchiseSources = useCallback(async (id, { add, remove }) => {
+    const res = await API.put(`/franchises/${id}/sources`, { add, remove });
+    setFranchises((prev) => prev.map((f) => (f._id === id ? res.data : f)));
+    setCurrentFranchise((prev) => (prev && prev._id === id ? res.data : prev));
+    return res.data;
+  }, []);
+
+  const scanFranchiseReleases = useCallback(async (slug) => {
+    const res = await API.post(`/franchises/${slug}/scan`);
+    return res.data;
+  }, []);
+
+  const fetchSuggestionsSummary = useCallback(async () => {
+    const res = await API.get("/franchises/suggestions/summary");
+    return res.data || [];
+  }, []);
+
+  const fetchFranchiseSuggestions = useCallback(async (slug) => {
+    const res = await API.get(`/franchises/${slug}/suggestions`);
+    return res.data;
+  }, []);
+
+  const approveFranchiseSuggestion = useCallback(async (slug, mediaType, tmdbId) => {
+    const res = await API.post(
+      `/franchises/${slug}/suggestions/${mediaType}/${tmdbId}/approve`,
+    );
+    return res.data;
+  }, []);
+
+  const ignoreFranchiseSuggestion = useCallback(async (slug, mediaType, tmdbId) => {
+    const res = await API.post(
+      `/franchises/${slug}/suggestions/${mediaType}/${tmdbId}/ignore`,
+    );
+    return res.data;
+  }, []);
+
+  const fetchFranchiseHealth = useCallback(async (run = false) => {
+    const res = await API.get("/franchises/health", {
+      params: run ? { run: "true" } : {},
+    });
+    return res.data;
+  }, []);
+
   return (
     <FranchiseContext.Provider
       value={{
@@ -250,6 +318,19 @@ export const FranchiseProvider = ({ children }) => {
         createFranchise,
         updateFranchise,
         deleteFranchise,
+        buildFranchiseDraft,
+        saveBuiltFranchise,
+        updateFranchiseSources,
+        scanFranchiseReleases,
+        fetchSuggestionsSummary,
+        fetchFranchiseSuggestions,
+        approveFranchiseSuggestion,
+        ignoreFranchiseSuggestion,
+        fetchFranchiseHealth,
+        contentPage,
+        hasMoreContent,
+        loadingMoreContent,
+        setContentPage,
       }}
     >
       {children}

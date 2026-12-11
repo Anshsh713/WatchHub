@@ -977,6 +977,25 @@
 }
 /* Mobile */
 @media (max-width: 560px) {
+  .franchise-admin-shell {
+    width: calc(100% - 24px);
+  }
+  .franchise-admin-header {
+    gap: 14px;
+  }
+  .franchise-admin-back h2 {
+    font-size: 1.45rem;
+  }
+  .franchise-admin-tabs {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .franchise-admin-tab {
+    width: 100%;
+  }
+  .franchise-admin-shell .glass-panel {
+    padding: 16px !important;
+  }
   .hero-right-actions {
     gap: 12px;
     width: 100%;
@@ -1219,11 +1238,189 @@
   border-top: 1px solid var(--fx-border);
 }
 
+.quick-presets {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--fx-border);
+  border-radius: var(--fx-radius-md);
+  background: rgba(255, 255, 255, 0.025);
+}
+.quick-presets-label {
+  color: var(--fx-text-secondary);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.quick-preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+.modal-content .franchise-form input,
+.modal-content .franchise-form textarea {
+  min-height: 44px;
+}
+.modal-content .franchise-form textarea {
+  min-height: 82px;
+}
+
+/* ==========================================================================
+   Admin console
+   ========================================================================== */
+
+.franchise-admin-section {
+  padding-bottom: 72px;
+}
+.franchise-admin-shell {
+  width: min(1180px, calc(100% - 40px));
+  margin: 0 auto;
+}
+.franchise-admin-header {
+  padding: 18px 0 22px;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--fx-border);
+}
+.franchise-admin-back {
+  margin-left: 0;
+  cursor: pointer;
+}
+.franchise-admin-back h2 {
+  margin: 2px 0 0;
+  font-size: clamp(1.55rem, 3vw, 2.25rem);
+  line-height: 1;
+}
+.admin-eyebrow {
+  display: block;
+  margin-bottom: 7px;
+  color: var(--fx-accent-bright);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.franchise-admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid var(--fx-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+}
+.franchise-admin-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fx-text-secondary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+.franchise-admin-tab:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.055);
+}
+.franchise-admin-tab.active {
+  color: #fff;
+  border-color: rgba(229, 9, 20, 0.42);
+  background: linear-gradient(135deg, rgba(229, 9, 20, 0.22), rgba(229, 9, 20, 0.08));
+  box-shadow: 0 8px 24px rgba(229, 9, 20, 0.12);
+}
+.admin-status-message {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border: 1px solid rgba(229, 9, 20, 0.28);
+  border-radius: var(--fx-radius-md);
+  background: rgba(229, 9, 20, 0.09);
+  color: #ffd8da;
+  font-size: 13px;
+}
+.franchise-admin-shell .glass-panel {
+  margin-top: 18px;
+  padding: 22px !important;
+  border-radius: var(--fx-radius-lg);
+  background: linear-gradient(145deg, rgba(20, 20, 22, 0.96), rgba(12, 12, 14, 0.94));
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.28);
+}
+.franchise-admin-shell input,
+.franchise-admin-shell textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid var(--fx-border);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  color: var(--fx-text);
+  outline: none;
+  font: inherit;
+}
+.franchise-admin-shell input:focus,
+.franchise-admin-shell textarea:focus {
+  border-color: rgba(229, 9, 20, 0.65);
+  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.08);
+}
+.franchise-admin-shell input[type="checkbox"] {
+  width: 16px;
+  min-height: 16px;
+  accent-color: var(--fx-accent);
+}
+.franchise-admin-shell h3,
+.franchise-admin-shell h4 {
+  margin: 0;
+  color: var(--fx-text);
+}
+.franchise-admin-shell h4 {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--fx-border);
+  font-size: 13px;
+  letter-spacing: 0.02em;
+}
+.franchise-admin-shell label {
+  color: var(--fx-text-secondary);
+  font-size: 12.5px;
+}
+.franchise-admin-shell [style*="#18181b"],
+.franchise-admin-shell [style*="background: rgb"] {
+  background: rgba(255, 255, 255, 0.035) !important;
+  border: 1px solid var(--fx-border) !important;
+  border-radius: 10px !important;
+}
+.franchise-admin-shell button {
+  min-height: 42px;
+}
+
 /* ==========================================================================
    Responsive
    ========================================================================== */
 
 @media (max-width: 900px) {
+  .franchise-admin-shell {
+    width: min(100% - 32px, 1180px);
+  }
+  .franchise-admin-header {
+    align-items: flex-start;
+  }
+  .franchise-admin-tabs {
+    width: 100%;
+  }
+  .franchise-admin-tab {
+    flex: 1 1 150px;
+  }
   .franchise-hero,
   .franchise-controls,
   .detail-controls,
@@ -1272,4 +1469,36 @@
   .form-row {
     flex-direction: column;
   }
+}
+
+.detail-controls .search-container {
+  flex: 1;
+  min-width: 240px;
+  max-width: 640px;
+  margin: 0;
+}
+
+.detail-controls .search-input {
+  min-height: 48px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-radius: 10px;
+}
+
+.franchise-load-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 28px 0 48px;
+}
+
+.franchise-load-more-btn {
+  padding: 14px 35px;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.franchise-load-more-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }

@@ -276,13 +276,21 @@ export default function FranchiseList() {
         </div>
 
         <div className="hero-actions flex gap-md">
-          {user?.role === "admin" && (
-            <button
-              className="btn-primary flex items-center gap-sm"
-              onClick={() => setIsModalOpen(true)}
-            >
-              <Plus size={18} /> Add Franchise
-            </button>
+          {(user?.role === "admin" || user?.Role === "admin") && (
+            <>
+              <button
+                className="btn-primary flex items-center gap-sm"
+                onClick={() => navigate("/explore/franchise/admin")}
+              >
+                <Sparkles size={18} /> Franchise Admin Console
+              </button>
+              <button
+                className="btn-secondary flex items-center gap-sm"
+                onClick={() => setIsModalOpen(true)}
+              >
+                <Plus size={18} /> Quick Add Franchise
+              </button>
+            </>
           )}
           {franchises.length === 0 && (
             <button

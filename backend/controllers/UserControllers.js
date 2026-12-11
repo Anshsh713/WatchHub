@@ -82,6 +82,7 @@ exports.Signing_Up_Requesting = async (req, res) => {
     try {
       await sendOTP(User_Email, OTP, "Email Verification");
     } catch (error) {
+      console.error("Send OTP error:", error.message);
       await WatchHub_Otp.deleteOne({ _id: otprecord._id });
 
       return res.status(500).json({

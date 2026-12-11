@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { useMedia } from "../../Context/MediaContext";
+import { useWatchList } from "../../Context/WatchListContext";
 import HorizontalMediaList from "./HorizontalMediaList";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -8,6 +9,10 @@ import {
   TrendingUp,
   Sparkles,
   Gem,
+  Film,
+  Tv,
+  Bookmark,
+  Eye,
 } from "lucide-react";
 import { SiNetflix, SiPrimevideo, SiCrunchyroll } from "react-icons/si";
 import "./Home.css";
@@ -36,13 +41,35 @@ const JioHotstarLogo = ({ size = 18 }) => (
 );
 
 export default function Movies_Section() {
+  const { homeSections, homeLoading, error, setCurrentType, currentType } =
+    useMedia();
+
   const {
-    homeSections,
-    homeLoading,
-    error,
-    setCurrentType,
-    currentType,
-  } = useMedia();
+    planToWatch,
+    loadingPlanToWatch,
+    fetchPlanToWatch,
+    stillWatching,
+    loadingStillWatching,
+    fetchStillWatching,
+  } = useWatchList();
+
+  const mapWatchlistItem = (item) => ({
+    id: item.tmdbId,
+    media_type: item.mediaType,
+    title: item.title,
+    poster_path: item.posterPath,
+    release_date: item.releaseDate,
+    watchlist_status: item.status,
+    watchhub_rating: item.watchhub_rating || null,
+  });
+
+  const plannedMedia = planToWatch.map(mapWatchlistItem);
+  const watchingMedia = stillWatching.map(mapWatchlistItem);
+
+  useEffect(() => {
+    fetchPlanToWatch(currentType);
+    fetchStillWatching(currentType);
+  }, [currentType, fetchPlanToWatch, fetchStillWatching]);
 
   useEffect(() => {
     const savedType = localStorage.getItem("mediaType") || "all";
@@ -59,6 +86,28 @@ export default function Movies_Section() {
     { label: "TV Shows", value: "tv" },
     { label: "Anime", value: "anime" },
   ];
+
+  const planToWatchConfig = {
+    all: {
+      title: "Any Plans to Watch",
+      icon: <Bookmark size={22} className="icon-plan-watch" />,
+    },
+    movie: {
+      title: "Any Plans to Watch these Movies",
+      icon: <Film size={22} className="icon-movies" />,
+    },
+    tv: {
+      title: "Any Plans to Watch these Shows",
+      icon: <Tv size={22} className="icon-tv" />,
+    },
+    anime: {
+      title: "Any Plans to Watch these Anime",
+      icon: <Bookmark size={22} className="icon-anime" />,
+    },
+  }[currentType] || {
+    title: "Any Plans to Watch",
+    icon: <Bookmark size={22} className="icon-plan-watch" />,
+  };
 
   return (
     <div className="Movie-Section">
@@ -84,7 +133,6 @@ export default function Movies_Section() {
           </motion.button>
         ))}
       </div>
-
       <div className="home-sections-container">
         {error && <p className="error-text">{error}</p>}
 
@@ -97,6 +145,27 @@ export default function Movies_Section() {
             transition={{ duration: 0.3 }}
             className="home-sections-list"
           >
+            {(currentType === "tv" || currentType === "anime") && (
+              <HorizontalMediaList
+                title={
+                  currentType === "anime"
+                    ? "Still Watching Anime"
+                    : "Still Watching Shows"
+                }
+                icon={<Eye size={22} className="icon-watching" />}
+                media={watchingMedia}
+                type={currentType}
+                loading={loadingStillWatching}
+              />
+            )}
+            {/* 0. Continue Plan to Watch */}
+            <HorizontalMediaList
+              title={planToWatchConfig.title}
+              icon={planToWatchConfig.icon}
+              media={plannedMedia}
+              type={currentType}
+              loading={loadingPlanToWatch}
+            />
             {/* 1. Trending Now */}
             <HorizontalMediaList
               title="Trending Now"

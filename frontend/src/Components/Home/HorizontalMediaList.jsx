@@ -7,9 +7,21 @@ import {
   useScroll,
 } from "framer-motion";
 import { Link } from "react-router-dom";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  PauseCircle,
+  Eye,
+} from "lucide-react";
 import WatchHubRatingPill from "../Common/WatchHubRatingPill";
 import "./Home.css";
+
+const WATCHLIST_STATUS_CONFIG = {
+  want_to_watch: { label: "Want to Watch", color: "#3b82f6", icon: Clock },
+  watching: { label: "Watching", color: "#f59e0b", icon: Eye },
+  on_hold: { label: "On Hold", color: "#8b5cf6", icon: PauseCircle },
+};
 
 const left = "0%";
 const right = "100%";
@@ -52,6 +64,17 @@ function useScrollOverflowMask(scrollXProgress) {
 
   return maskImage;
 }
+
+const isAnimeItem = (item) => {
+  if (!item) return false;
+  if (item.media_type === "anime") return true;
+  const isAnimation =
+    Array.isArray(item.genre_ids) && item.genre_ids.includes(16);
+  const isJapanese =
+    item.original_language === "ja" ||
+    (Array.isArray(item.origin_country) && item.origin_country.includes("JP"));
+  return isAnimation && isJapanese;
+};
 
 export default function HorizontalMediaList({
   media = [],
@@ -131,28 +154,37 @@ export default function HorizontalMediaList({
               ))
             : media.map((item, index) => {
                 if (!item) return null;
-                const targetType =
-                  item.media_type ||
-                  (type === "all"
-                    ? item.first_air_date
-                      ? "tv"
-                      : "movie"
-                    : type);
+                const isAnime = isAnimeItem(item);
+                const targetType = isAnime
+                  ? "anime"
+                  : item.media_type ||
+                    (type === "all"
+                      ? item.first_air_date
+                        ? "tv"
+                        : "movie"
+                      : type);
+                const isAnimeMovie =
+                  targetType === "anime" &&
+                  (item.media_type === "movie" ||
+                    (!item.first_air_date && Boolean(item.release_date)));
+                const detailUrl = isAnimeMovie
+                  ? `/media/${targetType}/${item.id}?format=movie`
+                  : `/media/${targetType}/${item.id}`;
                 const year = String(
-                  item.release_date ||
-                  item.first_air_date ||
-                  ""
+                  item.release_date || item.first_air_date || "",
                 ).split("-")[0];
+
+                const statusInfo = item.watchlist_status
+                  ? WATCHLIST_STATUS_CONFIG[item.watchlist_status]
+                  : null;
+                const StatusIcon = statusInfo?.icon;
 
                 return (
                   <li
                     key={`${item.id}-${index}`}
                     className="media-card-wrapper"
                   >
-                    <Link
-                      to={`/media/${targetType}/${item.id}`}
-                      className="media-card-link"
-                    >
+                    <Link to={detailUrl} className="media-card-link">
                       <div className="media-card">
                         {item.poster_path ? (
                           <img
@@ -168,6 +200,22 @@ export default function HorizontalMediaList({
                           <div className="media-placeholder">No Image</div>
                         )}
 
+                        {statusInfo && StatusIcon && (
+                          <div className="home-status-tags">
+                            <span
+                              className="home-status-badge"
+                              style={{
+                                backgroundColor: `${statusInfo.color}28`,
+                                color: statusInfo.color,
+                                borderColor: `${statusInfo.color}55`,
+                              }}
+                            >
+                              <StatusIcon size={12} />
+                              {statusInfo.label}
+                            </span>
+                          </div>
+                        )}
+
                         {/* WatchHub Perfection Rating Expanding Dot */}
                         <WatchHubRatingPill item={item} />
 
@@ -177,7 +225,11 @@ export default function HorizontalMediaList({
                             {year && <span>{year}</span>}
                             {targetType && (
                               <span className="media-type-tag">
-                                {targetType === "movie" ? "Movie" : "Series"}
+                                {targetType === "movie"
+                                  ? "Movie"
+                                  : targetType === "anime"
+                                    ? "Anime"
+                                    : "Series"}
                               </span>
                             )}
                           </div>

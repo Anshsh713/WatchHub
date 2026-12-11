@@ -39,16 +39,26 @@ exports.getMedia = async (req, res) => {
 exports.getMediaDetails = async (req, res) => {
   try {
     const { id } = req.params;
-    const { type } = req.query;
+    const { type, format } = req.query;
 
     if (!id || !type) {
       return res.status(400).json({ message: "Missing id or type" });
     }
 
     const originalType = type;
-    const mediaType = type === "anime" ? "tv" : type;
+    let mediaType = type === "anime" ? (format === "movie" ? "movie" : "tv") : type;
 
-    const details = await fetchFromTMDB(`/${mediaType}/${id}`);
+    let details;
+    try {
+      details = await fetchFromTMDB(`/${mediaType}/${id}`);
+    } catch (err) {
+      if (type === "anime" && mediaType === "tv") {
+        mediaType = "movie";
+        details = await fetchFromTMDB(`/movie/${id}`);
+      } else {
+        throw err;
+      }
+    }
     const credits = await fetchFromTMDB(`/${mediaType}/${id}/credits`);
 
     let videos = { results: [] };

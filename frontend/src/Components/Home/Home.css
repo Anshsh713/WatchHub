@@ -5,6 +5,10 @@
   position: relative;
 }
 
+.icon-watching {
+  color: #f59e0b;
+  filter: drop-shadow(0 0 8px rgba(245, 158, 11, 0.6));
+}
 /* Hero Carousel Styles */
 .hero-carousel {
   position: relative;
@@ -409,6 +413,28 @@
   filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.6));
 }
 
+.icon-plan-watch {
+  color: var(--color-primary);
+  filter: drop-shadow(
+    0 0 8px color-mix(in srgb, var(--color-primary) 65%, transparent)
+  );
+}
+
+.icon-movies {
+  color: #38bdf8;
+  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.6));
+}
+
+.icon-tv {
+  color: #a855f7;
+  filter: drop-shadow(0 0 8px rgba(168, 85, 247, 0.6));
+}
+
+.icon-anime {
+  color: #f47521;
+  filter: drop-shadow(0 0 8px rgba(244, 117, 33, 0.6));
+}
+
 /* Platform Badges */
 .section-badge {
   font-size: 0.72rem;
@@ -518,6 +544,30 @@
 .scroll-arrow-btn.disabled {
   opacity: 0.3;
   cursor: not-allowed;
+}
+
+.home-status-tags {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 9;
+  pointer-events: none;
+}
+
+.home-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 5px;
+  backdrop-filter: blur(8px);
+  border: 1px solid transparent;
+  line-height: 1;
 }
 
 .watchhub-rating-pill {

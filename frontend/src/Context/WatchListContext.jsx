@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useEffect,
+} from "react";
 import API from "../Services/Axios_api";
 import { useSelector } from "react-redux";
 
@@ -37,11 +43,20 @@ export const WatchListProvider = ({ children }) => {
   });
 
   const [upcoming, setUpcoming] = useState([]);
-  const [history, setHistory] = useState({ today: [], yesterday: [], older: [], total: 0 });
+  const [planToWatch, setPlanToWatch] = useState([]);
+  const [history, setHistory] = useState({
+    today: [],
+    yesterday: [],
+    older: [],
+    total: 0,
+  });
   const [loading, setLoading] = useState(false);
   const [loadingUpcoming, setLoadingUpcoming] = useState(false);
+  const [loadingPlanToWatch, setLoadingPlanToWatch] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState(null);
+  const [stillWatching, setStillWatching] = useState([]);
+  const [loadingStillWatching, setLoadingStillWatching] = useState(false);
 
   // Pagination & meta
   const [page, setPage] = useState(1);
@@ -76,8 +91,10 @@ export const WatchListProvider = ({ children }) => {
       if (!authStatus) return;
 
       const activeType = params.type !== undefined ? params.type : mediaType;
-      const activeStatus = params.status !== undefined ? params.status : statusFilter;
-      const activeSearch = params.search !== undefined ? params.search : searchQuery;
+      const activeStatus =
+        params.status !== undefined ? params.status : statusFilter;
+      const activeSearch =
+        params.search !== undefined ? params.search : searchQuery;
       const activeSort = params.sort !== undefined ? params.sort : sortOption;
       const activePage = params.page !== undefined ? params.page : page;
 
@@ -117,6 +134,60 @@ export const WatchListProvider = ({ children }) => {
       }
     },
     [authStatus, mediaType, statusFilter, searchQuery, sortOption, page],
+  );
+
+  const fetchPlanToWatch = useCallback(
+    async (type = "all") => {
+      if (!authStatus) {
+        setPlanToWatch([]);
+        return;
+      }
+      try {
+        setLoadingPlanToWatch(true);
+        const res = await API.get("/watchlist", {
+          params: {
+            type,
+            status: "want_to_watch,on_hold",
+            sort: "recent",
+            page: 1,
+            limit: 24,
+          },
+        });
+        setPlanToWatch(res.data.results || []);
+      } catch (err) {
+        console.error("Plan to watch fetch error:", err);
+      } finally {
+        setLoadingPlanToWatch(false);
+      }
+    },
+    [authStatus],
+  );
+
+  const fetchStillWatching = useCallback(
+    async (type = "all") => {
+      if (!authStatus || (type !== "tv" && type !== "anime")) {
+        setStillWatching([]);
+        return;
+      }
+      try {
+        setLoadingStillWatching(true);
+        const res = await API.get("/watchlist", {
+          params: {
+            type,
+            status: "watching",
+            sort: "recent",
+            page: 1,
+            limit: 24,
+          },
+        });
+        setStillWatching(res.data.results || []);
+      } catch (err) {
+        console.error("Still watching fetch error:", err);
+      } finally {
+        setLoadingStillWatching(false);
+      }
+    },
+    [authStatus],
   );
 
   /*
@@ -162,7 +233,9 @@ export const WatchListProvider = ({ children }) => {
     try {
       setLoadingHistory(true);
       const res = await API.get("/watchlist/history");
-      setHistory(res.data.history || { today: [], yesterday: [], older: [], total: 0 });
+      setHistory(
+        res.data.history || { today: [], yesterday: [], older: [], total: 0 },
+      );
     } catch (err) {
       console.error("WatchList history error:", err);
     } finally {
@@ -232,12 +305,16 @@ export const WatchListProvider = ({ children }) => {
   const updateStatus = async (mediaId, mediaType, status) => {
     if (!authStatus) throw new Error("Authentication required");
     try {
-      const res = await API.patch(`/watchlist/${mediaType}/${mediaId}/status`, { status });
+      const res = await API.patch(`/watchlist/${mediaType}/${mediaId}/status`, {
+        status,
+      });
       const updated = res.data.item;
 
       setWatchlist((prev) =>
         prev.map((item) =>
-          item.tmdbId === Number(mediaId) && item.mediaType === mediaType ? updated : item,
+          item.tmdbId === Number(mediaId) && item.mediaType === mediaType
+            ? updated
+            : item,
         ),
       );
 
@@ -271,7 +348,9 @@ export const WatchListProvider = ({ children }) => {
 
       setWatchlist((prev) =>
         prev.map((item) =>
-          item.tmdbId === Number(mediaId) && item.mediaType === mediaType ? updated : item,
+          item.tmdbId === Number(mediaId) && item.mediaType === mediaType
+            ? updated
+            : item,
         ),
       );
 
@@ -296,12 +375,17 @@ export const WatchListProvider = ({ children }) => {
   const updateItem = async (mediaId, mediaType, updates) => {
     if (!authStatus) throw new Error("Authentication required");
     try {
-      const res = await API.patch(`/watchlist/${mediaType}/${mediaId}`, updates);
+      const res = await API.patch(
+        `/watchlist/${mediaType}/${mediaId}`,
+        updates,
+      );
       const updated = res.data.item;
 
       setWatchlist((prev) =>
         prev.map((item) =>
-          item.tmdbId === Number(mediaId) && item.mediaType === mediaType ? updated : item,
+          item.tmdbId === Number(mediaId) && item.mediaType === mediaType
+            ? updated
+            : item,
         ),
       );
 
@@ -332,7 +416,8 @@ export const WatchListProvider = ({ children }) => {
 
       setWatchlist((prev) =>
         prev.filter(
-          (item) => !(item.tmdbId === Number(mediaId) && item.mediaType === mediaType),
+          (item) =>
+            !(item.tmdbId === Number(mediaId) && item.mediaType === mediaType),
         ),
       );
 
@@ -419,9 +504,11 @@ export const WatchListProvider = ({ children }) => {
         statusCounts,
         typeCounts,
         upcoming,
+        planToWatch,
         history,
         loading,
         loadingUpcoming,
+        loadingPlanToWatch,
         loadingHistory,
         error,
 
@@ -443,6 +530,7 @@ export const WatchListProvider = ({ children }) => {
 
         // Actions
         fetchWatchlist,
+        fetchPlanToWatch,
         fetchStats,
         fetchUpcoming,
         fetchHistory,
@@ -456,6 +544,9 @@ export const WatchListProvider = ({ children }) => {
         clearHistory,
         isInWatchlist,
         getWatchlistItemData,
+        stillWatching,
+        loadingStillWatching,
+        fetchStillWatching,
       }}
     >
       {children}

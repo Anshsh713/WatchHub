@@ -1,5 +1,6 @@
 const Watchlist = require("../models/WatchHub_Watchlist_model");
 const MediaReview = require("../models/Media_Reviews");
+const { getWatchHubRatingMap } = require("../ultils/watchHubRating");
 
 const deleteUserReview = (userId, mediaType, mediaId) =>
   MediaReview.deleteOne({
@@ -31,8 +32,13 @@ exports.getWatchlist = async (req, res) => {
       filter.mediaType = type;
     }
 
+    let statuses = [];
     if (status && status !== "all") {
-      filter.status = status;
+      statuses = String(status)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      filter.status = statuses.length > 1 ? { $in: statuses } : statuses[0];
     }
 
     if (search && search.trim() !== "") {
@@ -89,7 +95,7 @@ exports.getWatchlist = async (req, res) => {
         statusCounts[item.status]++;
       }
 
-      if (status === "all" || item.status === status) {
+      if (status === "all" || statuses.includes(item.status)) {
         typeCounts.all++;
         if (typeCounts[item.mediaType] !== undefined) {
           typeCounts[item.mediaType]++;
@@ -97,9 +103,17 @@ exports.getWatchlist = async (req, res) => {
       }
     });
 
+    const ratingMap = await getWatchHubRatingMap(
+      items.map((item) => ({ id: item.tmdbId })),
+    );
+    const enrichedItems = items.map((item) => ({
+      ...item,
+      watchhub_rating: ratingMap[String(item.tmdbId)] || null,
+    }));
+
     res.json({
       success: true,
-      results: items,
+      results: enrichedItems,
       total: totalFiltered,
       page: Number(page),
       limit: Number(limit),

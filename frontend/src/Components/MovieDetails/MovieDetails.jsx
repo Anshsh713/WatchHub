@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useMedia } from "../../Context/MediaContext";
 import { motion, AnimatePresence } from "framer-motion";
 import "./MovieDetails.css";
@@ -136,6 +136,8 @@ const ScrollablePeople = ({ title, data }) => {
 
 export default function MediaDetail() {
   const { id, type } = useParams();
+  const [searchParams] = useSearchParams();
+  const mediaFormat = searchParams.get("format");
   const navigate = useNavigate();
   const { userLocation } = useLocationContext();
   const { fetchMediaDetails, mediaDetails, loading, error, setCurrentType } =
@@ -169,15 +171,27 @@ export default function MediaDetail() {
     }
   }, [mediaDetails]);
 
+  const isAnimeDetails =
+    type === "anime" ||
+    (Boolean(mediaDetails?.genres?.some((g) => g.id === 16)) &&
+      mediaDetails?.language === "ja");
+  const effectiveType = isAnimeDetails ? "anime" : type;
+
+  useEffect(() => {
+    if (isAnimeDetails) {
+      setCurrentType("anime");
+    }
+  }, [isAnimeDetails, setCurrentType]);
+
   useEffect(() => {
     if (id && type) {
       setPosterError(false);
       setBackdropError(false);
       setRelatedNews([]);
-      fetchMediaDetails(id, type, userLocation?.countryCode || "IN");
+      fetchMediaDetails(id, type, userLocation?.countryCode || "IN", mediaFormat);
       setCurrentType(type);
     }
-  }, [id, type, userLocation?.countryCode]);
+  }, [id, type, mediaFormat, userLocation?.countryCode]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -350,7 +364,7 @@ export default function MediaDetail() {
             <div className="media-actions-row">
               <WatchListButton
                 mediaId={id}
-                mediaType={type}
+                mediaType={effectiveType}
                 title={mediaDetails.name}
                 posterPath={mediaDetails.images?.poster}
                 backdropPath={mediaDetails.images?.backdrop}
@@ -360,7 +374,7 @@ export default function MediaDetail() {
               <AddToCollectionButton
                 mediaItem={{
                   tmdbId: id,
-                  mediaType: type,
+                  mediaType: effectiveType,
                   title: mediaDetails.name,
                   posterPath: mediaDetails.images?.poster,
                   backdropPath: mediaDetails.images?.backdrop,
@@ -377,7 +391,7 @@ export default function MediaDetail() {
               {mediaDetails.theatreStatus?.releaseDate <= today ? (
                 <WatchedButton
                   mediaId={id}
-                  mediaType={type}
+                  mediaType={effectiveType}
                   title={mediaDetails.name}
                   posterPath={mediaDetails.images?.poster}
                   backdropPath={mediaDetails.images?.backdrop}

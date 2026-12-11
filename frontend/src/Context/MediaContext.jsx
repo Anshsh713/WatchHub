@@ -66,13 +66,17 @@ export const MediaProvider = ({ children }) => {
     }
   };
 
-  const fetchMediaDetails = async (media_id, media_type, region = "IN") => {
+  const fetchMediaDetails = async (media_id, media_type, region = "IN", format = null) => {
     try {
       setLoading(true);
       setError(null);
 
       const res = await API.get(`/media/${media_id}`, {
-        params: { type: media_type, region },
+        params: {
+          type: media_type,
+          region,
+          ...(format ? { format } : {}),
+        },
       });
       setMediaDetails(res.data);
       setLoading(false);

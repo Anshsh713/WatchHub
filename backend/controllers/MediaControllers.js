@@ -6,6 +6,14 @@ const {
 
 const memCache = {};
 
+exports.invalidateHomeRatingCaches = () => {
+  Object.keys(memCache).forEach((cacheKey) => {
+    if (cacheKey.startsWith("home_sections_")) {
+      delete memCache[cacheKey];
+    }
+  });
+};
+
 exports.getMedia = async (req, res) => {
   try {
     const { type, page = 1 } = req.query;

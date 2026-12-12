@@ -349,6 +349,17 @@ export const MediaProvider = ({ children }) => {
     fetchMedia(currentType);
   }, []);
 
+  useEffect(() => {
+    const handleReviewUpdate = () => {
+      fetchHomeSections(currentType);
+      fetchMedia(currentType);
+    };
+
+    window.addEventListener("watchhub:reviews-updated", handleReviewUpdate);
+    return () =>
+      window.removeEventListener("watchhub:reviews-updated", handleReviewUpdate);
+  }, [currentType]);
+
   return (
     <MediaContext.Provider
       value={{

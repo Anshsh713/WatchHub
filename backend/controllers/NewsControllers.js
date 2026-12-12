@@ -250,6 +250,8 @@ exports.getNews = async (req, res) => {
         q: finalQuery,
         pageSize: fetchSize,
         page,
+        searchTerm: search,
+        categoryHint: targetCat,
       });
     } catch (apiError) {
       console.warn("NewsAPI fetch failed, returning empty articles:", apiError.response?.data || apiError.message);
@@ -261,10 +263,11 @@ exports.getNews = async (req, res) => {
     const articles = rawArticles
       .filter((article) => {
         if (!article || !article.title || article.title === "[Removed]") return false;
-        if (!isEntertainmentRelated(article)) return false;
+        // When user explicitly searched, trust the search query results
+        if (!search && !isEntertainmentRelated(article)) return false;
 
-        // Strict Category Validation
-        if (targetCat !== "all") {
+        // Strict Category Validation (skip when RSS already queried the specific category if needed)
+        if (targetCat !== "all" && !search) {
           const articleCat = getArticleCategory(
             article.title,
             article.description,

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNews } from "../../Context/NewsContext";
 import { useNavigate } from "react-router-dom";
 import API from "../../Services/Axios_api";
@@ -22,6 +22,7 @@ export default function News_Page({ category, searchQuery }) {
   const navigate = useNavigate();
 
   const [viewsMap, setViewsMap] = useState({});
+  const requestedViewsRef = useRef(new Set());
 
   // Helper to deduplicate articles by URL
   const deduplicateArticles = (articles = []) => {
@@ -40,12 +41,13 @@ export default function News_Page({ category, searchQuery }) {
       setHasMore(true);
       setAccumulatedNews([]);
       setViewsMap({});
+      requestedViewsRef.current = new Set();
       // We call the context fetchNews for page 1
       await fetchNews({ contentType: category, search: searchQuery, page: 1 });
     };
 
     loadInitialNews();
-  }, [category, searchQuery]);
+  }, [category, searchQuery, fetchNews]);
 
   // Sync accumulated news with context when page 1 is loaded
   useEffect(() => {
@@ -67,10 +69,14 @@ export default function News_Page({ category, searchQuery }) {
     let isCancelled = false;
 
     const unmappedArticles = accumulatedNews.filter(
-      (article) => article.url && viewsMap[article.url] === undefined,
+      (article) => article.url && !requestedViewsRef.current.has(article.url),
     );
 
     if (unmappedArticles.length === 0) return;
+
+    unmappedArticles.forEach((article) => {
+      requestedViewsRef.current.add(article.url);
+    });
 
     Promise.all(
       unmappedArticles.map(async (article) => {
@@ -95,7 +101,7 @@ export default function News_Page({ category, searchQuery }) {
     return () => {
       isCancelled = true;
     };
-  }, [accumulatedNews, viewsMap, getViews]);
+  }, [accumulatedNews, getViews]);
 
   // Load more pages
   const handleLoadMore = async () => {

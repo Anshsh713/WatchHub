@@ -128,7 +128,11 @@ export default function ReviewFilter({ mediaID, mediaType }) {
 
   return (
     <div className="review">
-      <RatingSemiPie stats={stats?.stats} total={stats?.total} />
+      <RatingSemiPie
+        stats={stats?.stats}
+        counts={stats?.counts}
+        total={stats?.total}
+      />
       <div className="review-filter">
         <h1>
           Reviews{" "}

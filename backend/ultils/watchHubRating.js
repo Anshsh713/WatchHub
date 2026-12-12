@@ -1,11 +1,9 @@
 const MediaReview = require("../models/Media_Reviews");
-
-const RATING_COLORS = {
-  Perfection: "#a855f7",
-  "Go for it": "#00d284",
-  TimePass: "#ffb703",
-  "Skip it": "#ff6384",
-};
+const {
+  RATINGS,
+  normalizeRatingId,
+  getRatingConfig,
+} = require("./ratingConfig");
 
 const getWatchHubRatingMap = async (items) => {
   const mediaIds = Array.from(
@@ -45,26 +43,41 @@ const getWatchHubRatingMap = async (items) => {
         return ratingMap;
       }
 
-      const perfectionItem = item.ratings?.find(
-        (rating) => rating.rating === "Perfection",
-      );
-      const perfectionPercent = perfectionItem
-        ? Math.round((perfectionItem.count / total) * 100)
-        : 0;
-      const highest = item.ratings?.reduce(
-        (max, current) => (current.count > max.count ? current : max),
-        item.ratings[0],
-      );
-      const dominantRating = highest ? highest.rating : "Perfection";
+      const bucketCounts = {};
+      RATINGS.forEach((r) => {
+        bucketCounts[r.id] = 0;
+      });
+
+      (item.ratings || []).forEach((entry) => {
+        const id = normalizeRatingId(entry.rating);
+        if (id !== null) {
+          bucketCounts[id] += entry.count;
+        }
+      });
+
+      let highestId = RATINGS[RATINGS.length - 1].id;
+      let highestCount = -1;
+
+      RATINGS.forEach((r) => {
+        if (bucketCounts[r.id] >= highestCount && bucketCounts[r.id] > 0) {
+          highestCount = bucketCounts[r.id];
+          highestId = r.id;
+        }
+      });
+
+      if (highestCount <= 0) {
+        return ratingMap;
+      }
+
+      const dominantConfig = getRatingConfig(highestId) || RATINGS[RATINGS.length - 1];
 
       ratingMap[item._id] = {
         total,
-        perfection: perfectionPercent,
-        dominantRating,
-        dominantPercent: highest
-          ? Math.round((highest.count / total) * 100)
-          : perfectionPercent,
-        color: RATING_COLORS[dominantRating] || "#a855f7",
+        dominantRatingId: dominantConfig.id,
+        dominantRating: dominantConfig.label,
+        dominantIcon: dominantConfig.icon,
+        dominantPercent: Math.round((highestCount / total) * 100),
+        color: dominantConfig.color,
       };
 
       return ratingMap;

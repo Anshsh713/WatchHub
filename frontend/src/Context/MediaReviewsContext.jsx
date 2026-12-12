@@ -70,6 +70,12 @@ export const MediaReviewsProvider = ({ children }) => {
         setReviews((prev) => [res.data.review, ...prev]);
       }
 
+      window.dispatchEvent(
+        new CustomEvent("watchhub:reviews-updated", {
+          detail: { mediaId: data.MediaID, mediaType: data.MediaType },
+        }),
+      );
+
       return res.data;
     } catch (error) {
       console.error(

@@ -2,6 +2,8 @@ const mongoose = require("mongoose");
 const MediaReview = require("../models/Media_Reviews");
 const User = require("../models/WatchHub_User_model");
 const { detectSpoilerAI } = require("../AI_ultils/spoilerDetector");
+const { RATINGS, normalizeRatingId } = require("../ultils/ratingConfig");
+const { invalidateHomeRatingCaches } = require("./MediaControllers");
 
 exports.createReview = async (req, res) => {
   try {
@@ -10,6 +12,11 @@ exports.createReview = async (req, res) => {
 
     if (!MediaID || !MediaType || !rating || !comment) {
       return res.status(400).json({ message: "All fields are required" });
+    }
+
+    const normalizedRating = normalizeRatingId(rating);
+    if (!normalizedRating) {
+      return res.status(400).json({ message: "Invalid rating value" });
     }
 
     // Run AI if the user didn't manually check the spoiler box
@@ -28,13 +35,14 @@ exports.createReview = async (req, res) => {
     const existingReview = await MediaReview.findOne({ MediaID, User: userId });
 
     if (existingReview) {
-      existingReview.rating = rating;
+      existingReview.rating = normalizedRating;
       existingReview.comment = comment;
       existingReview.isSpoiler = isSpoiler;
       existingReview.isEdited = true;
 
       await existingReview.save();
       await existingReview.populate("User", "User_Name");
+      invalidateHomeRatingCaches();
 
       return res.json({
         message: "Review updated successfully",
@@ -55,13 +63,14 @@ exports.createReview = async (req, res) => {
       MediaID,
       MediaType,
       User: userId,
-      rating,
+      rating: normalizedRating,
       isSpoiler,
       isEdited: false,
       comment,
     });
 
     await newReview.save();
+    invalidateHomeRatingCaches();
     return res.status(201).json({
       message: "Review created successfully",
       review: newReview,
@@ -78,8 +87,15 @@ exports.getReviewsStats = async (req, res) => {
     const { MediaID } = req.params;
     const total = await MediaReview.countDocuments({ MediaID });
 
+    const counts = {};
+    const stats = {};
+    RATINGS.forEach((r) => {
+      counts[r.id] = 0;
+      stats[r.id] = 0;
+    });
+
     if (total === 0) {
-      return res.json({ total: 0, stats: {} });
+      return res.json({ total: 0, counts, stats });
     }
 
     const aggregation = await MediaReview.aggregate([
@@ -87,15 +103,18 @@ exports.getReviewsStats = async (req, res) => {
       { $group: { _id: "$rating", count: { $sum: 1 } } },
     ]);
 
-    const allRatings = ["Perfection", "Go for it", "TimePass", "Skip it"];
-    const stats = {};
-
-    allRatings.forEach((rating) => {
-      const found = aggregation.find((a) => a._id === rating);
-      stats[rating] = found ? Math.round((found.count / total) * 100) : 0;
+    aggregation.forEach((entry) => {
+      const id = normalizeRatingId(entry._id);
+      if (id !== null) {
+        counts[id] = (counts[id] || 0) + entry.count;
+      }
     });
 
-    res.json({ total, stats });
+    RATINGS.forEach((r) => {
+      stats[r.id] = Math.round((counts[r.id] / total) * 100);
+    });
+
+    res.json({ total, counts, stats });
   } catch (error) {
     console.error("getReviewsStats error:", error);
     res
@@ -297,6 +316,7 @@ exports.getReviewsByMedia = async (req, res) => {
 
     reviews = reviews.map((review) => ({
       ...review,
+      rating: normalizeRatingId(review.rating) ?? review.rating,
       isLiked:
         userId && review.likes
           ? review.likes.some((id) => id.toString() === userId.toString())

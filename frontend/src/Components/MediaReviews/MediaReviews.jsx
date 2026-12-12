@@ -16,6 +16,7 @@ import {
   formatRelativeTime,
   formatCompactNumber,
 } from "../../utils/formatters";
+import { RATINGS, getRatingConfig } from "../../utils/ratingConfig";
 
 export default function MediaReviews({
   mediaID,
@@ -42,18 +43,21 @@ export default function MediaReviews({
   } = useMediaReviews();
   const { user } = useSelector((state) => state.auth);
   const [selectedRating, setSelectedRating] = React.useState(null);
+  const [animKey, setAnimKey] = React.useState(0);
+  const [justPostedReviewId, setJustPostedReviewId] = React.useState(null);
   const [limit, setLimit] = React.useState("");
   const [isspoiler, setIsSpoiler] = React.useState(false);
   const [revealedSpoilers, setRevealedSpoilers] = React.useState({});
   const [revealReply, setRevealReply] = React.useState(null);
   const [isFetchingMore, setIsFetchingMore] = useState(false);
   const reviewRef = useRef();
-  const ratings = [
-    { label: "Skip", value: "skip" },
-    { label: "Timepass", value: "timepass" },
-    { label: "Go for it", value: "goforit" },
-    { label: "Perfection", value: "perfection" },
-  ];
+
+  const handleSelectRating = (id) => {
+    if (selectedRating !== id) {
+      setAnimKey((prev) => prev + 1);
+      setSelectedRating(id);
+    }
+  };
 
   const toggleSpoiler = (id) => {
     setRevealedSpoilers((prev) => ({
@@ -66,20 +70,17 @@ export default function MediaReviews({
     if (!selectedRating || !limit.trim()) return;
 
     try {
-      await CreateReview({
+      const createdRes = await CreateReview({
         MediaID: mediaID,
         MediaType: mediaType,
-        rating:
-          selectedRating === "skip"
-            ? "Skip it"
-            : selectedRating === "timepass"
-              ? "TimePass"
-              : selectedRating === "goforit"
-                ? "Go for it"
-                : "Perfection",
+        rating: selectedRating,
         isSpoiler: isspoiler,
         comment: limit,
       });
+
+      if (createdRes?.review?._id) {
+        setJustPostedReviewId(createdRes.review._id);
+      }
 
       // Get the updated review including existing likes
       await fetchReviews(mediaID, 1, sort, filter);
@@ -148,44 +149,81 @@ export default function MediaReviews({
                 <CircleUser size={24} />
                 <span>{user ? user.User_Name : "Guest"}</span>
               </div>
-              <div className="rating">
-                {ratings.map((item) => (
-                  <motion.button
-                    key={item.value}
-                    onClick={() => setSelectedRating(item.value)}
-                    className="rating-btn"
-                    style={{ position: "relative" }}
-                  >
-                    {selectedRating === item.value && (
-                      <motion.div
-                        layoutId="ratingHighlight"
-                        className="rating-highlight"
-                        style={{
-                          background:
-                            item.value === "skip"
-                              ? "#ef4444"
-                              : item.value === "timepass"
-                                ? "#facc15"
-                                : item.value === "goforit"
-                                  ? "#22c55e"
-                                  : "#8b5cf6",
-                        }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 400,
-                          damping: 30,
-                        }}
-                      />
-                    )}
-                    <span
+              <div
+                className="rating"
+                role="radiogroup"
+                aria-label="Select a rating"
+              >
+                {RATINGS.map((item) => {
+                  const isSelected = selectedRating === item.id;
+                  const animName = item.animation?.name;
+                  const particleCount = item.animation?.particles || 0;
+                  const playAnim = isSelected && animKey > 0;
+
+                  return (
+                    <motion.button
+                      key={item.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      aria-label={`${item.icon} ${item.label}`}
+                      onClick={() => handleSelectRating(item.id)}
+                      className={`rating-btn ${isSelected ? "selected" : ""}`}
                       style={{
-                        color: selectedRating === item.value ? "#000" : "#aaa",
+                        position: "relative",
+                        "--particle-color": item.cssVar,
                       }}
                     >
-                      {item.label}
-                    </span>
-                  </motion.button>
-                ))}
+                      {isSelected && (
+                        <motion.div
+                          layoutId="ratingHighlight"
+                          className="rating-highlight"
+                          style={{ background: item.cssVar }}
+                          transition={{
+                            type: "spring",
+                            stiffness: 400,
+                            damping: 30,
+                          }}
+                        />
+                      )}
+                      <span
+                        className="rating-btn-content"
+                        style={{
+                          color: isSelected ? item.textColor : "#b3b3bd",
+                        }}
+                      >
+                        <span className="rating-icon-wrap" aria-hidden="true">
+                          <span
+                            key={playAnim ? `anim-${item.id}-${animKey}` : `idle-${item.id}`}
+                            className={`rating-icon ${playAnim ? `anim-${animName}` : ""}`}
+                            style={{
+                              animationDuration: item.animation?.durationMs
+                                ? `${item.animation.durationMs}ms`
+                                : undefined,
+                            }}
+                          >
+                            {item.icon}
+                          </span>
+                          {playAnim && particleCount > 0 && (
+                            <span
+                              key={`particles-${item.id}-${animKey}`}
+                              className={`rating-particles particles-${animName}`}
+                              aria-hidden="true"
+                            >
+                              {Array.from({ length: particleCount }).map((_, idx) => (
+                                <span
+                                  key={idx}
+                                  className={`rating-particle particle-${idx + 1}`}
+                                />
+                              ))}
+                            </span>
+                          )}
+                        </span>
+                        <span className="rating-label-text">{item.label}</span>
+                      </span>
+                    </motion.button>
+                  );
+                })}
               </div>
             </div>
             <div className="write-area">
@@ -289,21 +327,38 @@ export default function MediaReviews({
                       </span>
                     )}
 
-                    <span
-                      className="rating-badge"
-                      style={{
-                        background:
-                          review.rating === "Skip it"
-                            ? "#ef4444"
-                            : review.rating === "TimePass"
-                              ? "#facc15"
-                              : review.rating === "Go for it"
-                                ? "#22c55e"
-                                : "#8b5cf6",
-                      }}
-                    >
-                      {review.rating}
-                    </span>
+                    {(() => {
+                      const ratingCfg = getRatingConfig(review.rating);
+                      const isJustPosted =
+                        justPostedReviewId && review._id === justPostedReviewId;
+                      return (
+                        <span
+                          className="rating-badge"
+                          style={{
+                            background: ratingCfg ? ratingCfg.cssVar : "#6366F1",
+                            color: ratingCfg ? ratingCfg.textColor : "#ffffff",
+                          }}
+                        >
+                          {ratingCfg ? (
+                            <>
+                              <span
+                                className={`rating-badge-emoji ${
+                                  isJustPosted && ratingCfg.animation?.name
+                                    ? `anim-${ratingCfg.animation.name}`
+                                    : ""
+                                }`}
+                                aria-hidden="true"
+                              >
+                                {ratingCfg.icon}
+                              </span>
+                              <span>{ratingCfg.label}</span>
+                            </>
+                          ) : (
+                            review.rating
+                          )}
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
 

@@ -1,237 +1,181 @@
-import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from "recharts";
-import { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { RATINGS, normalizeRatingId } from "../../utils/ratingConfig";
+import "./RatingChart.css";
 
-const COLORS = {
-  "Skip it": "#ff6384", // Coral pink
-  TimePass: "#ffb703", // Yellow-orange
-  "Go for it": "#00d284", // Mint green
-  Perfection: "#a855f7", // Purple
+const DISPLAY_LABELS = {
+  1: "Pass",
+  2: "Streaming Night",
+  3: "Big Screen",
+  4: "All-Time Great",
 };
 
-const ORDER = ["Skip it", "TimePass", "Go for it", "Perfection"];
-
-const renderActiveShape = (props) => {
-  const {
-    cx,
-    cy,
-    innerRadius,
-    outerRadius,
-    startAngle,
-    endAngle,
-    fill,
-    cornerRadius,
-  } = props;
-
-  return (
-    <g>
-      <Sector
-        cx={cx}
-        cy={cy}
-        innerRadius={innerRadius}
-        outerRadius={outerRadius + 8}
-        startAngle={startAngle}
-        endAngle={endAngle}
-        fill={fill}
-        cornerRadius={cornerRadius}
-        style={{
-          filter: `drop-shadow(0px 4px 12px ${fill}60)`,
-          transition: "all 0.3s ease",
-        }}
-      />
-    </g>
-  );
+const CHART_COLORS = {
+  1: "#9CA3AF",
+  2: "#FACC15",
+  3: "#22C55E",
+  4: "#EC4899",
 };
 
-export default function RatingSemiPie({ stats, total }) {
-  const [activeIndex, setActiveIndex] = useState(null);
+export default function RatingChart({ stats = {}, counts = {}, total = 0 }) {
+  const [hoveredId, setHoveredId] = useState(null);
+  const [hoveredLegendId, setHoveredLegendId] = useState(null);
+  const [mounted, setMounted] = useState(false);
 
-  if (!stats || total === 0) return null;
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
-  const data = ORDER.map((key) => ({
-    name: key,
-    value: stats[key] || 0,
-  }));
+  const safeTotal = Number(total) || 0;
 
-  const highest = data.reduce((max, item) =>
-    item.value > max.value ? item : max,
+  const items = RATINGS.map((rating) => {
+    let count = 0;
+
+    if (counts && typeof counts[rating.id] === "number") {
+      count = counts[rating.id];
+    } else if (stats && safeTotal > 0) {
+      let pct = stats[rating.id] || 0;
+      if (!pct) {
+        Object.entries(stats).forEach(([key, value]) => {
+          if (normalizeRatingId(key) === rating.id) {
+            pct += Number(value) || 0;
+          }
+        });
+      }
+      count = Math.round((pct / 100) * safeTotal);
+    }
+
+    const percent = safeTotal > 0 ? Math.round((count / safeTotal) * 100) : 0;
+    const rawShare = safeTotal > 0 ? (count / safeTotal) * 100 : 0;
+
+    return {
+      ...rating,
+      count,
+      percent,
+      rawShare,
+    };
+  });
+
+  const activeSegments = items.filter((item) => item.count > 0);
+  const activeFocusId = hoveredId ?? hoveredLegendId;
+  const highestItem = items.reduce(
+    (highest, item) => (item.count > highest.count ? item : highest),
+    items[0],
   );
+  const focusedItem =
+    items.find((item) => item.id === activeFocusId) || highestItem;
+  const centerPercent = safeTotal > 0 ? focusedItem.percent : 0;
+  const centerVotes =
+    safeTotal > 0 ? `${focusedItem.count}/${safeTotal} Votes` : "0/0 Votes";
 
-  const displayed = activeIndex !== null ? data[activeIndex] : highest;
-  const percentage = Math.round(displayed.value);
-  const segmentVotes = Math.round((displayed.value / 100) * total);
+  let segmentOffset = 0;
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: 350,
-        position: "relative",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "flex-start",
-        margin: "0 auto",
-        boxSizing: "border-box",
-      }}
+    <section
+      className="rating-bar-container"
+      aria-label="Audience rating breakdown"
     >
-      {/* Chart Section */}
-      <div
-        style={{
-          width: "100%",
-          maxWidth: "520px",
-          height: 260,
-          position: "relative",
-          margin: "0 auto",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-        }}
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart
-            margin={{
-              top: 0,
-              right: 0,
-              bottom: 0,
-              left: 0,
-            }}
-          >
-            <Pie
-              tabIndex={-1}
-              data={data}
-              dataKey="value"
-              startAngle={180}
-              endAngle={0}
-              cx="50%"
-              cy="80%"
-              innerRadius={140}
-              outerRadius={170}
-              paddingAngle={2}
-              cornerRadius={0}
-              activeIndex={activeIndex}
-              activeShape={renderActiveShape}
-              onMouseEnter={(_, index) => setActiveIndex(index)}
-              onMouseLeave={() => setActiveIndex(null)}
-              stroke="none"
-              animationBegin={0}
-              animationDuration={800}
-            >
-              {data.map((entry) => (
-                <Cell
-                  key={entry.name}
-                  fill={COLORS[entry.name]}
-                  style={{
-                    transition: "all 0.3s ease",
-                    cursor: "pointer",
-                    opacity:
-                      activeIndex !== null &&
-                      activeIndex !== data.indexOf(entry)
-                        ? 0.6
-                        : 1,
-                  }}
-                />
-              ))}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-
-        {/* Center Info */}
-        <div
-          style={{
-            position: "absolute",
-            top: "65%",
-            left: "50%",
-            transform: "translate(-50%, -50%)",
-            textAlign: "center",
-            pointerEvents: "none",
-            width: "150px",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: 38,
-              fontWeight: 500,
-              margin: 0,
-              color: COLORS[displayed.name],
-              transition: "color 0.3s ease",
-              lineHeight: 1,
-            }}
-          >
-            {percentage}%
-          </h2>
-
-          <p
-            style={{
-              fontSize: 18,
-              color: "#e2e8f0",
-              margin: "8px 0 0",
-              fontWeight: 400,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {segmentVotes}/{total} Votes
-          </p>
+      {safeTotal === 0 || activeSegments.length === 0 ? (
+        <div className="rating-semicircle is-empty" role="status">
+          <svg viewBox="0 0 420 230" aria-hidden="true">
+            <path
+              className="rating-semicircle-track"
+              d="M 30 210 A 180 180 0 0 1 390 210"
+              pathLength="100"
+            />
+          </svg>
+          <div className="rating-semicircle-center">
+            <strong>0%</strong>
+            <span>0/0 Votes</span>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="rating-semicircle">
+          <svg
+            viewBox="0 0 420 230"
+            role="img"
+            aria-label={activeSegments
+              .map(
+                (segment) =>
+                  `${DISPLAY_LABELS[segment.id]}: ${segment.count} votes (${segment.percent}%)`,
+              )
+              .join(", ")}
+          >
+            <path
+              className="rating-semicircle-track"
+              d="M 30 210 A 180 180 0 0 1 390 210"
+              pathLength="100"
+            />
+            {activeSegments.map((segment) => {
+              const isHovered = activeFocusId === segment.id;
+              const isDimmed = activeFocusId !== null && !isHovered;
+              const segmentLength = mounted
+                ? Math.max(segment.rawShare - 1, 0)
+                : 0;
+              const dashOffset = -segmentOffset;
+              segmentOffset += segment.rawShare;
 
-      {/* Legend */}
-      <div
-        style={{
-          width: "100%",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          flexWrap: "wrap",
-          gap: 24,
-          marginTop: 10,
-        }}
-      >
-        {data.map((item, index) => {
-          const isActive = activeIndex === index;
-          const isFaded = activeIndex !== null && !isActive;
+              return (
+                <path
+                  key={segment.id}
+                  className={`rating-semicircle-segment ${
+                    isHovered ? "is-hovered" : ""
+                  } ${isDimmed ? "is-dimmed" : ""}`}
+                  d="M 30 210 A 180 180 0 0 1 390 210"
+                  pathLength="100"
+                  fill="none"
+                  stroke={CHART_COLORS[segment.id]}
+                  strokeWidth="34"
+                  strokeLinecap="butt"
+                  strokeDasharray={`${segmentLength} ${100 - segmentLength}`}
+                  strokeDashoffset={dashOffset}
+                  onMouseEnter={() => setHoveredId(segment.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                />
+              );
+            })}
+          </svg>
+          <div className="rating-semicircle-center" aria-live="polite">
+            <strong
+              style={{ color: CHART_COLORS[focusedItem.id] }}
+            >
+              {centerPercent}%
+            </strong>
+            <span>{centerVotes}</span>
+          </div>
+        </div>
+      )}
+
+      <div className="rating-legend">
+        {items.map((item) => {
+          const isActive = activeFocusId === item.id;
+          const isFaded = activeFocusId !== null && !isActive;
 
           return (
             <div
-              key={item.name}
-              onMouseEnter={() => setActiveIndex(index)}
-              onMouseLeave={() => setActiveIndex(null)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 10,
-                cursor: "pointer",
-                transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-                opacity: isFaded ? 0.4 : 1,
-                transform: isActive ? "translateY(-3px)" : "translateY(0)",
-              }}
+              key={item.id}
+              className={`rating-legend-item ${isActive ? "is-active" : ""} ${
+                isFaded ? "is-faded" : ""
+              }`}
+              onMouseEnter={() => setHoveredLegendId(item.id)}
+              onMouseLeave={() => setHoveredLegendId(null)}
             >
-              <div
+              <span
+                className="rating-legend-dot"
                 style={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: "50%",
-                  backgroundColor: COLORS[item.name],
+                  backgroundColor: CHART_COLORS[item.id],
                   boxShadow: isActive
-                    ? `0 0 12px ${COLORS[item.name]}`
+                    ? `0 0 10px ${CHART_COLORS[item.id]}`
                     : "none",
-                  transition: "all 0.3s ease",
                 }}
               />
-
-              <span
-                style={{
-                  fontSize: 14,
-                  color: isActive ? "#ffffff" : "#a0a0a0",
-                  fontWeight: isActive ? 600 : 500,
-                  transition: "all 0.3s ease",
-                }}
-              >
-                {item.name}
+              <span className="rating-legend-text">
+                {DISPLAY_LABELS[item.id]}
               </span>
             </div>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

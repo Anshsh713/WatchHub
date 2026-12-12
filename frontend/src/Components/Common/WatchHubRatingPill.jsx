@@ -1,4 +1,5 @@
 import React from "react";
+import { getRatingConfig } from "../../utils/ratingConfig";
 
 export const getWatchHubRating = (item) => {
   if (item?.watchhub_rating && item.watchhub_rating.total > 0) {
@@ -12,20 +13,30 @@ export default function WatchHubRatingPill({ item }) {
   const rating = getWatchHubRating(item);
   if (!rating || !rating.total) return null;
 
+  const cfg = getRatingConfig(rating.dominantRatingId ?? rating.dominantRating);
+  const emoji = cfg ? cfg.icon : rating.dominantIcon || "🔥";
+  const label = cfg ? cfg.label : rating.dominantRating;
+  const ratingColor = cfg ? cfg.cssVar : rating.color || "var(--rate-4)";
+  const ratingClass = cfg ? `is-rating-${cfg.id}` : "";
+
   return (
     <div
-      className="watchhub-rating-pill"
+      className={`watchhub-rating-pill ${ratingClass}`}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
       }}
       style={{
-        "--rating-color": rating.color || "#a855f7",
+        "--rating-color": ratingColor,
       }}
+      title={`${rating.dominantPercent}% ${label}`}
+      aria-label={`${rating.dominantPercent}% ${label}`}
     >
-      <span className="rating-dot-inner" />
+      <span className="rating-emoji-inner" aria-hidden="true">
+        {emoji}
+      </span>
       <span className="rating-text-expanded">
-        {rating.dominantPercent}% {rating.dominantRating || "Perfection"}
+        {rating.dominantPercent}% · {label}
       </span>
     </div>
   );

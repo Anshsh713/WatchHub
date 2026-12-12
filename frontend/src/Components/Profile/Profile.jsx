@@ -45,6 +45,7 @@ import { useAuth } from "../../Context/UserContext";
 import { useClubs } from "../../Context/ClubContext";
 import CollectionCard from "../Collections/CollectionCard";
 import VideoLoader from "../Common/VideoLoader";
+import { getRatingConfig } from "../../utils/ratingConfig";
 import "./Profile.css";
 
 const AVATAR_PRESETS = [
@@ -1036,7 +1037,21 @@ export default function Profile() {
                           style={{ cursor: "pointer" }}
                         >
                           <div className="review-card-header">
-                            <span className="review-rating-badge">{rev.rating}</span>
+                            {(() => {
+                              const cfg = getRatingConfig(rev.rating);
+                              return (
+                                <span
+                                  className="review-rating-badge"
+                                  style={
+                                    cfg
+                                      ? { background: cfg.cssVar, color: cfg.textColor }
+                                      : undefined
+                                  }
+                                >
+                                  {cfg ? `${cfg.icon} ${cfg.label}` : rev.rating}
+                                </span>
+                              );
+                            })()}
                             <span style={{ fontSize: "0.8rem", color: "var(--color-text-muted)" }}>
                               {rev.MediaType.toUpperCase()} #{rev.MediaID}
                             </span>
@@ -1387,7 +1402,21 @@ export default function Profile() {
                         style={{ cursor: "pointer" }}
                       >
                         <div className="review-card-header">
-                          <span className="review-rating-badge">{rev.rating}</span>
+                          {(() => {
+                            const cfg = getRatingConfig(rev.rating);
+                            return (
+                              <span
+                                className="review-rating-badge"
+                                style={
+                                  cfg
+                                    ? { background: cfg.cssVar, color: cfg.textColor }
+                                    : undefined
+                                }
+                              >
+                                {cfg ? `${cfg.icon} ${cfg.label}` : rev.rating}
+                              </span>
+                            );
+                          })()}
                           <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{rev.mediaTitle}</span>
                         </div>
 
@@ -1490,7 +1519,21 @@ export default function Profile() {
                             onClick={() => navigate(`/media/${rev.MediaType}/${rev.MediaID}`)}
                             style={{ cursor: "pointer" }}
                           >
-                            <span className="review-rating-badge">{rev.rating}</span>
+                            {(() => {
+                              const cfg = getRatingConfig(rev.rating);
+                              return (
+                                <span
+                                  className="review-rating-badge"
+                                  style={
+                                    cfg
+                                      ? { background: cfg.cssVar, color: cfg.textColor }
+                                      : undefined
+                                  }
+                                >
+                                  {cfg ? `${cfg.icon} ${cfg.label}` : rev.rating}
+                                </span>
+                              );
+                            })()}
                             <p className="review-comment-snippet">{rev.comment}</p>
                             <div className="review-card-footer">
                               <span>by @{rev.User?.User_Name || "curator"}</span>

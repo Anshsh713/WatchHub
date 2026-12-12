@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 import API from "../Services/Axios_api";
 
 const NewsContext = createContext();
@@ -12,32 +18,40 @@ export const NewsProvider = ({ children }) => {
   const [reactions, setReactions] = useState([]);
   const [savedNews, setSavedNews] = useState([]);
   const [isSaved, setIsSaved] = useState(false);
+  const latestNewsRequestRef = useRef(0);
 
-  const fetchNews = async ({
-    contentType = "all",
-    search = "",
-    page = 1,
-  } = {}) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const fetchNews = useCallback(
+    async ({ contentType = "all", search = "", page = 1 } = {}) => {
+      const requestId = ++latestNewsRequestRef.current;
+      try {
+        setLoading(true);
+        setError(null);
 
-      const { data } = await API.get("/news", {
-        params: {
-          contentType,
-          search,
-          page,
-        },
-      });
-      setNews(data.articles);
-    } catch (error) {
-      setError(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+        const { data } = await API.get("/news", {
+          params: {
+            contentType,
+            search,
+            page,
+          },
+        });
+        if (requestId === latestNewsRequestRef.current) {
+          setNews(data.articles || []);
+        }
+      } catch (error) {
+        if (requestId === latestNewsRequestRef.current) {
+          setNews([]);
+          setError(error);
+        }
+      } finally {
+        if (requestId === latestNewsRequestRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
-  const fetchNewsDetails = async (articleUrl) => {
+  const fetchNewsDetails = useCallback(async (articleUrl) => {
     try {
       setLoading(true);
       setError(null);
@@ -52,9 +66,9 @@ export const NewsProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const getNewsReactions = async (articleUrl) => {
+  const getNewsReactions = useCallback(async (articleUrl) => {
     try {
       const res = await API.get(
         `/news/${encodeURIComponent(articleUrl)}/reactions`,
@@ -65,9 +79,9 @@ export const NewsProvider = ({ children }) => {
       console.error("Error fetching news reactions:", error);
       throw error;
     }
-  };
+  }, []);
 
-  const toggleReaction = async (newsId, reactionType) => {
+  const toggleReaction = useCallback(async (newsId, reactionType) => {
     try {
       const res = await API.post("/news/toggle-reaction", {
         newsId,
@@ -79,7 +93,7 @@ export const NewsProvider = ({ children }) => {
       console.error(err);
       throw err;
     }
-  };
+  }, []);
 
   const toggleBookmark = async (article) => {
     try {
@@ -109,7 +123,7 @@ export const NewsProvider = ({ children }) => {
     }
   };
 
-  const checkBookmark = async (newsId) => {
+  const checkBookmark = useCallback(async (newsId) => {
     try {
       const { data } = await API.get(
         `/news/saved/${encodeURIComponent(newsId)}`,
@@ -123,9 +137,9 @@ export const NewsProvider = ({ children }) => {
       setIsSaved(false);
       return false;
     }
-  };
+  }, []);
 
-  const fetchSavedNews = async () => {
+  const fetchSavedNews = useCallback(async () => {
     try {
       const { data } = await API.get("/news/saved");
 
@@ -135,9 +149,9 @@ export const NewsProvider = ({ children }) => {
     } catch (error) {
       console.error(error);
     }
-  };
+  }, []);
 
-  const addView = async (NewsID) => {
+  const addView = useCallback(async (NewsID) => {
     try {
       const res = await API.post(
         "/news/view",
@@ -151,9 +165,9 @@ export const NewsProvider = ({ children }) => {
       console.error("Error adding view:", error);
       return null;
     }
-  };
+  }, []);
 
-  const getViews = async (NewsID) => {
+  const getViews = useCallback(async (NewsID) => {
     try {
       const res = await API.get(`/news/view/${encodeURIComponent(NewsID)}`);
 
@@ -162,7 +176,7 @@ export const NewsProvider = ({ children }) => {
       console.error(error);
       return 0;
     }
-  };
+  }, []);
 
   return (
     <NewsContext.Provider

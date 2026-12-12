@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { normalizeRatingId } = require("../ultils/ratingConfig");
 
 const mediaReviewSchema = new mongoose.Schema(
   {
@@ -20,9 +21,12 @@ const mediaReviewSchema = new mongoose.Schema(
     },
 
     rating: {
-      type: String,
+      type: mongoose.Schema.Types.Mixed,
       required: true,
-      enum: ["Perfection", "Go for it", "TimePass", "Skip it"],
+      validate: {
+        validator: (value) => normalizeRatingId(value) !== null,
+        message: "Invalid rating value",
+      },
     },
 
     isSpoiler: {

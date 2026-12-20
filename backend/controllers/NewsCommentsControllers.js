@@ -1,51 +1,82 @@
+const mongoose = require("mongoose");
 const NewsComment = require("../models/News/News_Comments");
-const User = require("../models/WatchHub_User_model");
+
+const isHttpUrl = (value = "") => /^https?:\/\//i.test(String(value).trim());
+
+const normalizeNewsId = (rawId = "") => {
+  const trimmed = String(rawId || "").trim();
+  if (!isHttpUrl(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    parsed.hostname = parsed.hostname.toLowerCase();
+    parsed.hash = "";
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (key.toLowerCase().startsWith("utm_")) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    return parsed.toString();
+  } catch {
+    return trimmed;
+  }
+};
 
 exports.createComments = async (req, res) => {
   try {
     const { NewsID, comment } = req.body;
     const userId = req.user._id;
+    const canonicalNewsId = normalizeNewsId(NewsID);
+    const trimmedComment = typeof comment === "string" ? comment.trim() : "";
 
-    if (!NewsID || !comment) {
+    if (!canonicalNewsId || !trimmedComment) {
       return res.status(400).json({
-        message: "All fields are required",
+        message: "NewsID and non-empty comment are required",
       });
     }
 
-    const existingComment = await NewsComment.findOne({
-      NewsID,
-      User: userId,
-    });
-
-    if (existingComment) {
-      existingComment.comment = comment;
-
-      await existingComment.save();
-      await existingComment.populate("User", "User_Name");
-
-      return res.json({
-        message: "Comment updated successfully",
-        comment: existingComment,
-        isUpdate: true,
+    if (trimmedComment.length > 1000) {
+      return res.status(400).json({
+        message: "Comment must be 1000 characters or fewer",
       });
     }
 
-    const newComment = new NewsComment({
-      NewsID,
-      User: userId,
-      comment,
-    });
+    const result = await NewsComment.findOneAndUpdate(
+      { NewsID: canonicalNewsId, User: userId },
+      {
+        $set: { comment: trimmedComment },
+        $setOnInsert: { NewsID: canonicalNewsId, User: userId },
+      },
+      {
+        new: true,
+        upsert: true,
+        includeResultMetadata: true,
+        setDefaultsOnInsert: true,
+      },
+    );
 
-    await newComment.save();
-    await newComment.populate("User", "User_Name");
+    const doc = result.value;
+    await doc.populate("User", "User_Name avatar");
+    const isUpdate = Boolean(result.lastErrorObject?.updatedExisting);
 
-    return res.status(201).json({
-      message: "Comment created successfully",
-      comment: newComment,
-      isUpdate: false,
+    return res.status(isUpdate ? 200 : 201).json({
+      message: isUpdate
+        ? "Comment updated successfully"
+        : "Comment created successfully",
+      comment: {
+        _id: doc._id,
+        NewsID: doc.NewsID,
+        User: doc.User,
+        comment: doc.comment,
+        createdAt: doc.createdAt,
+        updatedAt: doc.updatedAt,
+        likesCount: doc.likes?.length || 0,
+        repliesCount: doc.replies?.length || 0,
+        isLiked: false,
+      },
+      isUpdate,
     });
   } catch (error) {
-    console.error(error);
+    console.error("createComments error:", error);
     return res.status(500).json({
       message: "Internal server error",
     });
@@ -57,31 +88,39 @@ exports.toggleLikeComment = async (req, res) => {
     const { commentId } = req.params;
     const userId = req.user._id;
 
-    const comment = await NewsComment.findById(commentId);
-    if (!comment) {
-      return res.status(404).json({ message: "Comments not found" });
+    if (!mongoose.Types.ObjectId.isValid(commentId)) {
+      return res.status(400).json({ message: "Invalid commentId" });
     }
 
-    const alreadyLiked = comment.likes.some(
-      (id) => id.toString() === userId.toString(),
-    );
+    // Try atomic pull first; if not present, atomic addToSet
+    let updated = await NewsComment.findOneAndUpdate(
+      { _id: commentId, likes: userId },
+      { $pull: { likes: userId } },
+      { new: true, projection: { likes: 1 } },
+    ).lean();
 
-    if (alreadyLiked) {
-      comment.likes = comment.likes.filter(
-        (id) => id.toString() !== userId.toString(),
-      );
-    } else {
-      comment.likes.push(userId);
+    let isLiked = false;
+
+    if (!updated) {
+      updated = await NewsComment.findOneAndUpdate(
+        { _id: commentId },
+        { $addToSet: { likes: userId } },
+        { new: true, projection: { likes: 1 } },
+      ).lean();
+
+      if (!updated) {
+        return res.status(404).json({ message: "Comment not found" });
+      }
+      isLiked = true;
     }
 
-    await comment.save();
-    res.json({
+    return res.json({
       success: true,
-      likesCount: comment.likes.length,
-      isLiked: comment.likes.some((id) => id.toString() === userId.toString()),
+      likesCount: updated.likes?.length || 0,
+      isLiked,
     });
   } catch (error) {
-    console.error(error);
+    console.error("toggleLikeComment error:", error);
     return res.status(500).json({ message: "Internal server error" });
   }
 };
@@ -92,54 +131,97 @@ exports.addReply = async (req, res) => {
     const { comment: replyText, replyingTo } = req.body;
     const userId = req.user._id;
 
-    if (!replyText || replyText.trim() === "") {
+    if (!mongoose.Types.ObjectId.isValid(commentId)) {
+      return res.status(400).json({ message: "Invalid commentId" });
+    }
+
+    const trimmedReply =
+      typeof replyText === "string" ? replyText.trim() : "";
+
+    if (!trimmedReply) {
       return res.status(400).json({
         message: "Comment required",
       });
     }
 
-    const newsComment = await NewsComment.findById(commentId);
+    if (trimmedReply.length > 1000) {
+      return res.status(400).json({
+        message: "Reply must be 1000 characters or fewer",
+      });
+    }
 
+    const newsComment = await NewsComment.findById(commentId);
     if (!newsComment) {
       return res.status(404).json({
         message: "Comment not found",
       });
     }
 
-    const newReply = {
-      user: userId,
-      comment: replyText,
-      replyingTo: replyingTo || null,
-    };
+    let validatedReplyingTo = null;
+    if (replyingTo !== undefined && replyingTo !== null && replyingTo !== "") {
+      if (!mongoose.Types.ObjectId.isValid(replyingTo)) {
+        return res.status(400).json({
+          message: "Invalid replyingTo user id",
+        });
+      }
+      const targetStr = String(replyingTo);
+      const isValidTarget =
+        newsComment.User?.toString() === targetStr ||
+        (newsComment.replies || []).some(
+          (r) =>
+            r.user?.toString() === targetStr ||
+            r._id?.toString() === targetStr,
+        );
+      if (!isValidTarget) {
+        return res.status(400).json({
+          message: "replyingTo must reference a participant in this thread",
+        });
+      }
+      validatedReplyingTo = new mongoose.Types.ObjectId(targetStr);
+    }
 
-    newsComment.replies.push(newReply);
+    newsComment.replies.push({
+      user: userId,
+      comment: trimmedReply,
+      replyingTo: validatedReplyingTo,
+    });
 
     await newsComment.save();
+    await newsComment.populate("replies.user", "User_Name avatar");
 
-    await newsComment.populate("replies.user", "User_Name");
+    const limit = 20;
+    const totalReplies = newsComment.replies.length;
+    const totalPages = Math.max(Math.ceil(totalReplies / limit), 1);
+    const start = (totalPages - 1) * limit;
+    const pagedReplies = newsComment.replies.slice(start, start + limit);
 
-    const repliesWithLikes = newsComment.replies.map((r) => {
-      const replyObj = r.toObject ? r.toObject() : r;
-
-      return {
-        ...replyObj,
-        likesCount: replyObj.likes?.length || 0,
-        isLiked: replyObj.likes?.some(
-          (id) => id.toString() === userId.toString(),
-        ),
-      };
-    });
+    const repliesWithLikes = pagedReplies.map((r) => ({
+      _id: r._id,
+      user: r.user,
+      comment: r.comment,
+      replyingTo: r.replyingTo,
+      createdAt: r.createdAt,
+      likesCount: r.likes?.length || 0,
+      isLiked: Boolean(
+        r.likes?.some((id) => id.toString() === userId.toString()),
+      ),
+    }));
 
     return res.json({
       success: true,
       replies: repliesWithLikes,
+      pagination: {
+        currentPage: totalPages,
+        limit,
+        totalReplies,
+        totalPages,
+        hasMore: false,
+      },
     });
   } catch (error) {
     console.error("addReply error:", error);
-
     return res.status(500).json({
       message: "Internal server error",
-      error: error.message,
     });
   }
 };
@@ -149,52 +231,75 @@ exports.addReplyLike = async (req, res) => {
     const { commentId, replyId } = req.params;
     const userId = req.user._id;
 
-    const comment = await NewsComment.findById(commentId);
-    if (!comment) {
-      return res.status(404).json({ message: "Comment not found" });
+    if (
+      !mongoose.Types.ObjectId.isValid(commentId) ||
+      !mongoose.Types.ObjectId.isValid(replyId)
+    ) {
+      return res.status(400).json({ message: "Invalid commentId or replyId" });
     }
 
-    const reply = comment.replies.id(replyId);
+    const replyObjectId = new mongoose.Types.ObjectId(replyId);
 
-    if (!reply) {
-      return res.status(404).json({ message: "Reply not found" });
+    // Atomic pull if user already liked this reply
+    let updated = await NewsComment.findOneAndUpdate(
+      {
+        _id: commentId,
+        replies: { $elemMatch: { _id: replyObjectId, likes: userId } },
+      },
+      { $pull: { "replies.$[r].likes": userId } },
+      {
+        arrayFilters: [{ "r._id": replyObjectId }],
+        new: true,
+        projection: { replies: 1 },
+      },
+    ).lean();
+
+    let isLiked = false;
+
+    if (!updated) {
+      updated = await NewsComment.findOneAndUpdate(
+        { _id: commentId, "replies._id": replyObjectId },
+        { $addToSet: { "replies.$[r].likes": userId } },
+        {
+          arrayFilters: [{ "r._id": replyObjectId }],
+          new: true,
+          projection: { replies: 1 },
+        },
+      ).lean();
+
+      if (!updated) {
+        return res.status(404).json({ message: "Comment or reply not found" });
+      }
+      isLiked = true;
     }
 
-    const alreadyLiked = reply.likes.some(
-      (id) => id.toString() === userId.toString(),
+    const targetReply = (updated.replies || []).find(
+      (r) => r._id.toString() === replyId.toString(),
     );
 
-    if (alreadyLiked) {
-      reply.likes = reply.likes.filter(
-        (id) => id.toString() !== userId.toString(),
-      );
-    } else {
-      reply.likes.push(userId);
-    }
-
-    await comment.save();
-
-    res.json({
+    return res.json({
       success: true,
-      likesCount: reply.likes.length,
-      isLiked: reply.likes.some((id) => id.toString() === userId.toString()),
+      likesCount: targetReply?.likes?.length || 0,
+      isLiked,
     });
   } catch (error) {
     console.error("addReplyLike error:", error);
-
     return res.status(500).json({
       message: "Internal server error",
-      error: error.message,
     });
   }
 };
+
 exports.deleteComment = async (req, res) => {
   try {
     const { commentId } = req.params;
     const userId = req.user._id;
 
-    const comment = await NewsComment.findById(commentId);
+    if (!mongoose.Types.ObjectId.isValid(commentId)) {
+      return res.status(400).json({ message: "Invalid commentId" });
+    }
 
+    const comment = await NewsComment.findById(commentId);
     if (!comment) {
       return res.status(404).json({
         message: "Comment not found",
@@ -215,82 +320,65 @@ exports.deleteComment = async (req, res) => {
     });
   } catch (error) {
     console.error("deleteComment error:", error);
-
     res.status(500).json({
       message: "Internal server error",
-      error: error.message,
     });
   }
 };
 
 exports.getCommentsByNews = async (req, res) => {
   try {
-    const { NewsID } = req.params;
-    const { page = 1, sort = "mostLiked", filter = "all" } = req.query;
+    const rawNewsId = req.params.NewsID;
+    const canonicalNewsId = normalizeNewsId(rawNewsId);
+    const safePage = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 50);
+    const sort = String(req.query.sort || "mostLiked");
+    const filter = String(req.query.filter || "all");
+    const userId = req.user?._id || null;
 
-    const userId = req.user?._id;
+    if (filter === "byMe" && !userId) {
+      return res.json({
+        comments: [],
+        total: 0,
+        currentPage: safePage,
+        totalPages: 0,
+      });
+    }
 
-    const limit = 10;
-    const skip = (page - 1) * limit;
+    const skip = (safePage - 1) * limit;
+    const newsIdCandidates =
+      canonicalNewsId && canonicalNewsId !== rawNewsId
+        ? [rawNewsId, canonicalNewsId]
+        : [rawNewsId];
 
-    let query = { NewsID };
-
+    const query = { NewsID: { $in: newsIdCandidates } };
     if (filter === "byMe" && userId) {
       query.User = userId;
     }
 
-    let pipeline = [
-      {
-        $match: query,
-      },
+    const sortStage =
+      sort === "mostLiked"
+        ? { likesCount: -1, createdAt: -1, _id: -1 }
+        : sort === "oldest"
+          ? { createdAt: 1, _id: 1 }
+          : { createdAt: -1, _id: -1 };
+
+    const userObjectId = userId ? new mongoose.Types.ObjectId(userId) : null;
+
+    const pipeline = [
+      { $match: query },
       {
         $addFields: {
-          likesCount: {
-            $size: {
-              $ifNull: ["$likes", []],
-            },
-          },
+          likesCount: { $size: { $ifNull: ["$likes", []] } },
+          repliesCount: { $size: { $ifNull: ["$replies", []] } },
+          isLiked: userObjectId
+            ? { $in: [userObjectId, { $ifNull: ["$likes", []] }] }
+            : false,
         },
       },
-      {
-        $addFields: {
-          repliesCount: {
-            $size: {
-              $ifNull: ["$replies", []],
-            },
-          },
-        },
-      },
-      {
-        $project: {
-          replies: 0,
-        },
-      },
-    ];
-
-    if (sort === "mostLiked") {
-      pipeline.push({
-        $sort: {
-          likesCount: -1,
-        },
-      });
-    } else if (sort === "latest") {
-      pipeline.push({
-        $sort: {
-          createdAt: -1,
-        },
-      });
-    } else if (sort === "oldest") {
-      pipeline.push({
-        $sort: {
-          createdAt: 1,
-        },
-      });
-    }
-
-    pipeline.push({ $skip: skip }, { $limit: limit });
-
-    pipeline.push(
+      { $sort: sortStage },
+      { $skip: skip },
+      { $limit: limit },
       {
         $lookup: {
           from: "watchhub_users",
@@ -305,32 +393,40 @@ exports.getCommentsByNews = async (req, res) => {
           preserveNullAndEmptyArrays: true,
         },
       },
-    );
+      {
+        $project: {
+          _id: 1,
+          NewsID: 1,
+          comment: 1,
+          createdAt: 1,
+          updatedAt: 1,
+          likesCount: 1,
+          repliesCount: 1,
+          isLiked: 1,
+          User: {
+            _id: "$User._id",
+            User_Name: "$User.User_Name",
+            avatar: "$User.avatar",
+          },
+        },
+      },
+    ];
 
-    let comments = await NewsComment.aggregate(pipeline);
-
-    comments = comments.map((comment) => ({
-      ...comment,
-      isLiked:
-        userId && comment.likes
-          ? comment.likes.some((id) => id.toString() === userId.toString())
-          : false,
-    }));
-
-    const total = await NewsComment.countDocuments(query);
+    const [comments, total] = await Promise.all([
+      NewsComment.aggregate(pipeline),
+      NewsComment.countDocuments(query),
+    ]);
 
     res.json({
       comments,
       total,
-      currentPage: Number(page),
+      currentPage: safePage,
       totalPages: Math.ceil(total / limit),
     });
   } catch (error) {
     console.error("getCommentsByNews error:", error);
-
     res.status(500).json({
       message: "Internal server error",
-      error: error.message,
     });
   }
 };
@@ -339,9 +435,16 @@ exports.getReplies = async (req, res) => {
   try {
     const { commentId } = req.params;
     const userId = req.user?._id;
+    const safePage = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 20, 1), 50);
+    const skip = (safePage - 1) * limit;
+
+    if (!mongoose.Types.ObjectId.isValid(commentId)) {
+      return res.status(400).json({ message: "Invalid commentId" });
+    }
 
     const comment = await NewsComment.findById(commentId)
-      .populate("replies.user", "User_Name")
+      .populate("replies.user", "User_Name avatar")
       .lean();
 
     if (!comment) {
@@ -350,24 +453,37 @@ exports.getReplies = async (req, res) => {
       });
     }
 
-    const replies = (comment.replies || []).map((reply) => ({
-      ...reply,
+    const allReplies = comment.replies || [];
+    const totalReplies = allReplies.length;
+    const pagedReplies = allReplies.slice(skip, skip + limit);
+
+    const replies = pagedReplies.map((reply) => ({
+      _id: reply._id,
+      user: reply.user,
+      comment: reply.comment,
+      replyingTo: reply.replyingTo,
+      createdAt: reply.createdAt,
       likesCount: reply.likes?.length || 0,
-      isLiked:
-        userId && reply.likes
-          ? reply.likes.some((id) => id.toString() === userId.toString())
-          : false,
+      isLiked: Boolean(
+        userId &&
+          reply.likes?.some((id) => id.toString() === userId.toString()),
+      ),
     }));
 
     res.json({
       replies,
+      pagination: {
+        currentPage: safePage,
+        limit,
+        totalReplies,
+        totalPages: Math.ceil(totalReplies / limit),
+        hasMore: skip + replies.length < totalReplies,
+      },
     });
   } catch (error) {
     console.error("getReplies error:", error);
-
     res.status(500).json({
       message: "Internal server error",
-      error: error.message,
     });
   }
 };

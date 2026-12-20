@@ -82,9 +82,6 @@ export default function MediaReviews({
         setJustPostedReviewId(createdRes.review._id);
       }
 
-      // Get the updated review including existing likes
-      await fetchReviews(mediaID, 1, sort, filter);
-
       // Update the rating graph
       await fetchStats(mediaID);
 

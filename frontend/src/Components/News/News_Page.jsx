@@ -2,27 +2,38 @@ import React, { useEffect, useRef, useState } from "react";
 import { useNews } from "../../Context/NewsContext";
 import { useNavigate } from "react-router-dom";
 import API from "../../Services/Axios_api";
-import {
-  Calendar,
-  User,
-  Eye,
-  ExternalLink,
-  ArrowRight,
-  X,
-  EyeOff,
-} from "lucide-react";
+import { Eye, ArrowRight } from "lucide-react";
 import "./Main_News.css";
 
+const CATEGORY_FALLBACK_IMAGES = {
+  movie:
+    "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=600&auto=format&fit=crop",
+  show:
+    "https://images.unsplash.com/photo-1522869635100-9f4c5e86aa37?q=80&w=600&auto=format&fit=crop",
+  anime:
+    "https://images.unsplash.com/photo-1578632767115-351597cf2477?q=80&w=600&auto=format&fit=crop",
+  game:
+    "https://images.unsplash.com/photo-1542751371-adc38448a05e?q=80&w=600&auto=format&fit=crop",
+};
+
+const EMPTY_STATE_LABELS = {
+  foryou: "For You",
+  all: "All News",
+  movie: "Movies",
+  show: "TV Shows",
+  anime: "Anime",
+  game: "Gaming",
+};
+
 export default function News_Page({ category, searchQuery }) {
-  const { loading, error, news, fetchNews, getViews } = useNews();
+  const { loading, error, news, hasMore: contextHasMore, fetchNews } = useNews();
   const [accumulatedNews, setAccumulatedNews] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [fetchingMore, setFetchingMore] = useState(false);
+  const [initialized, setInitialized] = useState(false);
+  const fetchingMoreRef = useRef(false);
   const navigate = useNavigate();
-
-  const [viewsMap, setViewsMap] = useState({});
-  const requestedViewsRef = useRef(new Set());
 
   // Helper to deduplicate articles by URL
   const deduplicateArticles = (articles = []) => {
@@ -37,13 +48,13 @@ export default function News_Page({ category, searchQuery }) {
   // Fetch initial news when filters change
   useEffect(() => {
     const loadInitialNews = async () => {
+      setInitialized(false);
       setCurrentPage(1);
       setHasMore(true);
       setAccumulatedNews([]);
-      setViewsMap({});
-      requestedViewsRef.current = new Set();
       // We call the context fetchNews for page 1
       await fetchNews({ contentType: category, search: searchQuery, page: 1 });
+      setInitialized(true);
     };
 
     loadInitialNews();
@@ -54,76 +65,37 @@ export default function News_Page({ category, searchQuery }) {
     if (news) {
       const unique = deduplicateArticles(news);
       setAccumulatedNews(unique);
-      if (unique.length === 0) {
-        setHasMore(false);
-      } else {
-        setHasMore(true);
-      }
+      setHasMore(unique.length > 0 && Boolean(contextHasMore));
     }
-  }, [news]);
-
-  // Concurrent, non-blocking views fetch for newly loaded articles
-  useEffect(() => {
-    if (!accumulatedNews.length) return;
-
-    let isCancelled = false;
-
-    const unmappedArticles = accumulatedNews.filter(
-      (article) => article.url && !requestedViewsRef.current.has(article.url),
-    );
-
-    if (unmappedArticles.length === 0) return;
-
-    unmappedArticles.forEach((article) => {
-      requestedViewsRef.current.add(article.url);
-    });
-
-    Promise.all(
-      unmappedArticles.map(async (article) => {
-        try {
-          const count = await getViews(article.url);
-          return { url: article.url, count: count || 0 };
-        } catch {
-          return { url: article.url, count: 0 };
-        }
-      }),
-    ).then((results) => {
-      if (isCancelled) return;
-      setViewsMap((prev) => {
-        const next = { ...prev };
-        results.forEach(({ url, count }) => {
-          next[url] = count;
-        });
-        return next;
-      });
-    });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [accumulatedNews, getViews]);
+  }, [news, contextHasMore]);
 
   // Load more pages
   const handleLoadMore = async () => {
-    if (fetchingMore || !hasMore) return;
+    if (fetchingMoreRef.current || fetchingMore || !hasMore) return;
 
     try {
+      fetchingMoreRef.current = true;
       setFetchingMore(true);
       const nextPage = currentPage + 1;
 
-      const { data } = await API.get("/news", {
-        params: {
-          contentType: category,
-          search: searchQuery,
-          page: nextPage,
-        },
-      });
+      const endpoint = category === "foryou" ? "/news/for-you" : "/news";
+      const params =
+        category === "foryou"
+          ? { search: searchQuery, page: nextPage }
+          : { contentType: category, search: searchQuery, page: nextPage };
+
+      const { data } = await API.get(endpoint, { params });
 
       if (data.articles && data.articles.length > 0) {
         setAccumulatedNews((prev) =>
           deduplicateArticles([...prev, ...data.articles]),
         );
         setCurrentPage(nextPage);
+        setHasMore(
+          typeof data.hasMore === "boolean"
+            ? data.hasMore
+            : data.articles.length >= 20,
+        );
       } else {
         setHasMore(false);
       }
@@ -131,6 +103,7 @@ export default function News_Page({ category, searchQuery }) {
       console.error("Error loading more news:", err);
       setHasMore(false);
     } finally {
+      fetchingMoreRef.current = false;
       setFetchingMore(false);
     }
   };
@@ -197,7 +170,7 @@ export default function News_Page({ category, searchQuery }) {
     return "movie"; // Default to movie category
   };
 
-  if (loading && currentPage === 1) {
+  if ((loading || !initialized) && currentPage === 1) {
     return (
       <div className="skeleton-grid">
         {Array.from({ length: 6 }).map((_, idx) => (
@@ -235,12 +208,13 @@ export default function News_Page({ category, searchQuery }) {
     );
   }
 
-  if (accumulatedNews.length === 0) {
+  if (initialized && !loading && accumulatedNews.length === 0) {
+    const emptyLabel = EMPTY_STATE_LABELS[category] || category;
     return (
       <div className="news-empty-container">
         <h3>No news articles found</h3>
         <p>
-          We couldn't find any news articles matching "{searchQuery || category}
+          We couldn't find any news articles matching "{searchQuery || emptyLabel}
           ". Try searching for something else or clearing filters.
         </p>
       </div>
@@ -256,8 +230,8 @@ export default function News_Page({ category, searchQuery }) {
             article.description,
             article.category,
           );
-          const viewCount = viewsMap[article.url];
-          const hasViews = viewCount && viewCount > 0;
+          const viewCount = article.views;
+          const hasViews = viewCount > 0;
 
           return (
             <div
@@ -277,10 +251,14 @@ export default function News_Page({ category, searchQuery }) {
                   src={article.image}
                   alt={article.title}
                   className="news-image"
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
                   onError={(e) => {
                     e.target.onerror = null;
                     e.target.src =
-                      "https://images.unsplash.com/photo-1504711434969-e33886168f5c?q=80&w=600&auto=format&fit=crop";
+                      CATEGORY_FALLBACK_IMAGES[catClass] ||
+                      CATEGORY_FALLBACK_IMAGES.movie;
                   }}
                 />
                 <span className={`news-card-badge badge-${catClass}`}>

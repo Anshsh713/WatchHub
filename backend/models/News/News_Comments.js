@@ -67,4 +67,7 @@ const NewsCommentSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+NewsCommentSchema.index({ NewsID: 1, createdAt: -1 });
+NewsCommentSchema.index({ NewsID: 1, User: 1 }, { unique: true });
+
 module.exports = mongoose.model("NewsComment", NewsCommentSchema);

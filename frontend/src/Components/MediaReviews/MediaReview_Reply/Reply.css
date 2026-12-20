@@ -92,13 +92,22 @@
 }
 
 .review-of .rating-badge {
-  padding: 5px 12px;
-  border-radius: 20px;
-  font-size: 11px;
-  font-weight: 600;
-  color: black;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
-  display: inline-block;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font-size: 15px;
+  line-height: 1;
+  box-shadow:
+    0 0 0 1px rgba(8, 8, 12, 0.95),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #111118 !important;
+  overflow: hidden;
+  cursor: default;
 }
 
 .user-avatar {

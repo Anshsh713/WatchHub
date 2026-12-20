@@ -22,4 +22,7 @@ const NewsReactionSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+NewsReactionSchema.index({ NewsID: 1 });
+NewsReactionSchema.index({ NewsID: 1, User: 1 }, { unique: true });
+
 module.exports = mongoose.model("NewsReaction", NewsReactionSchema);

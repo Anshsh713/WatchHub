@@ -70,10 +70,16 @@ exports.createReview = async (req, res) => {
     });
 
     await newReview.save();
+    await newReview.populate("User", "User_Name");
     invalidateHomeRatingCaches();
     return res.status(201).json({
       message: "Review created successfully",
-      review: newReview,
+      review: {
+        ...newReview.toObject(),
+        likesCount: 0,
+        repliesCount: 0,
+        isLiked: false,
+      },
       isUpdate: false,
     });
   } catch (error) {
@@ -354,68 +360,43 @@ exports.getReplies = async (req, res) => {
     const limit = 20;
     const skip = (page - 1) * limit;
 
-    const result = await MediaReview.aggregate([
-      { $match: { _id: new mongoose.Types.ObjectId(reviewId) } },
-      {
-        $project: {
-          totalReplies: { $size: { $ifNull: ["$replies", []] } },
-          replies: { $slice: [{ $ifNull: ["$replies", []] }, skip, limit] },
-        },
-      },
-      { $unwind: { path: "$replies", preserveNullAndEmptyArrays: false } },
-      {
-        $lookup: {
-          from: "watchhub_users",
-          localField: "replies.user",
-          foreignField: "_id",
-          as: "replyUser",
-        },
-      },
-      { $unwind: { path: "$replyUser", preserveNullAndEmptyArrays: true } },
-      {
-        $group: {
-          _id: "$_id",
-          totalReplies: { $first: "$totalReplies" },
-          replies: {
-            $push: {
-              _id: "$replies._id",
-              user: {
-                _id: "$replyUser._id",
-                User_Name: "$replyUser.User_Name",
-              },
-              comment: "$replies.comment",
-              replyingTo: "$replies.replyingTo",
-              likes: "$replies.likes",
-              createdAt: "$replies.createdAt",
-              likesCount: { $size: { $ifNull: ["$replies.likes", []] } },
-            },
-          },
-        },
-      },
-    ]);
-
-    if (!result.length) {
+    if (!mongoose.Types.ObjectId.isValid(reviewId)) {
       return res.status(404).json({ message: "Review not found" });
     }
 
-    const data = result[0];
+    const review = await MediaReview.findById(reviewId).populate(
+      "replies.user",
+      "User_Name",
+    );
 
-    const replies = data.replies.map((reply) => ({
-      ...reply,
-      isLiked:
-        reply.likes?.some(
-          (id) => id.toString() === req.user?._id?.toString(),
-        ) || false,
-    }));
+    if (!review) {
+      return res.status(404).json({ message: "Review not found" });
+    }
+
+    const allReplies = [...(review.replies || [])].sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+    );
+    const pagedReplies = allReplies.slice(skip, skip + limit);
+    const replies = pagedReplies.map((reply) => {
+      const replyObject = reply.toObject();
+      return {
+        ...replyObject,
+        likesCount: reply.likes?.length || 0,
+        isLiked:
+          reply.likes?.some(
+            (id) => id.toString() === req.user?._id?.toString(),
+          ) || false,
+      };
+    });
 
     res.json({
       replies,
       pagination: {
         currentPage: page,
         limit,
-        totalReplies: data.totalReplies,
-        totalPages: Math.ceil(data.totalReplies / limit),
-        hasMore: skip + replies.length < data.totalReplies,
+        totalReplies: allReplies.length,
+        totalPages: Math.ceil(allReplies.length / limit),
+        hasMore: skip + replies.length < allReplies.length,
       },
     });
   } catch (error) {

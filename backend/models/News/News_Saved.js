@@ -24,4 +24,6 @@ const SavedNewsSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+SavedNewsSchema.index({ User: 1, NewsID: 1 }, { unique: true });
+
 module.exports = mongoose.model("SavedNews", SavedNewsSchema);

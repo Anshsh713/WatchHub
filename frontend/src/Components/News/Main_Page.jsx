@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { useSelector } from "react-redux";
 import News_Page from "./News_Page";
 import {
   Globe,
@@ -80,10 +81,23 @@ const EVENTS_DATA = [
 ];
 
 export default function Main_Page() {
+  const { status: authStatus, user } = useSelector((state) => state.auth || {});
+  const isLoggedIn = Boolean(
+    authStatus || user || localStorage.getItem("token"),
+  );
   const [mode, setMode] = useState("News");
-  const [category, setCategory] = useState("all");
+  const [category, setCategory] = useState(() =>
+    isLoggedIn ? "foryou" : "all",
+  );
+  const userPickedCategoryRef = useRef(false);
   const [searchVal, setSearchVal] = useState("");
   const [searchDebounced, setSearchDebounced] = useState("");
+
+  useEffect(() => {
+    if (!userPickedCategoryRef.current) {
+      setCategory(isLoggedIn ? "foryou" : "all");
+    }
+  }, [isLoggedIn]);
 
   // Simple debounce for search input
   useEffect(() => {
@@ -97,6 +111,7 @@ export default function Main_Page() {
   }, [searchVal]);
 
   const categories = [
+    { id: "foryou", label: "For You", icon: Sparkles },
     { id: "all", label: "All News", icon: Globe },
     { id: "movie", label: "Movies", icon: Film },
     { id: "show", label: "TV Shows", icon: Tv },
@@ -154,7 +169,10 @@ export default function Main_Page() {
                 className={`category-pill ${
                   category === cat.id ? "active" : ""
                 }`}
-                onClick={() => setCategory(cat.id)}
+                onClick={() => {
+                  userPickedCategoryRef.current = true;
+                  setCategory(cat.id);
+                }}
                 aria-pressed={category === cat.id}
                 whileTap={{ scale: 0.98 }}
               >

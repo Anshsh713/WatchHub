@@ -61,20 +61,31 @@ export const MediaReviewsProvider = ({ children }) => {
       });
 
       if (res.data.isUpdate) {
-        setReviews((prev) =>
-          prev.map((review) =>
-            review._id === res.data.review._id ? res.data.review : review,
-          ),
-        );
-      } else {
-        setReviews((prev) => [res.data.review, ...prev]);
-      }
+        setReviews((prev) => {
+          const existing = prev.find(
+            (review) => String(review._id) === String(res.data.review._id),
+          );
+          const updatedReview = existing
+            ? { ...existing, ...res.data.review }
+            : res.data.review;
 
-      window.dispatchEvent(
-        new CustomEvent("watchhub:reviews-updated", {
-          detail: { mediaId: data.MediaID, mediaType: data.MediaType },
-        }),
-      );
+          return [
+            updatedReview,
+            ...prev.filter(
+              (review) =>
+                String(review._id) !== String(res.data.review._id),
+            ),
+          ];
+        });
+      } else {
+        setReviews((prev) => [
+          res.data.review,
+          ...prev.filter(
+            (review) =>
+              String(review._id) !== String(res.data.review._id),
+          ),
+        ]);
+      }
 
       return res.data;
     } catch (error) {
@@ -138,7 +149,12 @@ export const MediaReviewsProvider = ({ children }) => {
 
       setRepliesMap((prev) => ({
         ...prev,
-        [reviewId]: [...(prev[reviewId] || []), newReply],
+        [reviewId]: [
+          newReply,
+          ...(prev[reviewId] || []).filter(
+            (reply) => String(reply._id) !== String(newReply._id),
+          ),
+        ],
       }));
 
       setRepliesPagination((prev) => ({
@@ -203,7 +219,27 @@ export const MediaReviewsProvider = ({ children }) => {
       setRepliesMap((prev) => ({
         ...prev,
         [reviewId]:
-          page === 1 ? newReplies : [...(prev[reviewId] || []), ...newReplies],
+          page === 1
+            ? [
+                ...newReplies,
+                ...(prev[reviewId] || []),
+              ].filter(
+                (reply, index, allReplies) =>
+                  allReplies.findIndex(
+                    (item) => String(item._id) === String(reply._id),
+                  ) === index,
+              ).sort(
+                (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+              )
+            : [
+                ...(prev[reviewId] || []),
+                ...newReplies,
+              ].filter(
+                (reply, index, allReplies) =>
+                  allReplies.findIndex(
+                    (item) => String(item._id) === String(reply._id),
+                  ) === index,
+              ),
       }));
 
       setRepliesPagination((prev) => ({

@@ -6,6 +6,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { CircleUser, Heart, MessageCircle } from "lucide-react";
 
 import { useMediaReviews } from "../../../Context/MediaReviewsContext";
+import { useSelector } from "react-redux";
+import { getRatingConfig } from "../../../utils/ratingConfig";
 
 import {
   formatRelativeTime,
@@ -16,6 +18,7 @@ export default function Reply({ review, replies, closing }) {
   const [newReply, setNewReply] = useState("");
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadingReplies, setLoadingReplies] = useState(true);
+  const { user } = useSelector((state) => state.auth);
 
   const { addReply, toggleLikeReply, fetchReplies, repliesPagination } =
     useMediaReviews();
@@ -140,7 +143,7 @@ export default function Reply({ review, replies, closing }) {
 
     threads.forEach((thread) => {
       thread.children.sort(
-        (a, b) => new Date(a.createdAt) - new Date(b.createdAt),
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
       );
     });
 
@@ -148,6 +151,12 @@ export default function Reply({ review, replies, closing }) {
   };
 
   const replyThreads = buildReplyThreads(replies || []);
+  const reviewUsername =
+    review.User?.User_Name ||
+    review.user?.User_Name ||
+    user?.User_Name ||
+    "User";
+  const ratingConfig = getRatingConfig(review.rating);
 
   const totalReplies = pagination?.totalReplies ?? replies?.length ?? 0;
 
@@ -174,7 +183,7 @@ export default function Reply({ review, replies, closing }) {
 
             <div>
               <h3>
-                {review.User?.User_Name || review.user?.User_Name || "User"}
+                {reviewUsername}
               </h3>
               <p>{formatRelativeTime(review.createdAt)}</p>
             </div>
@@ -183,17 +192,19 @@ export default function Reply({ review, replies, closing }) {
               <span
                 className="rating-badge"
                 style={{
-                  background:
-                    review.rating === "Skip it"
-                      ? "#ef4444"
-                      : review.rating === "TimePass"
-                        ? "#facc15"
-                        : review.rating === "Go for it"
-                          ? "#22c55e"
-                          : "#8b5cf6",
+                  color: ratingConfig?.cssVar || "#8b5cf6",
                 }}
               >
-                {review.rating}
+                {ratingConfig ? (
+                  <span
+                    className="rating-badge-emoji"
+                    aria-hidden="true"
+                  >
+                    {ratingConfig.icon}
+                  </span>
+                ) : (
+                  review.rating
+                )}
               </span>
             </div>
           </div>

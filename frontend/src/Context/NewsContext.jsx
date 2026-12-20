@@ -4,46 +4,107 @@ import React, {
   useState,
   useCallback,
   useRef,
+  useMemo,
 } from "react";
 import API from "../Services/Axios_api";
 
 const NewsContext = createContext();
 
+const normalizeSavedArticle = (doc = {}) => ({
+  title: doc.Title ?? doc.title ?? "",
+  description: doc.Description ?? doc.description ?? "",
+  image: doc.Image ?? doc.image ?? "",
+  source: doc.Source ?? doc.source ?? "",
+  url: doc.Url ?? doc.url ?? doc.NewsID ?? "",
+  publishedAt: doc.PublishedAt ?? doc.publishedAt ?? "",
+  category: doc.Category ?? doc.category ?? "movie",
+});
+
 export const NewsProvider = ({ children }) => {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState(null);
   const [news, setNews] = useState([]);
+  const [hasMore, setHasMore] = useState(true);
   const [newsDetails, setNewsDetails] = useState(null);
   const [page, setPage] = useState(1);
   const [reactions, setReactions] = useState([]);
   const [savedNews, setSavedNews] = useState([]);
   const [isSaved, setIsSaved] = useState(false);
-  const latestNewsRequestRef = useRef(0);
+
+  const latestKeyRef = useRef(null);
+  const pendingNewsRequestsRef = useRef(new Map());
 
   const fetchNews = useCallback(
     async ({ contentType = "all", search = "", page = 1 } = {}) => {
-      const requestId = ++latestNewsRequestRef.current;
-      try {
-        setLoading(true);
-        setError(null);
+      const requestKey = JSON.stringify({ contentType, search, page });
+      latestKeyRef.current = requestKey;
+      setLoading(true);
+      setError(null);
 
-        const { data } = await API.get("/news", {
-          params: {
-            contentType,
-            search,
-            page,
+      const pendingRequest = pendingNewsRequestsRef.current.get(requestKey);
+      if (pendingRequest) {
+        return pendingRequest.then(
+          (result) => {
+            if (requestKey === latestKeyRef.current) {
+              setNews(result.articles);
+              setHasMore(result.hasMore);
+              setError(null);
+              setLoading(false);
+            }
+            return result;
           },
-        });
-        if (requestId === latestNewsRequestRef.current) {
-          setNews(data.articles || []);
+          (err) => {
+            if (requestKey === latestKeyRef.current) {
+              setNews([]);
+              setHasMore(false);
+              setError(err);
+              setLoading(false);
+            }
+          },
+        );
+      }
+
+      const request = (async () => {
+        const endpoint = contentType === "foryou" ? "/news/for-you" : "/news";
+        const params =
+          contentType === "foryou"
+            ? { search, page }
+            : { contentType, search, page };
+
+        const { data } = await API.get(endpoint, { params });
+        const articles = data.articles || [];
+        const serverHasMore =
+          typeof data.hasMore === "boolean"
+            ? data.hasMore
+            : articles.length >= 20;
+        return { articles, hasMore: serverHasMore };
+      })();
+
+      pendingNewsRequestsRef.current.set(requestKey, request);
+      const clearPendingRequest = () => {
+        if (pendingNewsRequestsRef.current.get(requestKey) === request) {
+          pendingNewsRequestsRef.current.delete(requestKey);
         }
-      } catch (error) {
-        if (requestId === latestNewsRequestRef.current) {
+      };
+      request.then(clearPendingRequest, clearPendingRequest);
+
+      try {
+        const result = await request;
+        if (requestKey === latestKeyRef.current) {
+          setNews(result.articles);
+          setHasMore(result.hasMore);
+        }
+        return result;
+      } catch (err) {
+        if (requestKey === latestKeyRef.current) {
           setNews([]);
-          setError(error);
+          setHasMore(false);
+          setError(err);
         }
       } finally {
-        if (requestId === latestNewsRequestRef.current) {
+        if (requestKey === latestKeyRef.current) {
           setLoading(false);
         }
       }
@@ -53,18 +114,18 @@ export const NewsProvider = ({ children }) => {
 
   const fetchNewsDetails = useCallback(async (articleUrl) => {
     try {
-      setLoading(true);
-      setError(null);
+      setDetailsLoading(true);
+      setDetailsError(null);
       setNewsDetails(null);
       const res = await API.get(`/news/${encodeURIComponent(articleUrl)}`);
 
       setNewsDetails(res.data.article);
       return res.data.article;
-    } catch (error) {
-      setError(error);
-      throw error;
+    } catch (err) {
+      setDetailsError(err);
+      throw err;
     } finally {
-      setLoading(false);
+      setDetailsLoading(false);
     }
   }, []);
 
@@ -75,9 +136,9 @@ export const NewsProvider = ({ children }) => {
       );
       setReactions(res.data);
       return res.data;
-    } catch (error) {
-      console.error("Error fetching news reactions:", error);
-      throw error;
+    } catch (err) {
+      console.error("Error fetching news reactions:", err);
+      throw err;
     }
   }, []);
 
@@ -95,33 +156,39 @@ export const NewsProvider = ({ children }) => {
     }
   }, []);
 
-  const toggleBookmark = async (article) => {
+  const toggleBookmark = useCallback(async (article) => {
     try {
+      const normalized = normalizeSavedArticle(article);
       const { data } = await API.post("/news/save", {
-        NewsID: article.url,
-        Title: article.title,
-        Description: article.description,
-        Image: article.image,
-        Source: article.source,
-        Url: article.url,
-        PublishedAt: article.publishedAt,
-        Category: article.category,
+        NewsID: normalized.url,
+        Title: normalized.title,
+        Description: normalized.description,
+        Image: normalized.image,
+        Source: normalized.source,
+        Url: normalized.url,
+        PublishedAt: normalized.publishedAt,
+        Category: normalized.category,
       });
 
       setIsSaved(data.saved);
 
       if (data.saved) {
-        setSavedNews((prev) => [...prev, article]);
+        setSavedNews((prev) => [
+          normalized,
+          ...prev.filter((item) => item.url !== normalized.url),
+        ]);
       } else {
-        setSavedNews((prev) => prev.filter((item) => item.url !== article.url));
+        setSavedNews((prev) =>
+          prev.filter((item) => item.url !== normalized.url),
+        );
       }
 
       return data;
-    } catch (error) {
-      console.error(error);
-      throw error;
+    } catch (err) {
+      console.error(err);
+      throw err;
     }
-  };
+  }, []);
 
   const checkBookmark = useCallback(async (newsId) => {
     try {
@@ -132,8 +199,8 @@ export const NewsProvider = ({ children }) => {
       setIsSaved(data.saved);
 
       return data.saved;
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error(err);
       setIsSaved(false);
       return false;
     }
@@ -142,12 +209,16 @@ export const NewsProvider = ({ children }) => {
   const fetchSavedNews = useCallback(async () => {
     try {
       const { data } = await API.get("/news/saved");
+      const normalizedList = Array.isArray(data)
+        ? data.map(normalizeSavedArticle)
+        : [];
 
-      setSavedNews(data);
+      setSavedNews(normalizedList);
 
-      return data;
-    } catch (error) {
-      console.error(error);
+      return normalizedList;
+    } catch (err) {
+      console.error(err);
+      return [];
     }
   }, []);
 
@@ -161,8 +232,8 @@ export const NewsProvider = ({ children }) => {
         },
       );
       return res.data?.views;
-    } catch (error) {
-      console.error("Error adding view:", error);
+    } catch (err) {
+      console.error("Error adding view:", err);
       return null;
     }
   }, []);
@@ -172,36 +243,62 @@ export const NewsProvider = ({ children }) => {
       const res = await API.get(`/news/view/${encodeURIComponent(NewsID)}`);
 
       return res.data.views;
-    } catch (error) {
-      console.error(error);
+    } catch (err) {
+      console.error(err);
       return 0;
     }
   }, []);
 
+  const value = useMemo(
+    () => ({
+      loading,
+      error,
+      detailsLoading,
+      detailsError,
+      news,
+      hasMore,
+      newsDetails,
+      page,
+      setPage,
+      reactions,
+      fetchNews,
+      fetchNewsDetails,
+      getNewsReactions,
+      toggleReaction,
+      toggleBookmark,
+      checkBookmark,
+      fetchSavedNews,
+      savedNews,
+      isSaved,
+      addView,
+      getViews,
+    }),
+    [
+      loading,
+      error,
+      detailsLoading,
+      detailsError,
+      news,
+      hasMore,
+      newsDetails,
+      page,
+      reactions,
+      fetchNews,
+      fetchNewsDetails,
+      getNewsReactions,
+      toggleReaction,
+      toggleBookmark,
+      checkBookmark,
+      fetchSavedNews,
+      savedNews,
+      isSaved,
+      addView,
+      getViews,
+    ],
+  );
+
   return (
-    <NewsContext.Provider
-      value={{
-        loading,
-        error,
-        news,
-        newsDetails,
-        page,
-        setPage,
-        fetchNews,
-        fetchNewsDetails,
-        getNewsReactions,
-        toggleReaction,
-        toggleBookmark,
-        checkBookmark,
-        fetchSavedNews,
-        savedNews,
-        isSaved,
-        addView,
-        getViews,
-      }}
-    >
-      {children}
-    </NewsContext.Provider>
+    <NewsContext.Provider value={value}>{children}</NewsContext.Provider>
   );
 };
 

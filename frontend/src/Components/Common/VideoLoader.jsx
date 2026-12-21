@@ -1,14 +1,37 @@
-import React, { useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useRef, useEffect, useState } from "react";
+import { motion } from "framer-motion";
 
 const VideoLoader = () => {
   const videoRef = useRef(null);
+  const [videoReady, setVideoReady] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+  const baseUrl = import.meta.env.BASE_URL || "/";
+  const videoUrl = `${baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`}Watchhub.mp4`;
+  const logoUrl = `${baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`}WatchHub.png`;
 
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.playbackRate = 1;
+    const video = videoRef.current;
+    if (!video) return undefined;
+
+    video.playbackRate = 1;
+    video.load();
+
+    const playVideo = () => {
+      video.play().catch(() => {
+        setVideoFailed(true);
+      });
+    };
+
+    if (video.readyState >= 2) {
+      playVideo();
+    } else {
+      video.addEventListener("canplay", playVideo, { once: true });
     }
-  }, []);
+
+    return () => {
+      video.removeEventListener("canplay", playVideo);
+    };
+  }, [videoUrl]);
 
   return (
     <motion.div
@@ -30,17 +53,69 @@ const VideoLoader = () => {
         overflow: "hidden",
       }}
     >
+      {!videoReady && (
+        <motion.div
+          key="loader-fallback"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          style={{
+            position: "absolute",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: 18,
+          }}
+        >
+          <motion.img
+            src={logoUrl}
+            alt="WatchHub"
+            animate={{ opacity: [0.55, 1, 0.55], scale: [0.96, 1, 0.96] }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: "easeInOut" }}
+            style={{ width: 160, maxWidth: "60vw", height: "auto" }}
+            onError={(event) => {
+              event.currentTarget.style.display = "none";
+            }}
+          />
+          {videoFailed && (
+            <motion.div
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+              style={{
+                width: 30,
+                height: 30,
+                border: "3px solid rgba(255,255,255,0.2)",
+                borderTopColor: "#fff",
+                borderRadius: "50%",
+              }}
+            />
+          )}
+        </motion.div>
+      )}
       <video
         ref={videoRef}
-        src="/Watchhub.mp4"
+        src={videoUrl}
         autoPlay
         loop
         muted
         playsInline
+        preload="auto"
+        onCanPlay={() => setVideoReady(true)}
+        onLoadedData={() => setVideoReady(true)}
+        onPlaying={() => setVideoReady(true)}
+        onWaiting={() => setVideoReady(false)}
+        onStalled={() => setVideoReady(false)}
+        onError={() => {
+          setVideoReady(false);
+          setVideoFailed(true);
+        }}
         style={{
-          width: "40%",
-          height: "40%",
-          objectFit: "cover",
+          width: "min(80vw, 720px)",
+          height: "min(80vh, 720px)",
+          maxWidth: "100%",
+          maxHeight: "100%",
+          objectFit: "contain",
+          opacity: videoReady ? 1 : 0,
+          transition: "opacity 0.25s ease",
         }}
       />
     </motion.div>

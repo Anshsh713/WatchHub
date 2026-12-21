@@ -12,6 +12,7 @@ import { MediaProvider } from "./Context/MediaContext.jsx";
 import { MediaReviewsProvider } from "./Context/MediaReviewsContext.jsx";
 import { NewsProvider } from "./Context/NewsContext.jsx";
 import { NewsCommentsProvider } from "./Context/News_CommentsConstext.jsx";
+import { EventProvider } from "./Context/EventContext.jsx";
 import { FranchiseProvider } from "./Context/FranchiseContext.jsx";
 import { DiscoverProvider } from "./Context/DiscoverContext.jsx";
 import { WatchListProvider } from "./Context/WatchListContext.jsx";
@@ -39,6 +40,7 @@ import Settings from "./Components/Settings/Settings.jsx";
 import Main_Page from "./Components/News/Main_Page.jsx";
 import Detail from "./Components/News/News_Events_Details.jsx/Detail.jsx";
 import Discover from "./Components/Discover/Discover.jsx";
+import EventsPage from "./Components/News/Events_page.jsx";
 import App from "./App.jsx";
 import "./index.css";
 import ErrorBoundary from "./Components/ErrorBoundary/ErrorBoundary.jsx";
@@ -61,12 +63,14 @@ const router = createBrowserRouter([
           padding: "20px",
         }}
       >
-        <h2 style={{ fontSize: "2rem", marginBottom: "12px", color: "#e50914" }}>
+        <h2
+          style={{ fontSize: "2rem", marginBottom: "12px", color: "#e50914" }}
+        >
           Something went wrong
         </h2>
         <p style={{ color: "#aaa", marginBottom: "24px", maxWidth: "480px" }}>
-          An unexpected error occurred while loading this page. You can return to
-          the home screen or try reloading.
+          An unexpected error occurred while loading this page. You can return
+          to the home screen or try reloading.
         </p>
         <button
           onClick={() => (window.location.href = "/home")}
@@ -187,6 +191,14 @@ const router = createBrowserRouter([
         ),
       },
       {
+        path: "/events",
+        element: (
+          <Protected>
+            <EventsPage />
+          </Protected>
+        ),
+      },
+      {
         path: "/collections",
         element: (
           <Protected>
@@ -271,27 +283,29 @@ createRoot(document.getElementById("root")).render(
       <UserProvider>
         <ErrorBoundary>
           <NewsProvider>
-            <NewsCommentsProvider>
-              <MediaProvider>
-                <MediaReviewsProvider>
-                  <FranchiseProvider>
-                    <DiscoverProvider>
-                      <WatchListProvider>
-                        <CollectionProvider>
-                          <ClubProvider>
-                            <NotificationProvider>
-                              <LocationProvider>
-                                <RouterProvider router={router} />
-                              </LocationProvider>
-                            </NotificationProvider>
-                          </ClubProvider>
-                        </CollectionProvider>
-                      </WatchListProvider>
-                    </DiscoverProvider>
-                  </FranchiseProvider>
-                </MediaReviewsProvider>
-              </MediaProvider>
-            </NewsCommentsProvider>
+            <EventProvider>
+              <NewsCommentsProvider>
+                <MediaProvider>
+                  <MediaReviewsProvider>
+                    <FranchiseProvider>
+                      <DiscoverProvider>
+                        <WatchListProvider>
+                          <CollectionProvider>
+                            <ClubProvider>
+                              <NotificationProvider>
+                                <LocationProvider>
+                                  <RouterProvider router={router} />
+                                </LocationProvider>
+                              </NotificationProvider>
+                            </ClubProvider>
+                          </CollectionProvider>
+                        </WatchListProvider>
+                      </DiscoverProvider>
+                    </FranchiseProvider>
+                  </MediaReviewsProvider>
+                </MediaProvider>
+              </NewsCommentsProvider>
+            </EventProvider>
           </NewsProvider>
         </ErrorBoundary>
       </UserProvider>

@@ -6,6 +6,43 @@ const {
 
 const memCache = {};
 
+const isEmbeddable = async (key) => {
+  try {
+    const r = await fetch(
+      `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${key}&format=json`,
+      { signal: AbortSignal.timeout(3000) },
+    );
+    return r.ok;
+  } catch {
+    return true;
+  }
+};
+
+const pickTrailer = async (videos = [], originalLang = "en") => {
+  const langRank = (video) =>
+    video.iso_639_1 === originalLang ? 0 : video.iso_639_1 === "en" ? 1 : 2;
+
+  const candidates = videos
+    .filter(
+      (video) =>
+        video.site === "YouTube" &&
+        (video.type === "Trailer" || video.type === "Teaser"),
+    )
+    .sort(
+      (a, b) =>
+        langRank(a) - langRank(b) ||
+        Number(b.type === "Trailer") - Number(a.type === "Trailer") ||
+        Number(b.official) - Number(a.official) ||
+        new Date(b.published_at) - new Date(a.published_at),
+    )
+    .slice(0, 6);
+
+  for (const video of candidates) {
+    if (await isEmbeddable(video.key)) return video;
+  }
+  return null;
+};
+
 exports.invalidateHomeRatingCaches = () => {
   Object.keys(memCache).forEach((cacheKey) => {
     if (cacheKey.startsWith("home_sections_")) {
@@ -67,6 +104,7 @@ exports.getMediaDetails = async (req, res) => {
         throw err;
       }
     }
+    const originalLang = details.original_language || "en";
     const credits = await fetchFromTMDB(`/${mediaType}/${id}/credits`);
 
     let videos = { results: [] };
@@ -74,7 +112,9 @@ exports.getMediaDetails = async (req, res) => {
     let releaseDates = null;
 
     try {
-      videos = await fetchFromTMDB(`/${mediaType}/${id}/videos`);
+      videos = await fetchFromTMDB(`/${mediaType}/${id}/videos`, {
+        include_video_language: `${originalLang},en,null`,
+      });
     } catch (e) {
       console.log("Videos not found");
     }
@@ -93,9 +133,7 @@ exports.getMediaDetails = async (req, res) => {
       }
     }
 
-    const trailer = videos.results?.find(
-      (v) => v.type === "Trailer" && v.site === "YouTube",
-    );
+    const trailer = await pickTrailer(videos.results, originalLang);
 
     let directorName = null;
 

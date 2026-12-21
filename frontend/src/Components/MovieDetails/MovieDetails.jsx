@@ -28,11 +28,11 @@ const MotionButton = motion.button;
 
 const getYouTubeEmbedUrl = (trailer) => {
   const videoId = trailer?.match(
-    /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]+)/i,
+    /(?:[?&]v=|youtu\.be\/|\/embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/i,
   )?.[1];
 
   return videoId
-    ? `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1`
+    ? `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&mute=0&playsinline=1&rel=0&origin=${encodeURIComponent(window.location.origin)}`
     : null;
 };
 
@@ -656,30 +656,30 @@ export default function MediaDetail() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
+            transition={{ duration: 0.25 }}
             onClick={() => setVideo(false)}
           >
-            <motion.div
+            <div
               className="trailer-content"
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.8, opacity: 0 }}
-              transition={{
-                type: "spring",
-                stiffness: 200,
-                damping: 20,
-              }}
               onClick={(e) => e.stopPropagation()}
             >
               <iframe
-                width="100%"
-                height="600"
+                key={trailerEmbedUrl}
                 src={trailerEmbedUrl}
                 title="Trailer"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
                 allowFullScreen
               />
-            </motion.div>
+              <a
+                className="trailer-fallback"
+                href={mediaDetails.trailer}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Not playing? Watch on YouTube
+              </a>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -1,7 +1,8 @@
 const Watchlist = require("../models/WatchHub_Watchlist_model");
 const MediaReview = require("../models/Media_Reviews");
 const { getWatchHubRatingMap } = require("../ultils/watchHubRating");
-
+const { fetchFromTMDB } = require("../ultils/tmdbService");
+const { addWatchHubRatings } = require("../ultils/watchHubRating");
 const deleteUserReview = (userId, mediaType, mediaId) =>
   MediaReview.deleteOne({
     User: userId,
@@ -70,7 +71,9 @@ exports.getWatchlist = async (req, res) => {
         .limit(Number(limit))
         .lean(),
       Watchlist.countDocuments(filter),
-      Watchlist.find({ user: userId }).select("status mediaType personalRating").lean(),
+      Watchlist.find({ user: userId })
+        .select("status mediaType personalRating")
+        .lean(),
     ]);
 
     // Aggregate overall status counters for user's entire watchlist
@@ -239,7 +242,13 @@ exports.updateWatchlistStatus = async (req, res) => {
     const { mediaType, mediaId } = req.params;
     const { status } = req.body;
 
-    const validStatuses = ["want_to_watch", "watching", "completed", "on_hold", "dropped"];
+    const validStatuses = [
+      "want_to_watch",
+      "watching",
+      "completed",
+      "on_hold",
+      "dropped",
+    ];
     if (!validStatuses.includes(status)) {
       return res.status(400).json({
         success: false,
@@ -361,7 +370,8 @@ exports.updateWatchlistItem = async (req, res) => {
 
     const updateFields = {};
     if (status) updateFields.status = status;
-    if (personalRating !== undefined) updateFields.personalRating = personalRating;
+    if (personalRating !== undefined)
+      updateFields.personalRating = personalRating;
     if (notes !== undefined) updateFields.notes = String(notes).trim();
     if (watchedAt !== undefined) updateFields.watchedAt = watchedAt;
     if (progress !== undefined) updateFields.progress = progress;
@@ -468,7 +478,11 @@ exports.getWatchHistory = async (req, res) => {
       .lean();
 
     const now = new Date();
-    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const todayStart = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      now.getDate(),
+    );
     const yesterdayStart = new Date(todayStart);
     yesterdayStart.setDate(yesterdayStart.getDate() - 1);
 
@@ -568,7 +582,10 @@ exports.clearWatchHistory = async (req, res) => {
       .lean();
 
     await Watchlist.updateMany(
-      { user: userId, $or: [{ watchedAt: { $ne: null } }, { status: "completed" }] },
+      {
+        user: userId,
+        $or: [{ watchedAt: { $ne: null } }, { status: "completed" }],
+      },
       { $set: { watchedAt: null, status: "want_to_watch" } },
     );
 
@@ -623,7 +640,9 @@ exports.getUpcomingWatchlist = async (req, res) => {
       if (item.releaseDate) {
         const releaseD = new Date(item.releaseDate);
         if (!isNaN(releaseD.getTime())) {
-          const diffDays = Math.ceil((releaseD - todayDate) / (1000 * 60 * 60 * 24));
+          const diffDays = Math.ceil(
+            (releaseD - todayDate) / (1000 * 60 * 60 * 24),
+          );
           daysRemaining = diffDays;
           if (diffDays === 0) statusText = "Releases Today";
           else if (diffDays === 1) statusText = "Releasing Tomorrow";
@@ -692,7 +711,9 @@ exports.getWatchlistStats = async (req, res) => {
     });
 
     if (stats.ratedCount > 0) {
-      stats.averageRating = Number((totalRatingSum / stats.ratedCount).toFixed(1));
+      stats.averageRating = Number(
+        (totalRatingSum / stats.ratedCount).toFixed(1),
+      );
     }
 
     res.json({
@@ -704,6 +725,120 @@ exports.getWatchlistStats = async (req, res) => {
     res.status(500).json({
       success: false,
       message: "Failed to fetch watchlist stats",
+    });
+  }
+};
+
+/*
+|--------------------------------------------------------------------------
+| GET PERSONALIZED RECOMMENDATIONS
+|--------------------------------------------------------------------------
+*/
+exports.getRecommendations = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    // 1. Get all user's watchlist items
+    const allWatchlistItems = await Watchlist.find({
+      user: userId,
+    })
+      .select("tmdbId mediaType status title")
+      .lean();
+
+    // 2. Only completed and want_to_watch are recommendation seeds
+    const seedItems = allWatchlistItems.filter((item) =>
+      ["completed", "want_to_watch"].includes(item.status),
+    );
+
+    if (seedItems.length === 0) {
+      return res.json({
+        success: true,
+        results: [],
+        count: 0,
+        message: "Add or complete titles to receive recommendations",
+      });
+    }
+
+    // Exclude every title already in the user's watchlist
+    const watchlistIds = new Set(
+      allWatchlistItems.map((item) => String(item.tmdbId)),
+    );
+
+    // Limit seeds to avoid excessive TMDB requests
+    const selectedSeeds = seedItems.slice(0, 12);
+
+    const fetchTMDB = async (mediaType, tmdbId) => {
+      try {
+        const data = await fetchFromTMDB(
+          `/${mediaType}/${tmdbId}/recommendations`,
+          {
+            language: "en-US",
+            page: 1,
+          },
+        );
+        return (data.results || []).map((item) => ({
+          ...item,
+          media_type: mediaType,
+        }));
+      } catch (err) {
+        console.error(
+          `TMDB recommendation error: ${mediaType}/${tmdbId}`,
+          err.message,
+        );
+        return [];
+      }
+    };
+
+    // 3. Fetch recommendations for each seed
+    const recommendationRequests = selectedSeeds.flatMap((seed) => {
+      if (seed.mediaType === "anime") {
+        // Anime may be stored as either a movie or a TV show in TMDB
+        return [fetchTMDB("movie", seed.tmdbId), fetchTMDB("tv", seed.tmdbId)];
+      }
+
+      return [fetchTMDB(seed.mediaType, seed.tmdbId)];
+    });
+
+    const recommendationResponses = await Promise.all(recommendationRequests);
+
+    // 4. Combine all results
+    const combinedResults = recommendationResponses.flat();
+
+    // 5. Remove duplicates and titles already in watchlist
+    const uniqueResults = new Map();
+
+    combinedResults.forEach((item) => {
+      if (!item.id || !item.poster_path) return;
+
+      // Exclude anything already present in the user's watchlist
+      if (watchlistIds.has(String(item.id))) return;
+
+      const key = `${item.media_type}-${item.id}`;
+
+      if (!uniqueResults.has(key)) {
+        uniqueResults.set(key, item);
+      }
+    });
+
+    const limit = Number(req.query.limit) || 20;
+
+    let recommendations = Array.from(uniqueResults.values())
+      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+      .slice(0, limit);
+
+    recommendations = await addWatchHubRatings(recommendations);
+
+    res.json({
+      success: true,
+      results: recommendations,
+      count: recommendations.length,
+    });
+  } catch (error) {
+    console.error("Get Recommendations Error:", error);
+
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch recommendations",
     });
   }
 };

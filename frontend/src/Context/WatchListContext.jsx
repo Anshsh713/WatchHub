@@ -69,6 +69,9 @@ export const WatchListProvider = ({ children }) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState("recent");
 
+  // Recommendations
+  const [recommendations, setRecommendations] = useState([]);
+  const [loadingRecommendations, setLoadingRecommendations] = useState(false);
   // Local cache map for fast inWatchlist status check: key = `${mediaType}-${tmdbId}`
   const [watchlistMap, setWatchlistMap] = useState({});
 
@@ -147,7 +150,7 @@ export const WatchListProvider = ({ children }) => {
         const res = await API.get("/watchlist", {
           params: {
             type,
-            status: "want_to_watch,on_hold",
+            status: "want_to_watch",
             sort: "recent",
             page: 1,
             limit: 24,
@@ -471,6 +474,29 @@ export const WatchListProvider = ({ children }) => {
     }
   };
 
+  const fetchRecommendations = useCallback(
+    async (limit = 20) => {
+      if (!authStatus) {
+        setRecommendations([]);
+        return;
+      }
+
+      try {
+        setLoadingRecommendations(true);
+        const res = await API.get("/watchlist/recommendations", {
+          params: { limit },
+        });
+        setRecommendations(res.data.results || []);
+      } catch (err) {
+        console.error("Fetch recommendations error:", err);
+        setRecommendations([]);
+      } finally {
+        setLoadingRecommendations(false);
+      }
+    },
+    [authStatus],
+  );
+
   // Helper check
   const isInWatchlist = (mediaId, mediaType) => {
     return Boolean(watchlistMap[`${mediaType}-${mediaId}`]);
@@ -547,6 +573,9 @@ export const WatchListProvider = ({ children }) => {
         stillWatching,
         loadingStillWatching,
         fetchStillWatching,
+        recommendations,
+        loadingRecommendations,
+        fetchRecommendations,
       }}
     >
       {children}

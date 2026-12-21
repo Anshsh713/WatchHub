@@ -14,6 +14,7 @@ const {
   clearWatchHistory,
   getUpcomingWatchlist,
   getWatchlistStats,
+  getRecommendations,
 } = require("../controllers/WatchlistControllers");
 
 const router = express.Router();
@@ -28,6 +29,7 @@ router.post("/", addToWatchlist);
 // 2. Aggregate stats & special views
 router.get("/stats", getWatchlistStats);
 router.get("/upcoming", getUpcomingWatchlist);
+router.get("/recommendations", getRecommendations);
 
 // 3. Watch history
 router.get("/history", getWatchHistory);

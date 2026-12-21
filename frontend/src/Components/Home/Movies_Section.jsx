@@ -51,6 +51,10 @@ export default function Movies_Section() {
     stillWatching,
     loadingStillWatching,
     fetchStillWatching,
+    recommendations,
+    loadingRecommendations,
+    fetchRecommendations,
+    statusCounts,
   } = useWatchList();
 
   const mapWatchlistItem = (item) => ({
@@ -65,11 +69,25 @@ export default function Movies_Section() {
 
   const plannedMedia = planToWatch.map(mapWatchlistItem);
   const watchingMedia = stillWatching.map(mapWatchlistItem);
+  const hasRecommendationSeeds =
+    (statusCounts?.want_to_watch || 0) > 0 ||
+    (statusCounts?.completed || 0) > 0;
 
+  const targetCount = homeSections?.trending?.length || 20;
   useEffect(() => {
     fetchPlanToWatch(currentType);
     fetchStillWatching(currentType);
-  }, [currentType, fetchPlanToWatch, fetchStillWatching]);
+    if (hasRecommendationSeeds) {
+      fetchRecommendations(targetCount);
+    }
+  }, [
+    currentType,
+    hasRecommendationSeeds,
+    targetCount,
+    fetchPlanToWatch,
+    fetchStillWatching,
+    fetchRecommendations,
+  ]);
 
   useEffect(() => {
     const savedType = localStorage.getItem("mediaType") || "all";
@@ -166,6 +184,15 @@ export default function Movies_Section() {
               type={currentType}
               loading={loadingPlanToWatch}
             />
+            {hasRecommendationSeeds && (
+              <HorizontalMediaList
+                title="Recommended for You"
+                icon={<Sparkles size={22} className="icon-upcoming" />}
+                media={recommendations.slice(0, targetCount)}
+                type="all"
+                loading={loadingRecommendations}
+              />
+            )}
             {/* 1. Trending Now */}
             <HorizontalMediaList
               title="Trending Now"
@@ -174,7 +201,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 2. Top Rated */}
             <HorizontalMediaList
               title="Top Rated"
@@ -183,7 +209,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 3. Popular This Week */}
             <HorizontalMediaList
               title="Popular This Week"
@@ -192,7 +217,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 4. Upcoming */}
             <HorizontalMediaList
               title="Upcoming"
@@ -201,7 +225,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 5. Hidden Gems */}
             <HorizontalMediaList
               title="Hidden Gems"
@@ -210,7 +233,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 6. Don't Miss These on Netflix */}
             <HorizontalMediaList
               title="Don't Miss These on Netflix"
@@ -223,7 +245,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 7. Don't Miss These on JioHotstar */}
             <HorizontalMediaList
               title="Don't Miss These on JioHotstar"
@@ -236,7 +257,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 8. Don't Miss These on Prime */}
             <HorizontalMediaList
               title="Don't Miss These on Prime"
@@ -249,7 +269,6 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-
             {/* 9. Don't Miss These on Crunchyroll */}
             <HorizontalMediaList
               title="Don't Miss These on Crunchyroll"

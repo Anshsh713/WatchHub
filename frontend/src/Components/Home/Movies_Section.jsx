@@ -78,7 +78,7 @@ export default function Movies_Section() {
     fetchPlanToWatch(currentType);
     fetchStillWatching(currentType);
     if (hasRecommendationSeeds) {
-      fetchRecommendations(targetCount);
+      fetchRecommendations(targetCount, currentType);
     }
   }, [
     currentType,
@@ -126,6 +126,14 @@ export default function Movies_Section() {
     title: "Any Plans to Watch",
     icon: <Bookmark size={22} className="icon-plan-watch" />,
   };
+
+  const recommendationsTitle =
+    {
+      all: "Recommended for You",
+      movie: "Recommended Movies",
+      tv: "Recommended Shows",
+      anime: "Recommended Anime",
+    }[currentType] || "Recommended for You";
 
   return (
     <div className="Movie-Section">
@@ -186,10 +194,10 @@ export default function Movies_Section() {
             />
             {hasRecommendationSeeds && (
               <HorizontalMediaList
-                title="Recommended for You"
+                title={recommendationsTitle}
                 icon={<Sparkles size={22} className="icon-upcoming" />}
                 media={recommendations.slice(0, targetCount)}
-                type="all"
+                type={currentType}
                 loading={loadingRecommendations}
               />
             )}

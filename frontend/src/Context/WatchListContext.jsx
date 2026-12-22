@@ -4,7 +4,9 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  useRef,
 } from "react";
+import axios from "axios";
 import API from "../Services/Axios_api";
 import { useSelector } from "react-redux";
 
@@ -72,6 +74,8 @@ export const WatchListProvider = ({ children }) => {
   // Recommendations
   const [recommendations, setRecommendations] = useState([]);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const recommendationsAbortRef = useRef(null);
+  const recommendationsReqIdRef = useRef(0);
   // Local cache map for fast inWatchlist status check: key = `${mediaType}-${tmdbId}`
   const [watchlistMap, setWatchlistMap] = useState({});
 
@@ -475,23 +479,44 @@ export const WatchListProvider = ({ children }) => {
   };
 
   const fetchRecommendations = useCallback(
-    async (limit = 20) => {
+    async (limit = 20, type = "all") => {
+      if (recommendationsAbortRef.current) {
+        recommendationsAbortRef.current.abort();
+      }
+
       if (!authStatus) {
         setRecommendations([]);
+        setLoadingRecommendations(false);
         return;
       }
 
+      const controller = new AbortController();
+      recommendationsAbortRef.current = controller;
+      const requestId = ++recommendationsReqIdRef.current;
+
+      setRecommendations([]);
+      setLoadingRecommendations(true);
+
       try {
-        setLoadingRecommendations(true);
         const res = await API.get("/watchlist/recommendations", {
-          params: { limit },
+          params: { limit, type },
+          signal: controller.signal,
         });
-        setRecommendations(res.data.results || []);
+        if (requestId === recommendationsReqIdRef.current) {
+          setRecommendations(res.data.results || []);
+        }
       } catch (err) {
+        if (axios.isCancel(err) || err.code === "ERR_CANCELED") {
+          return;
+        }
         console.error("Fetch recommendations error:", err);
-        setRecommendations([]);
+        if (requestId === recommendationsReqIdRef.current) {
+          setRecommendations([]);
+        }
       } finally {
-        setLoadingRecommendations(false);
+        if (requestId === recommendationsReqIdRef.current) {
+          setLoadingRecommendations(false);
+        }
       }
     },
     [authStatus],
@@ -517,6 +542,7 @@ export const WatchListProvider = ({ children }) => {
       setWatchlist([]);
       setWatchlistMap({});
       setUpcoming([]);
+      setRecommendations([]);
       setHistory({ today: [], yesterday: [], older: [], total: 0 });
     }
   }, [authStatus]);

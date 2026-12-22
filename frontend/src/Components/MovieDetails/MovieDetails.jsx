@@ -4,14 +4,7 @@ import { useMedia } from "../../Context/MediaContext";
 import { motion, AnimatePresence } from "framer-motion";
 import "./MovieDetails.css";
 import VideoLoader from "../Common/VideoLoader";
-import {
-  Dot,
-  ChevronRight,
-  X,
-  Calendar,
-  User,
-  ArrowRight,
-} from "lucide-react";
+import { Dot, ChevronRight, X, Calendar, User, ArrowRight } from "lucide-react";
 import { useLocationContext } from "../../Context/LocationContext";
 import VibeChart from "../Common/VideChart";
 import { useRef } from "react";
@@ -150,26 +143,32 @@ export default function MediaDetail() {
   const today = new Date().toISOString().split("T")[0];
 
   useEffect(() => {
-    if (mediaDetails && mediaDetails.name) {
-      const fetchRelatedNews = async () => {
-        try {
-          const mappedType =
-            mediaDetails.type === "tv" ? "show" : mediaDetails.type;
-          const { data } = await API.get("/news", {
-            params: {
-              search: mediaDetails.name,
-              contentType: mappedType,
-              page: 1,
-            },
-          });
-          setRelatedNews(data.articles || []);
-        } catch (err) {
+    if (!mediaDetails?.name) return undefined;
+    const controller = new AbortController();
+
+    const fetchRelatedNews = async () => {
+      try {
+        const mappedType =
+          mediaDetails.type === "tv" ? "show" : mediaDetails.type;
+        const { data } = await API.get("/news", {
+          params: {
+            search: mediaDetails.name,
+            contentType: mappedType,
+            page: 1,
+          },
+          signal: controller.signal,
+        });
+        setRelatedNews(data.articles || []);
+      } catch (err) {
+        if (err.code !== "ERR_CANCELED") {
           console.error("Error fetching related news:", err);
         }
-      };
-      fetchRelatedNews();
-    }
-  }, [mediaDetails]);
+      }
+    };
+
+    fetchRelatedNews();
+    return () => controller.abort();
+  }, [mediaDetails?.id, mediaDetails?.name, mediaDetails?.type]);
 
   const isAnimeDetails =
     type === "anime" ||
@@ -188,7 +187,12 @@ export default function MediaDetail() {
       setPosterError(false);
       setBackdropError(false);
       setRelatedNews([]);
-      fetchMediaDetails(id, type, userLocation?.countryCode || "IN", mediaFormat);
+      fetchMediaDetails(
+        id,
+        type,
+        userLocation?.countryCode || "IN",
+        mediaFormat,
+      );
       setCurrentType(type);
     }
   }, [id, type, mediaFormat, userLocation?.countryCode]);
@@ -229,12 +233,51 @@ export default function MediaDetail() {
     return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
   }
 
-  if (loading || !mediaDetails) {
+  const isMismatch = !mediaDetails || String(mediaDetails.id) !== String(id);
+
+  if (loading || (isMismatch && !error)) {
     return (
       <div className="Main-box">
         <AnimatePresence>
           <VideoLoader />
         </AnimatePresence>
+      </div>
+    );
+  }
+
+  if (error && isMismatch) {
+    return (
+      <div
+        className="Main-box"
+        style={{
+          minHeight: "70vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "16px",
+          color: "#fff",
+          textAlign: "center",
+          padding: "24px",
+        }}
+      >
+        <h2>Could not load this title</h2>
+        <p style={{ color: "#aaa" }}>
+          Please check your internet connection and try again.
+        </p>
+        <button
+          className="btn-primary"
+          onClick={() =>
+            fetchMediaDetails(
+              id,
+              type,
+              userLocation?.countryCode || "IN",
+              mediaFormat,
+            )
+          }
+        >
+          Retry
+        </button>
       </div>
     );
   }

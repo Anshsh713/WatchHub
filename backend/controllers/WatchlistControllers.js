@@ -1,8 +1,10 @@
 const Watchlist = require("../models/WatchHub_Watchlist_model");
 const MediaReview = require("../models/Media_Reviews");
-const { getWatchHubRatingMap } = require("../ultils/watchHubRating");
+const {
+  getWatchHubRatingMap,
+  addWatchHubRatings,
+} = require("../ultils/watchHubRating");
 const { fetchFromTMDB } = require("../ultils/tmdbService");
-const { addWatchHubRatings } = require("../ultils/watchHubRating");
 const deleteUserReview = (userId, mediaType, mediaId) =>
   MediaReview.deleteOne({
     User: userId,
@@ -729,6 +731,85 @@ exports.getWatchlistStats = async (req, res) => {
   }
 };
 
+const isAnimeItem = (item) => {
+  if (!item) return false;
+  if (item.media_type === "anime") return true;
+  const isAnimation =
+    Array.isArray(item.genre_ids) && item.genre_ids.includes(16);
+  const isJapanese =
+    item.original_language === "ja" ||
+    (Array.isArray(item.origin_country) && item.origin_country.includes("JP"));
+  return isAnimation && isJapanese;
+};
+
+const getWatchHubCategory = (item) => {
+  if (isAnimeItem(item)) return "anime";
+  return item.media_type === "tv" ? "tv" : "movie";
+};
+
+const interleaveByCategory = (items = [], limit = 20) => {
+  const buckets = {
+    movie: [],
+    tv: [],
+    anime: [],
+  };
+
+  items.forEach((item) => {
+    const cat = getWatchHubCategory(item);
+    buckets[cat].push(item);
+  });
+
+  Object.values(buckets).forEach((list) => {
+    list.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+  });
+
+  const order = ["movie", "tv", "anime"];
+  const mixed = [];
+  let added = true;
+
+  while (added && mixed.length < limit) {
+    added = false;
+    for (const cat of order) {
+      if (buckets[cat].length > 0 && mixed.length < limit) {
+        mixed.push(buckets[cat].shift());
+        added = true;
+      }
+    }
+  }
+
+  return mixed;
+};
+
+const pickSeedsFairly = (seedItems = [], maxSeeds = 12) => {
+  const buckets = {
+    movie: [],
+    tv: [],
+    anime: [],
+  };
+
+  seedItems.forEach((seed) => {
+    if (buckets[seed.mediaType]) {
+      buckets[seed.mediaType].push(seed);
+    }
+  });
+
+  const order = ["movie", "tv", "anime"];
+  const picked = [];
+  let added = true;
+
+  while (added && picked.length < maxSeeds) {
+    added = false;
+    for (const cat of order) {
+      if (buckets[cat].length > 0 && picked.length < maxSeeds) {
+        picked.push(buckets[cat].shift());
+        added = true;
+      }
+    }
+  }
+
+  return picked;
+};
+
 /*
 |--------------------------------------------------------------------------
 | GET PERSONALIZED RECOMMENDATIONS
@@ -737,40 +818,56 @@ exports.getWatchlistStats = async (req, res) => {
 exports.getRecommendations = async (req, res) => {
   try {
     const userId = req.user._id;
+    const requestedType = String(req.query.type || "all").toLowerCase();
+    const activeType = ["all", "movie", "tv", "anime"].includes(requestedType)
+      ? requestedType
+      : "all";
+    const parsedLimit = parseInt(req.query.limit, 10);
+    const limit = Math.min(Math.max(parsedLimit || 20, 1), 40);
 
-    // 1. Get all user's watchlist items
+    // 1. Get all user's watchlist items (most recent first for better seeds)
     const allWatchlistItems = await Watchlist.find({
       user: userId,
     })
-      .select("tmdbId mediaType status title")
+      .select("tmdbId mediaType status title updatedAt addedAt")
+      .sort({ updatedAt: -1, addedAt: -1 })
       .lean();
 
     // 2. Only completed and want_to_watch are recommendation seeds
-    const seedItems = allWatchlistItems.filter((item) =>
+    const allSeedItems = allWatchlistItems.filter((item) =>
       ["completed", "want_to_watch"].includes(item.status),
     );
+
+    const seedItems =
+      activeType === "all"
+        ? allSeedItems
+        : allSeedItems.filter((item) => item.mediaType === activeType);
 
     if (seedItems.length === 0) {
       return res.json({
         success: true,
+        type: activeType,
         results: [],
         count: 0,
         message: "Add or complete titles to receive recommendations",
       });
     }
 
-    // Exclude every title already in the user's watchlist
-    const watchlistIds = new Set(
-      allWatchlistItems.map((item) => String(item.tmdbId)),
+    // Exclude every title already in the user's watchlist (matched by category/media_type + tmdbId)
+    const watchlistKeys = new Set(
+      allWatchlistItems.map((item) => `${item.mediaType}-${item.tmdbId}`),
     );
 
-    // Limit seeds to avoid excessive TMDB requests
-    const selectedSeeds = seedItems.slice(0, 12);
+    // Limit seeds fairly across types on "all", or recent seeds for a single type
+    const selectedSeeds =
+      activeType === "all"
+        ? pickSeedsFairly(seedItems, 12)
+        : seedItems.slice(0, 12);
 
-    const fetchTMDB = async (mediaType, tmdbId) => {
+    const fetchTMDB = async (tmdbType, tmdbId) => {
       try {
         const data = await fetchFromTMDB(
-          `/${mediaType}/${tmdbId}/recommendations`,
+          `/${tmdbType}/${tmdbId}/recommendations`,
           {
             language: "en-US",
             page: 1,
@@ -778,11 +875,11 @@ exports.getRecommendations = async (req, res) => {
         );
         return (data.results || []).map((item) => ({
           ...item,
-          media_type: mediaType,
+          media_type: tmdbType,
         }));
       } catch (err) {
         console.error(
-          `TMDB recommendation error: ${mediaType}/${tmdbId}`,
+          `TMDB recommendation error: ${tmdbType}/${tmdbId}`,
           err.message,
         );
         return [];
@@ -791,11 +888,16 @@ exports.getRecommendations = async (req, res) => {
 
     // 3. Fetch recommendations for each seed
     const recommendationRequests = selectedSeeds.flatMap((seed) => {
+      if (activeType === "movie") {
+        return [fetchTMDB("movie", seed.tmdbId)];
+      }
+      if (activeType === "tv") {
+        return [fetchTMDB("tv", seed.tmdbId)];
+      }
       if (seed.mediaType === "anime") {
         // Anime may be stored as either a movie or a TV show in TMDB
         return [fetchTMDB("movie", seed.tmdbId), fetchTMDB("tv", seed.tmdbId)];
       }
-
       return [fetchTMDB(seed.mediaType, seed.tmdbId)];
     });
 
@@ -804,14 +906,24 @@ exports.getRecommendations = async (req, res) => {
     // 4. Combine all results
     const combinedResults = recommendationResponses.flat();
 
-    // 5. Remove duplicates and titles already in watchlist
+    // 5. Filter by requested category, remove duplicates and watchlist items
     const uniqueResults = new Map();
 
     combinedResults.forEach((item) => {
       if (!item.id || !item.poster_path) return;
 
+      const itemCategory = getWatchHubCategory(item);
+
+      // Strictly enforce the active tab category
+      if (activeType !== "all" && itemCategory !== activeType) return;
+
       // Exclude anything already present in the user's watchlist
-      if (watchlistIds.has(String(item.id))) return;
+      if (
+        watchlistKeys.has(`${itemCategory}-${item.id}`) ||
+        watchlistKeys.has(`${item.media_type}-${item.id}`)
+      ) {
+        return;
+      }
 
       const key = `${item.media_type}-${item.id}`;
 
@@ -820,16 +932,21 @@ exports.getRecommendations = async (req, res) => {
       }
     });
 
-    const limit = Number(req.query.limit) || 20;
+    const candidates = Array.from(uniqueResults.values());
 
-    let recommendations = Array.from(uniqueResults.values())
-      .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-      .slice(0, limit);
+    // 6. Mix movies, TV shows, and anime on "all"; sort by popularity on single tabs
+    let recommendations =
+      activeType === "all"
+        ? interleaveByCategory(candidates, limit)
+        : candidates
+            .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
+            .slice(0, limit);
 
     recommendations = await addWatchHubRatings(recommendations);
 
     res.json({
       success: true,
+      type: activeType,
       results: recommendations,
       count: recommendations.length,
     });

@@ -1,12 +1,24 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useRef,
+} from "react";
 import API from "../Services/Axios_api";
-
+import axios from "axios";
 const MediaContext = createContext();
 
 export const MediaProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
+
+  const detailsAbortRef = useRef(null);
+  const detailsRequestIdRef = useRef(0);
+
+  const searchAbortRef = useRef(null);
+  const searchRequestIdRef = useRef(0);
 
   const [all, setAll] = useState([]);
   const [movies, setMovies] = useState([]);
@@ -53,8 +65,10 @@ export const MediaProvider = ({ children }) => {
       ]);
 
       if (res1.status === "fulfilled") setAll(res1.value.data?.results || []);
-      if (res2.status === "fulfilled") setMovies(res2.value.data?.results || []);
-      if (res3.status === "fulfilled") setTVshow(res3.value.data?.results || []);
+      if (res2.status === "fulfilled")
+        setMovies(res2.value.data?.results || []);
+      if (res3.status === "fulfilled")
+        setTVshow(res3.value.data?.results || []);
       if (res4.status === "fulfilled") setAnime(res4.value.data?.results || []);
 
       setCurrentType(type);
@@ -66,23 +80,51 @@ export const MediaProvider = ({ children }) => {
     }
   };
 
-  const fetchMediaDetails = async (media_id, media_type, region = "IN", format = null) => {
-    try {
-      setLoading(true);
-      setError(null);
+  const fetchMediaDetails = async (
+    media_id,
+    media_type,
+    region = "IN",
+    format = null,
+  ) => {
+    // 1. Cancel any previous in-flight movie details request
+    if (detailsAbortRef.current) {
+      detailsAbortRef.current.abort();
+    }
+    const controller = new AbortController();
+    detailsAbortRef.current = controller;
+    const requestId = ++detailsRequestIdRef.current;
 
+    // 2. Immediately clear old movie so Spider-Man never shows while Dune loads
+    setMediaDetails(null);
+    setLoading(true);
+    setError(null);
+
+    try {
       const res = await API.get(`/media/${media_id}`, {
         params: {
           type: media_type,
           region,
           ...(format ? { format } : {}),
         },
+        signal: controller.signal,
       });
-      setMediaDetails(res.data);
-      setLoading(false);
-    } catch (error) {
-      setError("Failed to fetch Media Data");
-      setLoading(false);
+
+      // 3. Only apply if this is still the latest request
+      if (requestId === detailsRequestIdRef.current) {
+        setMediaDetails(res.data);
+      }
+    } catch (err) {
+      if (axios.isCancel(err) || err.code === "ERR_CANCELED") {
+        return; // User clicked another movie; ignore silently
+      }
+      if (requestId === detailsRequestIdRef.current) {
+        setMediaDetails(null);
+        setError("Failed to fetch Media Data");
+      }
+    } finally {
+      if (requestId === detailsRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -298,22 +340,43 @@ export const MediaProvider = ({ children }) => {
   };
 
   const searchMedia = async (query, scope = {}) => {
-    try {
-      if (!query || !query.trim()) {
-        setSearchResults([]);
-        return;
-      }
+    if (searchAbortRef.current) {
+      searchAbortRef.current.abort();
+    }
 
-      const params = { query: query.trim() };
+    const trimmed = (query || "").trim();
+    if (!trimmed) {
+      setSearchResults([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    const requestId = ++searchRequestIdRef.current;
+
+    // Clear stale results from the previous query immediately
+    setSearchResults([]);
+
+    try {
+      const params = { query: trimmed };
       if (scope.genreId) params.genreId = scope.genreId;
       if (scope.category) params.category = scope.category;
       if (scope.countryCode) params.countryCode = scope.countryCode;
       if (scope.languageCode) params.languageCode = scope.languageCode;
 
-      const res = await API.get("/media/search", { params });
-      setSearchResults(res.data || []);
-    } catch (error) {
-      setSearchResults([]);
+      const res = await API.get("/media/search", {
+        params,
+        signal: controller.signal,
+      });
+
+      if (requestId === searchRequestIdRef.current) {
+        setSearchResults(res.data || []);
+      }
+    } catch (err) {
+      if (axios.isCancel(err) || err.code === "ERR_CANCELED") return;
+      if (requestId === searchRequestIdRef.current) {
+        setSearchResults([]);
+      }
     }
   };
 
@@ -357,7 +420,10 @@ export const MediaProvider = ({ children }) => {
 
     window.addEventListener("watchhub:reviews-updated", handleReviewUpdate);
     return () =>
-      window.removeEventListener("watchhub:reviews-updated", handleReviewUpdate);
+      window.removeEventListener(
+        "watchhub:reviews-updated",
+        handleReviewUpdate,
+      );
   }, [currentType]);
 
   return (

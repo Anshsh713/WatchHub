@@ -570,14 +570,39 @@
 
 .media-card-status-badge {
   position: absolute;
-  bottom: 10px;
-  left: 10px;
-  padding: 3px 8px;
+  bottom: 12px;
+  left: 12px;
+  padding: 5px 9px;
   border-radius: 6px;
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  background: rgba(8, 10, 14, 0.88);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+}
+
+.media-card-status-badge.status-completed {
+  border-color: #22c55e;
+}
+
+.media-card-status-badge.status-watching {
+  border-color: #f59e0b;
+}
+
+.media-card-status-badge.status-want_to_watch {
+  border-color: #3b82f6;
+}
+
+.media-card-status-badge.status-on_hold {
+  border-color: #8b5cf6;
+}
+
+.media-card-status-badge.status-dropped {
+  border-color: #ef4444;
 }
 
 .media-card-body {

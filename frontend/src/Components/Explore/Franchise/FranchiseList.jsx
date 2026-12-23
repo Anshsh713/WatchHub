@@ -84,7 +84,7 @@ const DEFAULT_PRESET_FRANCHISES = [
     description:
       "The timeless epic journey through Middle-earth to destroy the One Ring.",
     banner:
-      "https://image.tmdb.org/t/p/original/vL5LR6WvyjPZ1JvYi2zLSpMEvjM.jpg",
+      "https://image.tmdb.org/t/p/original/bccR2CGTWVVSZAG0yqmy3DIvhTX.jpg",
     sourceType: "collection",
     tmdbCollectionId: 119,
     keywords: ["Lord of the Rings", "The Hobbit", "Rings of Power"],

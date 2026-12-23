@@ -9,6 +9,7 @@ const {
   getReviewsByMedia,
   toggleLikeReply,
   getReplies,
+  getSeasonRatings,
 } = require("../controllers/ReviewControllers");
 
 const { protect } = require("../middleware/Protect");
@@ -20,5 +21,6 @@ router.put("/like-reply/:reviewId/:replyId", protect, toggleLikeReply);
 router.post("/reply/:reviewId", protect, addReply);
 router.delete("/:reviewId", protect, deleteReview);
 router.get("/replies/:reviewId", getReplies);
+router.get("/seasons/:showId", getSeasonRatings);
 
 module.exports = router;

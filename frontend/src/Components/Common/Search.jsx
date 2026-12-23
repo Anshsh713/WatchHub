@@ -15,7 +15,7 @@ export default function Search({
   const navigate = useNavigate();
   const containerRef = useRef(null);
 
-  const { searchMedia, searchResults = [] } = useMedia();
+  const { searchMedia, searchResults = [], searchLoading = false } = useMedia();
 
   const [query, setQuery] = useState("");
   const [showResults, setShowResults] = useState(false);
@@ -119,7 +119,16 @@ export default function Search({
             exit={{ opacity: 0, y: -8, scale: 0.98 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           >
-            {displayedResults.length > 0 ? (
+            {searchLoading ? (
+              <motion.div
+                className="search-no-results"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.12 }}
+              >
+                Searching...
+              </motion.div>
+            ) : displayedResults.length > 0 ? (
               displayedResults.map((item, index) => (
                 <motion.div
                   key={`${item.media_type || "item"}-${item.id}`}

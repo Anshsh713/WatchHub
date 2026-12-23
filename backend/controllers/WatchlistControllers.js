@@ -111,10 +111,49 @@ exports.getWatchlist = async (req, res) => {
     const ratingMap = await getWatchHubRatingMap(
       items.map((item) => ({ id: item.tmdbId })),
     );
-    const enrichedItems = items.map((item) => ({
-      ...item,
-      watchhub_rating: ratingMap[String(item.tmdbId)] || null,
-    }));
+    const targetRegion = (
+      req.query.region ||
+      req.query.countryCode ||
+      "IN"
+    ).toUpperCase();
+    const enrichedItems = await Promise.all(
+      items.map(async (item) => {
+        let releaseDate = item.releaseDate || null;
+
+        if (item.mediaType === "movie" || item.mediaType === "anime") {
+          try {
+            const mediaType = item.mediaType === "anime" ? "tv" : "movie";
+            if (mediaType === "movie") {
+              const releaseDates = await fetchFromTMDB(
+                `/movie/${item.tmdbId}/release_dates`,
+              );
+              const targetRelease =
+                releaseDates.results?.find(
+                  (entry) => entry.iso_3166_1 === targetRegion,
+                ) ||
+                releaseDates.results?.find(
+                  (entry) => entry.iso_3166_1 === "IN",
+                ) ||
+                releaseDates.results?.find(
+                  (entry) => entry.iso_3166_1 === "US",
+                ) ||
+                releaseDates.results?.[0];
+              const theatricalDate =
+                targetRelease?.release_dates?.find(
+                  (release) => [1, 2, 3].includes(release.type),
+                )?.release_date?.split("T")[0] || null;
+              if (theatricalDate) releaseDate = theatricalDate;
+            }
+          } catch {}
+        }
+
+        return {
+          ...item,
+          releaseDate,
+          watchhub_rating: ratingMap[String(item.tmdbId)] || null,
+        };
+      }),
+    );
 
     res.json({
       success: true,
@@ -180,6 +219,7 @@ exports.addToWatchlist = async (req, res) => {
       posterPath,
       backdropPath,
       releaseDate,
+      tmdbType,
       status = "want_to_watch",
       personalRating = null,
       notes = "",
@@ -206,6 +246,14 @@ exports.addToWatchlist = async (req, res) => {
           posterPath: posterPath || null,
           backdropPath: backdropPath || null,
           releaseDate: releaseDate || null,
+          tmdbType:
+            mediaType === "anime"
+              ? ["movie", "tv"].includes(tmdbType)
+                ? tmdbType
+                : null
+              : ["movie", "tv"].includes(mediaType)
+                ? mediaType
+                : null,
           status,
           personalRating: personalRating ? Number(personalRating) : null,
           notes: notes ? notes.trim() : "",
@@ -622,28 +670,69 @@ exports.clearWatchHistory = async (req, res) => {
 exports.getUpcomingWatchlist = async (req, res) => {
   try {
     const userId = req.user._id;
-    const todayStr = new Date().toISOString().split("T")[0];
+    const now = new Date();
+    const todayStr = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0"),
+    ].join("-");
 
-    const upcomingItems = await Watchlist.find({
+    const targetRegion = (
+      req.query.region ||
+      req.query.countryCode ||
+      "IN"
+    ).toUpperCase();
+    const storedItems = await Watchlist.find({
       user: userId,
-      releaseDate: { $gte: todayStr },
       status: { $ne: "completed" },
     })
       .sort({ releaseDate: 1 })
+      .limit(100)
       .lean();
 
-    const todayDate = new Date();
-    todayDate.setHours(0, 0, 0, 0);
+    const toUtcDate = (value) => {
+      if (!value) return null;
+      const [year, month, day] = String(value).slice(0, 10).split("-").map(Number);
+      if (!year || !month || !day) return null;
+      return new Date(Date.UTC(year, month - 1, day));
+    };
+    const todayDate = toUtcDate(todayStr);
 
-    const enriched = upcomingItems.map((item) => {
+    const enrichedAll = await Promise.all(
+      storedItems.map(async (item) => {
       let daysRemaining = null;
       let statusText = "Release date TBA";
+      let resolvedReleaseDate = item.releaseDate || null;
 
-      if (item.releaseDate) {
-        const releaseD = new Date(item.releaseDate);
-        if (!isNaN(releaseD.getTime())) {
-          const diffDays = Math.ceil(
-            (releaseD - todayDate) / (1000 * 60 * 60 * 24),
+      if (item.mediaType === "movie") {
+        try {
+          const releaseDates = await fetchFromTMDB(
+            `/movie/${item.tmdbId}/release_dates`,
+          );
+          const targetRelease =
+            releaseDates.results?.find(
+              (entry) => entry.iso_3166_1 === targetRegion,
+            ) ||
+            releaseDates.results?.find(
+              (entry) => entry.iso_3166_1 === "IN",
+            ) ||
+            releaseDates.results?.find(
+              (entry) => entry.iso_3166_1 === "US",
+            ) ||
+            releaseDates.results?.[0];
+          const theatricalDate =
+            targetRelease?.release_dates?.find(
+              (release) => [1, 2, 3].includes(release.type),
+            )?.release_date?.split("T")[0] || null;
+          if (theatricalDate) resolvedReleaseDate = theatricalDate;
+        } catch {}
+      }
+
+      if (resolvedReleaseDate) {
+        const releaseD = toUtcDate(resolvedReleaseDate);
+        if (releaseD && todayDate) {
+          const diffDays = Math.round(
+            (releaseD.getTime() - todayDate.getTime()) / (1000 * 60 * 60 * 24),
           );
           daysRemaining = diffDays;
           if (diffDays === 0) statusText = "Releases Today";
@@ -655,10 +744,15 @@ exports.getUpcomingWatchlist = async (req, res) => {
 
       return {
         ...item,
+        releaseDate: resolvedReleaseDate,
         daysRemaining,
         releaseStatus: statusText,
       };
-    });
+      }),
+    );
+    const enriched = enrichedAll
+      .filter((item) => item.releaseDate && item.daysRemaining >= 0)
+      .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)));
 
     res.json({
       success: true,
@@ -825,46 +919,107 @@ exports.getRecommendations = async (req, res) => {
     const parsedLimit = parseInt(req.query.limit, 10);
     const limit = Math.min(Math.max(parsedLimit || 20, 1), 40);
 
-    // 1. Get all user's watchlist items (most recent first for better seeds)
     const allWatchlistItems = await Watchlist.find({
       user: userId,
     })
-      .select("tmdbId mediaType status title updatedAt addedAt")
+      .select("tmdbId mediaType tmdbType status title personalRating updatedAt addedAt")
       .sort({ updatedAt: -1, addedAt: -1 })
       .lean();
 
-    // 2. Only completed and want_to_watch are recommendation seeds
     const allSeedItems = allWatchlistItems.filter((item) =>
-      ["completed", "want_to_watch"].includes(item.status),
+      ["completed", "watching", "want_to_watch"].includes(item.status),
     );
 
-    const seedItems =
-      activeType === "all"
-        ? allSeedItems
-        : allSeedItems.filter((item) => item.mediaType === activeType);
+    const seedItems = allSeedItems
+      .filter((item) =>
+        activeType === "all" ? true : item.mediaType === activeType,
+      )
+      .filter((item) =>
+        item.personalRating == null
+          ? true
+          : Number(item.personalRating) >= 6,
+      );
 
-    if (seedItems.length === 0) {
-      return res.json({
-        success: true,
-        type: activeType,
-        results: [],
-        count: 0,
-        message: "Add or complete titles to receive recommendations",
-      });
-    }
+    const watchlistKeys = new Set();
+    allWatchlistItems.forEach((item) => {
+      watchlistKeys.add(`${item.mediaType}-${item.tmdbId}`);
+      if (item.tmdbType) {
+        watchlistKeys.add(`${item.tmdbType}-${item.tmdbId}`);
+      }
+      if (item.mediaType === "anime") {
+        watchlistKeys.add(`movie-${item.tmdbId}`);
+        watchlistKeys.add(`tv-${item.tmdbId}`);
+      }
+    });
 
-    // Exclude every title already in the user's watchlist (matched by category/media_type + tmdbId)
-    const watchlistKeys = new Set(
-      allWatchlistItems.map((item) => `${item.mediaType}-${item.tmdbId}`),
-    );
-
-    // Limit seeds fairly across types on "all", or recent seeds for a single type
     const selectedSeeds =
       activeType === "all"
         ? pickSeedsFairly(seedItems, 12)
         : seedItems.slice(0, 12);
 
-    const fetchTMDB = async (tmdbType, tmdbId) => {
+    const normalizeTitle = (value) =>
+      String(value || "")
+        .toLowerCase()
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+
+    const titleMatches = (savedTitle, detail) => {
+      const saved = normalizeTitle(savedTitle);
+      const candidates = [
+        detail?.title,
+        detail?.name,
+        detail?.original_title,
+        detail?.original_name,
+      ].map(normalizeTitle).filter(Boolean);
+      return (
+        saved &&
+        candidates.some(
+          (candidate) =>
+            candidate === saved ||
+            (saved.length >= 8 &&
+              (candidate.includes(saved) || saved.includes(candidate))),
+        )
+      );
+    };
+
+    const resolveAnimeSeedType = async (seed) => {
+      if (seed.tmdbType === "movie" || seed.tmdbType === "tv") {
+        return seed.tmdbType;
+      }
+      const details = await Promise.allSettled([
+        fetchFromTMDB(`/movie/${seed.tmdbId}`),
+        fetchFromTMDB(`/tv/${seed.tmdbId}`),
+      ]);
+      if (
+        details[0].status === "fulfilled" &&
+        titleMatches(seed.title, details[0].value)
+      ) {
+        if (seed._id) {
+          await Watchlist.updateOne(
+            { _id: seed._id },
+            { $set: { tmdbType: "movie" } },
+          );
+        }
+        return "movie";
+      }
+      if (
+        details[1].status === "fulfilled" &&
+        titleMatches(seed.title, details[1].value)
+      ) {
+        if (seed._id) {
+          await Watchlist.updateOne(
+            { _id: seed._id },
+            { $set: { tmdbType: "tv" } },
+          );
+        }
+        return "tv";
+      }
+      return null;
+    };
+
+    const fetchSeedRecommendations = async (tmdbType, tmdbId) => {
       try {
         const data = await fetchFromTMDB(
           `/${tmdbType}/${tmdbId}/recommendations`,
@@ -873,74 +1028,172 @@ exports.getRecommendations = async (req, res) => {
             page: 1,
           },
         );
-        return (data.results || []).map((item) => ({
+        return (data.results || []).map((item, position) => ({
           ...item,
           media_type: tmdbType,
+          _position: position,
         }));
-      } catch (err) {
-        console.error(
-          `TMDB recommendation error: ${tmdbType}/${tmdbId}`,
-          err.message,
-        );
+      } catch {
         return [];
       }
     };
 
-    // 3. Fetch recommendations for each seed
-    const recommendationRequests = selectedSeeds.flatMap((seed) => {
-      if (activeType === "movie") {
-        return [fetchTMDB("movie", seed.tmdbId)];
+    const resolvedSeeds = [];
+    for (const seed of selectedSeeds) {
+      let tmdbType =
+        seed.mediaType === "movie"
+          ? "movie"
+          : seed.mediaType === "tv"
+            ? "tv"
+            : await resolveAnimeSeedType(seed);
+      if (tmdbType) resolvedSeeds.push({ ...seed, tmdbType });
+    }
+
+    const candidates = new Map();
+    for (const seed of resolvedSeeds) {
+      const statusWeight =
+        seed.status === "completed"
+          ? 3
+          : seed.status === "watching"
+            ? 2.5
+            : 1.8;
+      const seedDate = new Date(seed.updatedAt || seed.addedAt || Date.now());
+      const ageDays = Math.max(
+        0,
+        (Date.now() - seedDate.getTime()) / 86400000,
+      );
+      const recencyWeight =
+        1 + Math.max(0, 0.5 - (ageDays / 365) * 0.5);
+      const rating = Number(seed.personalRating || 0);
+      const ratingWeight =
+        rating >= 6 ? 1 + (rating - 5) * 0.12 : 1;
+      const seedWeight = statusWeight * recencyWeight * ratingWeight;
+
+      const results = await fetchSeedRecommendations(
+        seed.tmdbType,
+        seed.tmdbId,
+      );
+      let contributed = 0;
+      for (const item of results) {
+        if (contributed >= 8) break;
+        if (!item.id || !item.poster_path) continue;
+
+        const itemCategory = getWatchHubCategory(item);
+        if (activeType !== "all" && itemCategory !== activeType) continue;
+        if (
+          watchlistKeys.has(`${itemCategory}-${item.id}`) ||
+          watchlistKeys.has(`${item.media_type}-${item.id}`)
+        ) continue;
+
+        const key = `${item.media_type}-${item.id}`;
+        const positionBoost =
+          1 + Math.max(0, 20 - item._position) * 0.035;
+        const contribution = seedWeight * positionBoost;
+
+        if (!candidates.has(key)) {
+          candidates.set(key, {
+            item,
+            score: contribution,
+            popularity: item.popularity || 0,
+            seedTitle: seed.title,
+            seedStatus: seed.status,
+            seedScore: contribution,
+          });
+        } else {
+          const candidate = candidates.get(key);
+          candidate.score += contribution;
+          candidate.popularity = Math.max(
+            candidate.popularity,
+            item.popularity || 0,
+          );
+          if (contribution > candidate.seedScore) {
+            candidate.seedTitle = seed.title;
+            candidate.seedStatus = seed.status;
+            candidate.seedScore = contribution;
+          }
+        }
+        contributed += 1;
       }
-      if (activeType === "tv") {
-        return [fetchTMDB("tv", seed.tmdbId)];
+    }
+
+    let ranked = Array.from(candidates.values())
+      .sort(
+        (a, b) =>
+          b.score - a.score ||
+          b.popularity - a.popularity,
+      )
+      .slice(0, limit);
+
+    if (ranked.length === 0 || ranked.length < Math.ceil(limit / 2)) {
+      const endpoint =
+        activeType === "movie"
+          ? "/trending/movie/week"
+          : activeType === "tv"
+            ? "/trending/tv/week"
+            : activeType === "anime"
+              ? "/discover/tv"
+              : "/trending/all/week";
+      const params =
+        activeType === "anime"
+          ? {
+              with_genres: 16,
+              with_original_language: "ja",
+              sort_by: "popularity.desc",
+            }
+          : {};
+      try {
+        const trending = await fetchFromTMDB(endpoint, params);
+        for (const item of trending.results || []) {
+          if (ranked.length >= limit) break;
+          if (!item.id || !item.poster_path) continue;
+
+          const itemCategory = getWatchHubCategory(item);
+          if (activeType !== "all" && itemCategory !== activeType) continue;
+          if (
+            watchlistKeys.has(`${itemCategory}-${item.id}`) ||
+            watchlistKeys.has(`${item.media_type}-${item.id}`)
+          ) continue;
+
+          const key = `${item.media_type || itemCategory}-${item.id}`;
+          if (
+            ranked.some(
+              (entry) =>
+                `${entry.item.media_type}-${entry.item.id}` === key,
+            )
+          ) continue;
+
+          ranked.push({
+            item: {
+              ...item,
+              media_type: item.media_type || itemCategory,
+            },
+            score: 0,
+            popularity: item.popularity || 0,
+            seedTitle: null,
+            seedStatus: null,
+            fallback: true,
+          });
+        }
+      } catch {}
+    }
+
+    let recommendations = ranked.map((entry) => {
+      let becauseOf = "Trending";
+      if (!entry.fallback && entry.seedTitle) {
+        if (entry.seedStatus === "completed") {
+          becauseOf = `Because you completed ${entry.seedTitle}`;
+        } else if (entry.seedStatus === "watching") {
+          becauseOf = `Because you're watching ${entry.seedTitle}`;
+        } else {
+          becauseOf = `Because ${entry.seedTitle} is in your Plan to Watch`;
+        }
       }
-      if (seed.mediaType === "anime") {
-        // Anime may be stored as either a movie or a TV show in TMDB
-        return [fetchTMDB("movie", seed.tmdbId), fetchTMDB("tv", seed.tmdbId)];
-      }
-      return [fetchTMDB(seed.mediaType, seed.tmdbId)];
+      return {
+        ...entry.item,
+        becauseOf,
+        fallbackReason: entry.fallback ? "Trending" : null,
+      };
     });
-
-    const recommendationResponses = await Promise.all(recommendationRequests);
-
-    // 4. Combine all results
-    const combinedResults = recommendationResponses.flat();
-
-    // 5. Filter by requested category, remove duplicates and watchlist items
-    const uniqueResults = new Map();
-
-    combinedResults.forEach((item) => {
-      if (!item.id || !item.poster_path) return;
-
-      const itemCategory = getWatchHubCategory(item);
-
-      // Strictly enforce the active tab category
-      if (activeType !== "all" && itemCategory !== activeType) return;
-
-      // Exclude anything already present in the user's watchlist
-      if (
-        watchlistKeys.has(`${itemCategory}-${item.id}`) ||
-        watchlistKeys.has(`${item.media_type}-${item.id}`)
-      ) {
-        return;
-      }
-
-      const key = `${item.media_type}-${item.id}`;
-
-      if (!uniqueResults.has(key)) {
-        uniqueResults.set(key, item);
-      }
-    });
-
-    const candidates = Array.from(uniqueResults.values());
-
-    // 6. Mix movies, TV shows, and anime on "all"; sort by popularity on single tabs
-    let recommendations =
-      activeType === "all"
-        ? interleaveByCategory(candidates, limit)
-        : candidates
-            .sort((a, b) => (b.popularity || 0) - (a.popularity || 0))
-            .slice(0, limit);
 
     recommendations = await addWatchHubRatings(recommendations);
 

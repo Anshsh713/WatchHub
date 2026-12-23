@@ -15,6 +15,7 @@ export default function WatchedButton({
   posterPath,
   backdropPath,
   releaseDate,
+  tmdbType,
   className = "",
 }) {
   const { status: authStatus } = useSelector((state) => state.auth);
@@ -75,6 +76,7 @@ export default function WatchedButton({
             posterPath,
             backdropPath,
             releaseDate,
+            tmdbType,
             status: "completed",
           });
         }

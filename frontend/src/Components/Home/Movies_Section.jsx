@@ -13,6 +13,7 @@ import {
   Tv,
   Bookmark,
   Eye,
+  Wand2,
 } from "lucide-react";
 import { SiNetflix, SiPrimevideo, SiCrunchyroll } from "react-icons/si";
 import "./Home.css";
@@ -69,20 +70,13 @@ export default function Movies_Section() {
 
   const plannedMedia = planToWatch.map(mapWatchlistItem);
   const watchingMedia = stillWatching.map(mapWatchlistItem);
-  const hasRecommendationSeeds =
-    (statusCounts?.want_to_watch || 0) > 0 ||
-    (statusCounts?.completed || 0) > 0;
-
   const targetCount = homeSections?.trending?.length || 20;
   useEffect(() => {
     fetchPlanToWatch(currentType);
     fetchStillWatching(currentType);
-    if (hasRecommendationSeeds) {
-      fetchRecommendations(targetCount, currentType);
-    }
+    fetchRecommendations(targetCount, currentType);
   }, [
     currentType,
-    hasRecommendationSeeds,
     targetCount,
     fetchPlanToWatch,
     fetchStillWatching,
@@ -192,15 +186,13 @@ export default function Movies_Section() {
               type={currentType}
               loading={loadingPlanToWatch}
             />
-            {hasRecommendationSeeds && (
-              <HorizontalMediaList
-                title={recommendationsTitle}
-                icon={<Sparkles size={22} className="icon-upcoming" />}
-                media={recommendations.slice(0, targetCount)}
-                type={currentType}
-                loading={loadingRecommendations}
-              />
-            )}
+            <HorizontalMediaList
+              title={recommendationsTitle}
+              icon={<Wand2 size={22} className="icon-recommended" />}
+              media={recommendations.slice(0, targetCount)}
+              type={currentType}
+              loading={loadingRecommendations}
+            />
             {/* 1. Trending Now */}
             <HorizontalMediaList
               title="Trending Now"

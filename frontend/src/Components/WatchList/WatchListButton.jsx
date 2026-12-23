@@ -22,6 +22,7 @@ export default function WatchListButton({
   posterPath,
   backdropPath,
   releaseDate,
+  tmdbType,
   className = "",
   size = "normal", // 'normal' | 'compact' | 'icon'
 }) {
@@ -85,6 +86,7 @@ export default function WatchListButton({
           posterPath,
           backdropPath,
           releaseDate,
+          tmdbType,
           status: "want_to_watch",
         });
       }
@@ -114,6 +116,7 @@ export default function WatchListButton({
           posterPath,
           backdropPath,
           releaseDate,
+          tmdbType,
           status: newStatus,
         });
       }

@@ -92,12 +92,8 @@ export default function WatchListCard({ item, onOpenEditModal }) {
         {/* Badges on poster */}
         <div className="watchlist-card-top-tags">
           <span
-            className="watchlist-status-badge"
-            style={{
-              backgroundColor: `${statusInfo.color}22`,
-              color: statusInfo.color,
-              borderColor: `${statusInfo.color}44`,
-            }}
+            className={`watchlist-status-badge status-${item.status}`}
+            style={{ "--status-accent": statusInfo.color }}
           >
             <StatusIcon size={12} />
             {statusInfo.label}
@@ -163,7 +159,11 @@ export default function WatchListCard({ item, onOpenEditModal }) {
             <div className="watchlist-card-meta-details">
               {year && <span>{year}</span>}
               <span className="watchlist-media-type-tag">
-                {item.mediaType === "movie" ? "Movie" : "Series"}
+                {item.mediaType === "movie"
+                  ? "Movie"
+                  : item.mediaType === "anime"
+                    ? "Anime"
+                    : "Series"}
               </span>
             </div>
 

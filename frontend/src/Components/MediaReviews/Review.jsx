@@ -24,7 +24,11 @@ const filterMap = {
   Friends: "friends",
 };
 
-export default function ReviewFilter({ mediaID, mediaType }) {
+export default function ReviewFilter({
+  mediaID,
+  mediaType,
+  watchlistID = mediaID,
+}) {
   const [sortOpen, setSortOpen] = useState(false);
   const [typeOpen, setTypeOpen] = useState(false);
   const [sortValue, setSortValue] = useState("Most Liked");
@@ -37,7 +41,7 @@ export default function ReviewFilter({ mediaID, mediaType }) {
 
   const [isOn, setIsOn] = useState(false);
   const [writingReviewKey, setWritingReviewKey] = useState(null);
-  const watchlistItem = getWatchlistItemData(mediaID, mediaType);
+  const watchlistItem = getWatchlistItemData(watchlistID, mediaType);
   const reviewEligibilityKey = `${authStatus}-${mediaType}-${mediaID}-${watchlistItem?.updatedAt ?? "new"}`;
   const canWriteReview =
     authStatus &&
@@ -50,10 +54,10 @@ export default function ReviewFilter({ mediaID, mediaType }) {
   const totalReviews = stats?.total ?? 0;
 
   useEffect(() => {
-    if (authStatus && mediaID && mediaType) {
-      fetchWatchlistItem(mediaID, mediaType);
+    if (authStatus && watchlistID && mediaType) {
+      fetchWatchlistItem(watchlistID, mediaType);
     }
-  }, [authStatus, fetchWatchlistItem, mediaID, mediaType]);
+  }, [authStatus, fetchWatchlistItem, watchlistID, mediaType]);
 
   useEffect(() => {
     const previousItem = watchlistItemRef.current;
@@ -65,22 +69,10 @@ export default function ReviewFilter({ mediaID, mediaType }) {
     watchlistItemRef.current = watchlistItem;
 
     if (leftCompleted || removedFromWatchlist) {
-      fetchReviews(
-        mediaID,
-        1,
-        sortMap[sortValue],
-        filterMap[typeValue],
-      );
+      fetchReviews(mediaID, 1, sortMap[sortValue], filterMap[typeValue]);
       fetchStats(mediaID);
     }
-  }, [
-    fetchReviews,
-    fetchStats,
-    mediaID,
-    sortValue,
-    typeValue,
-    watchlistItem,
-  ]);
+  }, [fetchReviews, fetchStats, mediaID, sortValue, typeValue, watchlistItem]);
 
   const toggleSwitch = () => {
     setIsOn(!isOn);

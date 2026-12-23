@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useMedia } from "../../../Context/MediaContext";
-import { ChevronLeft } from "lucide-react";
+import {
+  ChevronLeft,
+} from "lucide-react";
 import VideoLoader from "../../Common/VideoLoader";
 import { AnimatePresence, motion } from "framer-motion";
 import Search from "../../Common/Search";
 import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
+import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
 import FranchiseList from "../Franchise/FranchiseList";
 import "./Explore.css";
 import "../../Home/Home.css";
@@ -196,6 +199,8 @@ const ExploreCard = ({ item }) => {
   const mediaType = item.media_type || (item.title ? "movie" : "tv");
   const releaseDate = item.release_date || item.first_air_date;
   const year = releaseDate ? releaseDate.split("-")[0] : "";
+  const daysRemaining = getDaysUntilRelease(releaseDate);
+  const isUpcoming = daysRemaining !== null && daysRemaining >= 0;
 
   return (
     <motion.div
@@ -220,6 +225,11 @@ const ExploreCard = ({ item }) => {
           )}
 
           <WatchHubRatingPill item={item} />
+          {isUpcoming && (
+            <span className="upcoming-release-badge">
+              {getReleaseStatus(releaseDate)}
+            </span>
+          )}
 
           <div className="media-info">
             <h4>{item.title || item.name}</h4>
@@ -232,6 +242,14 @@ const ExploreCard = ({ item }) => {
                     : mediaType === "tv"
                       ? "Series"
                       : "Anime"}
+                </span>
+              )}
+              {isUpcoming && releaseDate && (
+                <span className="upcoming-exact-date">
+                  {new Date(`${releaseDate}T00:00:00`).toLocaleDateString(
+                    "en-US",
+                    { month: "short", day: "numeric" },
+                  )}
                 </span>
               )}
             </div>

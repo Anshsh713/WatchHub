@@ -407,3 +407,50 @@ exports.getReplies = async (req, res) => {
     });
   }
 };
+
+exports.getSeasonRatings = async (req, res) => {
+  try {
+    const { showId } = req.params;
+    if (!/^\d+$/.test(showId)) {
+      return res.status(400).json({ message: "Invalid show id" });
+    }
+
+    const rows = await MediaReview.aggregate([
+      { $match: { MediaID: { $regex: `^${showId}-s\\d+$` } } },
+      {
+        $group: {
+          _id: { mediaId: "$MediaID", rating: "$rating" },
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    const seasons = {};
+    rows.forEach(({ _id, count }) => {
+      const season = _id.mediaId.split("-s")[1];
+      const rating = normalizeRatingId(_id.rating);
+      if (rating === null) return;
+      seasons[season] ??= { total: 0, counts: {} };
+      seasons[season].total += count;
+      seasons[season].counts[rating] =
+        (seasons[season].counts[rating] || 0) + count;
+    });
+
+    const result = {};
+    Object.entries(seasons).forEach(([season, { total, counts }]) => {
+      const [rating, top] = Object.entries(counts).sort(
+        (a, b) => b[1] - a[1],
+      )[0];
+      result[season] = {
+        total,
+        rating,
+        percent: Math.round((top / total) * 100),
+      };
+    });
+
+    res.json(result);
+  } catch (error) {
+    console.error("getSeasonRatings error:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};

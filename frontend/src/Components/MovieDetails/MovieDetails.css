@@ -556,6 +556,211 @@
 }
 
 /* ==================== RELATED NEWS SECTION ==================== */
+.related-content-section {
+  padding: 42px 50px 0;
+  margin-bottom: 48px;
+  clear: both;
+}
+
+.related-content-heading {
+  margin: 0 0 20px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.related-content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 200px);
+  gap: 20px;
+}
+
+.related-content-card {
+  position: relative;
+  min-width: 0;
+  width: 200px;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.05);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.related-content-card.season-card {
+  cursor: pointer;
+}
+
+.season-rating-summary {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.season-review-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.season-review-header h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(1.35rem, 2vw, 1.7rem);
+}
+
+.season-back-button {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 10px 18px;
+  border-radius: 10px;
+  color: #f5f5f5;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  min-width: 130px;
+  text-align: center;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25);
+}
+
+.season-back-button:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+  box-shadow: none;
+}
+
+.related-content-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
+
+.related-content-card:not(.season-card):hover {
+  transform: translateY(-5px) scale(1.02);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+  z-index: 2;
+}
+
+.related-content-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.related-content-card:not(.season-card):hover .related-content-image {
+  transform: scale(1.05);
+}
+
+.related-content-card .upcoming-release-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 10;
+  color: #fff;
+  background: rgba(8, 10, 14, 0.88);
+  border: 1px solid #f59e0b;
+  border-radius: 5px;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.32);
+  backdrop-filter: blur(8px);
+  padding: 5px 9px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.related-content-card .upcoming-exact-date {
+  margin-left: auto;
+  color: #d4d4d8;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.related-content-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1a1a1a;
+  color: #777;
+  font-size: 1rem;
+}
+
+.related-content-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  min-height: 98px;
+  padding: 40px 15px 15px;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.92) 0%,
+    rgba(0, 0, 0, 0.5) 60%,
+    transparent 100%
+  );
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  transform: translateY(10px);
+  opacity: 0.9;
+  transition: all 0.3s ease;
+  z-index: 5;
+  box-sizing: border-box;
+}
+
+.related-content-card:hover .related-content-info {
+  transform: translateY(0);
+  opacity: 1;
+}
+
+.related-content-info h3 {
+  margin: 0;
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.related-content-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: #a1a1aa;
+}
+
+.related-content-type {
+  font-size: 0.7rem;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
 .related-news-section {
   padding: 42px 50px 0;
   clear: both;
@@ -915,6 +1120,16 @@
 }
 
 @media (max-width: 768px) {
+  .related-content-section {
+    padding: 30px 18px 0;
+  }
+  .related-content-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .related-content-card {
+    width: 100%;
+  }
   .related-news-section {
     padding: 30px 18px 0;
   }
@@ -930,6 +1145,9 @@
 }
 
 @media (max-width: 520px) {
+  .related-content-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .related-news-grid {
     grid-template-columns: 1fr;
   }

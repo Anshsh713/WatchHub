@@ -10,18 +10,10 @@ import { Link } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
-  Clock,
-  PauseCircle,
-  Eye,
 } from "lucide-react";
 import WatchHubRatingPill from "../Common/WatchHubRatingPill";
+import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import "./Home.css";
-
-const WATCHLIST_STATUS_CONFIG = {
-  want_to_watch: { label: "Want to Watch", color: "#3b82f6", icon: Clock },
-  watching: { label: "Watching", color: "#f59e0b", icon: Eye },
-  on_hold: { label: "On Hold", color: "#8b5cf6", icon: PauseCircle },
-};
 
 const left = "0%";
 const right = "100%";
@@ -173,11 +165,11 @@ export default function HorizontalMediaList({
                 const year = String(
                   item.release_date || item.first_air_date || "",
                 ).split("-")[0];
-
-                const statusInfo = item.watchlist_status
-                  ? WATCHLIST_STATUS_CONFIG[item.watchlist_status]
-                  : null;
-                const StatusIcon = statusInfo?.icon;
+                const releaseDate =
+                  item.release_date || item.first_air_date || "";
+                const daysRemaining = getDaysUntilRelease(releaseDate);
+                const isUpcoming = daysRemaining !== null && daysRemaining >= 0;
+                const releaseStatus = getReleaseStatus(releaseDate);
 
                 return (
                   <li
@@ -200,20 +192,10 @@ export default function HorizontalMediaList({
                           <div className="media-placeholder">No Image</div>
                         )}
 
-                        {statusInfo && StatusIcon && (
-                          <div className="home-status-tags">
-                            <span
-                              className="home-status-badge"
-                              style={{
-                                backgroundColor: `${statusInfo.color}28`,
-                                color: statusInfo.color,
-                                borderColor: `${statusInfo.color}55`,
-                              }}
-                            >
-                              <StatusIcon size={12} />
-                              {statusInfo.label}
-                            </span>
-                          </div>
+                        {isUpcoming && (
+                          <span className="upcoming-release-badge">
+                            {releaseStatus}
+                          </span>
                         )}
 
                         {/* WatchHub Perfection Rating Expanding Dot */}
@@ -232,7 +214,22 @@ export default function HorizontalMediaList({
                                     : "Series"}
                               </span>
                             )}
+                            {isUpcoming && releaseDate && (
+                              <span className="upcoming-exact-date">
+                                {new Date(`${releaseDate}T00:00:00`).toLocaleDateString(
+                                  "en-US",
+                                  { month: "short", day: "numeric" },
+                                )}
+                              </span>
+                            )}
                           </div>
+                          {item.becauseOf && (
+                            <span className="recommendation-because">
+                              {item.becauseOf === "Trending"
+                                ? "Trending"
+                                : item.becauseOf}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </Link>

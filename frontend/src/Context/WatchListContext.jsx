@@ -14,6 +14,16 @@ const WatchListContext = createContext();
 
 export const WatchListProvider = ({ children }) => {
   const { status: authStatus } = useSelector((state) => state.auth);
+  const getRegion = () => {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("watchhub_user_location") || "{}",
+      );
+      return saved.countryCode || "IN";
+    } catch {
+      return "IN";
+    }
+  };
 
   const [watchlist, setWatchlist] = useState([]);
   const [stats, setStats] = useState({
@@ -117,6 +127,7 @@ export const WatchListProvider = ({ children }) => {
             sort: activeSort,
             page: activePage,
             limit: 24,
+            region: getRegion(),
           },
         });
 
@@ -158,6 +169,7 @@ export const WatchListProvider = ({ children }) => {
             sort: "recent",
             page: 1,
             limit: 24,
+            region: getRegion(),
           },
         });
         setPlanToWatch(res.data.results || []);
@@ -221,7 +233,9 @@ export const WatchListProvider = ({ children }) => {
     if (!authStatus) return;
     try {
       setLoadingUpcoming(true);
-      const res = await API.get("/watchlist/upcoming");
+      const res = await API.get("/watchlist/upcoming", {
+        params: { region: getRegion() },
+      });
       setUpcoming(res.data.results || []);
     } catch (err) {
       console.error("WatchList upcoming error:", err);

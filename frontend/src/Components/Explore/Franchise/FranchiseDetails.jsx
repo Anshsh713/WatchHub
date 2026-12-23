@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
   ChevronLeft,
@@ -17,6 +17,7 @@ import VideoLoader from "../../Common/VideoLoader";
 import Search from "../../Common/Search";
 import AddToCollectionModal from "../../Collections/AddToCollectionModal";
 import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
+import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
 import "../../Home/Home.css";
 import "./Franchise.css";
 
@@ -32,12 +33,13 @@ export default function FranchiseDetails() {
     followingIds,
     fetchFranchiseDetails,
     fetchFranchiseContent,
+    fetchAllFranchiseContent,
+    contentCounts,
     followFranchise,
     unfollowFranchise,
     contentPage,
     hasMoreContent,
     loadingMoreContent,
-    setContentPage,
   } = useFranchise();
 
   const [filterType, setFilterType] = useState("all"); // 'all', 'movie', 'tv'
@@ -45,15 +47,38 @@ export default function FranchiseDetails() {
   const [imageErrors, setImageErrors] = useState({});
   const [logoError, setLogoError] = useState(false);
   const [franchiseModalOpen, setFranchiseModalOpen] = useState(false);
+  const [allFranchiseItems, setAllFranchiseItems] = useState([]);
+  const [loadingAllForCollection, setLoadingAllForCollection] = useState(false);
+  const [collectionLoadError, setCollectionLoadError] = useState("");
+  const prevSlugRef = useRef(slug);
 
   useEffect(() => {
     setImageErrors({});
     setLogoError(false);
+    setAllFranchiseItems([]);
+    setCollectionLoadError("");
     if (slug) {
       fetchFranchiseDetails(slug);
-      fetchFranchiseContent(slug, { page: 1, append: false });
     }
-  }, [slug, fetchFranchiseDetails, fetchFranchiseContent]);
+  }, [slug, fetchFranchiseDetails]);
+
+  useEffect(() => {
+    if (!slug) return;
+    if (prevSlugRef.current !== slug) {
+      prevSlugRef.current = slug;
+      if (filterType !== "all" || sortBy !== "release") {
+        setFilterType("all");
+        setSortBy("release");
+        return;
+      }
+    }
+    fetchFranchiseContent(slug, {
+      page: 1,
+      type: filterType,
+      sort: sortBy,
+      append: false,
+    });
+  }, [slug, filterType, sortBy, fetchFranchiseContent]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -90,31 +115,27 @@ export default function FranchiseDetails() {
     setImageErrors((prev) => ({ ...prev, [id]: true }));
   };
 
-  // Filter & sort franchise items
-  const filteredContent = franchiseContent
-    .filter((item) => {
-      const mediaType = item.media_type || (item.title ? "movie" : "tv");
-      if (filterType === "movie") return mediaType === "movie";
-      if (filterType === "tv") return mediaType === "tv";
+  const handleOpenAddAllModal = async () => {
+    if (!slug || loadingAllForCollection) return;
+    try {
+      setLoadingAllForCollection(true);
+      setCollectionLoadError("");
+      const allItems = await fetchAllFranchiseContent(slug, {
+        type: "all",
+        sort: sortBy,
+      });
+      setAllFranchiseItems(allItems);
+      setFranchiseModalOpen(true);
+    } catch (err) {
+      console.error("Failed to load full franchise list:", err);
+      setCollectionLoadError("Failed to load all franchise titles.");
+    } finally {
+      setLoadingAllForCollection(false);
+    }
+  };
 
-      return true;
-    })
-    .sort((a, b) => {
-      if (sortBy === "release") {
-        const dateA = a.release_date || a.first_air_date || "";
-        const dateB = b.release_date || b.first_air_date || "";
-        return dateB.localeCompare(dateA);
-      }
-      if (sortBy === "title") {
-        const titleA = a.title || a.name || "";
-        const titleB = b.title || b.name || "";
-        return titleA.localeCompare(titleB);
-      }
-      if (sortBy === "rating") {
-        return (b.vote_average || 0) - (a.vote_average || 0);
-      }
-      return 0;
-    });
+  // Filtered & sorted directly by the server across all pages
+  const filteredContent = franchiseContent;
 
   if (loading || (currentFranchise && currentFranchise.slug !== slug)) {
     return (
@@ -199,7 +220,7 @@ export default function FranchiseDetails() {
 
               <span className="content-count flex items-center gap-xs">
                 <Film size={14} />
-                {franchiseContent.length} Titles
+                {contentCounts.total} Titles
               </span>
 
               {(currentFranchise.pendingSuggestions?.length || 0) > 0 && (
@@ -223,19 +244,28 @@ export default function FranchiseDetails() {
                 </Link>
               )}
 
-              {franchiseContent.length > 0 && (
+              {contentCounts.total > 0 && (
                 <button
                   type="button"
                   className="btn-add-to-collection"
+                  disabled={loadingAllForCollection}
                   style={{
                     padding: "5px 12px",
                     fontSize: "0.8rem",
                     marginLeft: "8px",
                   }}
-                  onClick={() => setFranchiseModalOpen(true)}
+                  onClick={handleOpenAddAllModal}
                 >
-                  <Layers size={14} /> Add Franchise to Collection
+                  <Layers size={14} />{" "}
+                  {loadingAllForCollection
+                    ? "Loading all titles..."
+                    : "Add Franchise to Collection"}
                 </button>
+              )}
+              {collectionLoadError && (
+                <span style={{ color: "#f87171", fontSize: "0.8rem" }}>
+                  {collectionLoadError}
+                </span>
               )}
             </div>
           </div>
@@ -254,19 +284,19 @@ export default function FranchiseDetails() {
             className={`tab-btn ${filterType === "all" ? "active" : ""}`}
             onClick={() => setFilterType("all")}
           >
-            All Titles ({franchiseContent.length})
+            All Titles ({contentCounts.total})
           </button>
           <button
             className={`tab-btn ${filterType === "movie" ? "active" : ""}`}
             onClick={() => setFilterType("movie")}
           >
-            Movies
+            Movies ({contentCounts.movies})
           </button>
           <button
             className={`tab-btn ${filterType === "tv" ? "active" : ""}`}
             onClick={() => setFilterType("tv")}
           >
-            TV Series
+            TV Series ({contentCounts.tvShows})
           </button>
         </div>
 
@@ -349,6 +379,8 @@ export default function FranchiseDetails() {
             const year = releaseDate ? releaseDate.split("-")[0] : "";
             const posterPath = item.poster_path;
             const hasErr = imageErrors[item.id];
+            const daysRemaining = getDaysUntilRelease(releaseDate);
+            const isUpcoming = daysRemaining !== null && daysRemaining >= 0;
 
             return (
               <motion.div
@@ -373,17 +405,29 @@ export default function FranchiseDetails() {
                   )}
 
                   <WatchHubRatingPill item={item} />
+                  {isUpcoming && (
+                    <span className="upcoming-release-badge">
+                      {getReleaseStatus(releaseDate)}
+                    </span>
+                  )}
 
                   <div className="media-info">
                     <h4>{title}</h4>
                     <div className="media-meta">
                       {year && <span>{year}</span>}
                       <span className="media-type-tag">
-                        {mediaType === "movie" ? "Movie" : "Series"}
+                        {mediaType === "movie"
+                          ? "Movie"
+                          : mediaType === "anime"
+                            ? "Anime"
+                            : "Series"}
                       </span>
-                      {item.is_upcoming && (
-                        <span className="media-type-tag" style={{ background: "#e50914", color: "#fff" }}>
-                          Upcoming
+                      {isUpcoming && releaseDate && (
+                        <span className="upcoming-exact-date">
+                          {new Date(`${releaseDate}T00:00:00`).toLocaleDateString(
+                            "en-US",
+                            { month: "short", day: "numeric" },
+                          )}
                         </span>
                       )}
                     </div>
@@ -404,6 +448,8 @@ export default function FranchiseDetails() {
             onClick={() =>
               fetchFranchiseContent(slug, {
                 page: contentPage + 1,
+                type: filterType,
+                sort: sortBy,
                 append: true,
               })
             }
@@ -413,10 +459,10 @@ export default function FranchiseDetails() {
         </div>
       )}
 
-      {/* Bulk Add Franchise Modal */}
+      {/* Bulk Add Franchise Modal (all titles across all pages) */}
       <AddToCollectionModal
         isOpen={franchiseModalOpen}
-        mediaItems={franchiseContent.map((item) => ({
+        mediaItems={allFranchiseItems.map((item) => ({
           tmdbId: item.id,
           mediaType: item.media_type || (item.title ? "movie" : "tv"),
           title: item.title || item.name,

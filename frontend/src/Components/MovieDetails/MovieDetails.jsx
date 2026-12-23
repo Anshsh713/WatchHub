@@ -13,6 +13,10 @@ import WatchListButton from "../WatchList/WatchListButton";
 import WatchedButton from "../WatchList/WatchedButton";
 import AddToCollectionButton from "../Collections/AddToCollectionButton";
 import API from "../../Services/Axios_api";
+import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
+import { useMediaReviews } from "../../Context/MediaReviewsContext";
+import { getRatingConfig } from "../../utils/ratingConfig";
+import WatchHubRatingPill from "../Common/WatchHubRatingPill";
 
 const DEFAULT_PROFILE =
   "https://static.vecteezy.com/system/resources/previews/024/983/914/non_2x/simple-user-default-icon-free-png.png";
@@ -140,7 +144,31 @@ export default function MediaDetail() {
   const [posterError, setPosterError] = useState(false);
   const [relatedNews, setRelatedNews] = useState([]);
   const [selectedArticle, setSelectedArticle] = useState(null);
+  const { stats } = useMediaReviews();
+  const [selectedSeason, setSelectedSeason] = useState(null);
+  const [seasonRatings, setSeasonRatings] = useState({});
+  const reviewsRef = useRef(null);
   const today = new Date().toISOString().split("T")[0];
+
+  useEffect(() => {
+    setSelectedSeason(null);
+    setSeasonRatings({});
+  }, [id, type]);
+
+  useEffect(() => {
+    if (type === "movie") return undefined;
+
+    const controller = new AbortController();
+    API.get(`/reviews/seasons/${id}`, { signal: controller.signal })
+      .then(({ data }) => setSeasonRatings(data || {}))
+      .catch((err) => {
+        if (err.code !== "ERR_CANCELED") {
+          console.error("Error fetching season ratings:", err);
+        }
+      });
+
+    return () => controller.abort();
+  }, [id, type, stats]);
 
   useEffect(() => {
     if (!mediaDetails?.name) return undefined;
@@ -412,6 +440,7 @@ export default function MediaDetail() {
                 posterPath={mediaDetails.images?.poster}
                 backdropPath={mediaDetails.images?.backdrop}
                 releaseDate={mediaDetails.theatreStatus?.releaseDate}
+                tmdbType={effectiveType === "anime" ? (mediaFormat === "movie" ? "movie" : "tv") : mediaDetails.type}
                 size="icon"
               />
               <AddToCollectionButton
@@ -439,6 +468,7 @@ export default function MediaDetail() {
                   posterPath={mediaDetails.images?.poster}
                   backdropPath={mediaDetails.images?.backdrop}
                   releaseDate={mediaDetails.theatreStatus?.releaseDate}
+                  tmdbType={effectiveType === "anime" ? (mediaFormat === "movie" ? "movie" : "tv") : mediaDetails.type}
                 />
               ) : null}
             </div>
@@ -526,6 +556,154 @@ export default function MediaDetail() {
         </div>
         {/**<pre>{JSON.stringify(mediaDetails, null, 2)}</pre>**/}
       </div>
+
+      {mediaDetails.relatedcontent?.results?.length > 0 && (
+        <section className="related-content-section">
+          <h2 className="related-content-heading">
+            {mediaDetails.relatedcontent.kind === "collection"
+              ? mediaDetails.relatedcontent.title
+              : mediaDetails.relatedcontent.kind === "seasons"
+                ? "Seasons"
+                : mediaDetails.relatedcontent.title ||
+                  (effectiveType === "anime"
+                    ? "Similar Anime"
+                    : mediaDetails.relatedcontent.kind === "similar" &&
+                        mediaDetails.type === "tv"
+                      ? "Similar Shows"
+                      : "Similar Movies")}
+          </h2>
+          <div className="related-content-grid">
+            {mediaDetails.relatedcontent.results.map((item, index) => {
+              const isSeason = mediaDetails.relatedcontent.kind === "seasons";
+              const title = isSeason ? item.name : item.title || item.name;
+              const image = item.poster_path;
+              const year = (
+                item.air_date ||
+                item.release_date ||
+                item.first_air_date ||
+                ""
+              ).slice(0, 4);
+              const seasonRating = isSeason
+                ? seasonRatings[item.season_number]
+                : null;
+              const ratingCfg = seasonRating
+                ? getRatingConfig(seasonRating.rating)
+                : null;
+              const releaseDate =
+                item.release_date || item.first_air_date || "";
+              const daysRemaining = getDaysUntilRelease(releaseDate);
+              const isUpcoming =
+                daysRemaining !== null && daysRemaining >= 0;
+              const itemType = item.media_type || mediaDetails.type;
+              const cardType = isSeason
+                ? "Season"
+                : itemType === "anime"
+                  ? "Anime"
+                  : itemType === "tv"
+                    ? "Series"
+                    : "Movie";
+              const itemKey = isSeason
+                ? item.id || item.season_number || index
+                : `${itemType}-${item.id}`;
+              const handleOpen = () => {
+                if (isSeason) {
+                  if (!item.air_date || item.air_date > today) return;
+                  setSelectedSeason(item.season_number);
+                  reviewsRef.current?.scrollIntoView({
+                    behavior: "smooth",
+                    block: "start",
+                  });
+                  return;
+                }
+                const query =
+                  itemType === "anime" && item.format
+                    ? `?format=${item.format}`
+                    : "";
+                navigate(`/media/${itemType}/${item.id}${query}`);
+              };
+              return (
+                <div
+                  className={`related-content-card${isSeason ? " season-card" : ""}`}
+                  key={itemKey}
+                  onClick={handleOpen}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      handleOpen();
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={
+                    isSeason
+                      ? undefined
+                      : `Open ${title || "related title"}`
+                  }
+                >
+                  {image ? (
+                    <img
+                      className="related-content-image"
+                      src={`https://image.tmdb.org/t/p/w500${image}`}
+                      alt={title || "Related title"}
+                      loading="lazy"
+                      onError={(event) => {
+                        event.currentTarget.onerror = null;
+                        event.currentTarget.style.display = "none";
+                        event.currentTarget.parentElement?.classList.add(
+                          "related-content-placeholder",
+                        );
+                      }}
+                    />
+                  ) : (
+                    <div className="related-content-placeholder">No Image</div>
+                  )}
+                  {seasonRating && ratingCfg && (
+                    <WatchHubRatingPill
+                      item={{
+                        watchhub_rating: {
+                          total: seasonRating.total,
+                          dominantRatingId: getRatingConfig(
+                            seasonRating.rating,
+                          )?.id,
+                          dominantPercent: seasonRating.percent,
+                        },
+                      }}
+                    />
+                  )}
+                  {isUpcoming && (
+                    <span className="upcoming-release-badge">
+                      {getReleaseStatus(releaseDate)}
+                    </span>
+                  )}
+                  <div className="related-content-info">
+                    <h3>{title}</h3>
+                    <div className="related-content-meta">
+                      {isSeason
+                        ? year && <span>{year}</span>
+                        : year && <span>{year}</span>}
+                      <span className="related-content-type">
+                        {isSeason
+                          ? `${item.episode_count || 0} Episodes`
+                          : cardType}
+                      </span>
+                      {isUpcoming && releaseDate && (
+                        <span className="upcoming-exact-date">
+                          {new Date(
+                            `${releaseDate}T00:00:00`,
+                          ).toLocaleDateString("en-US", {
+                            month: "short",
+                            day: "numeric",
+                          })}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       {/* Related News Section */}
       {relatedNews && relatedNews.length > 0 && (
@@ -685,9 +863,27 @@ export default function MediaDetail() {
 
       {mediaDetails.theatreStatus?.releaseDate &&
       mediaDetails.theatreStatus.releaseDate <= today ? (
-        <div className="Reviews-media">
+        <div className="Reviews-media" ref={reviewsRef}>
+          {selectedSeason !== null && (
+            <div className="season-review-header">
+              <h2>Season {selectedSeason} Reviews</h2>
+              <button
+                type="button"
+                className="season-back-button"
+                onClick={() => setSelectedSeason(null)}
+              >
+                Back to Whole Series
+              </button>
+            </div>
+          )}
           <ReviewFilter
-            mediaID={mediaDetails.id}
+            key={`${mediaDetails.id}-${selectedSeason ?? "all"}`}
+            mediaID={
+              selectedSeason !== null
+                ? `${mediaDetails.id}-s${selectedSeason}`
+                : mediaDetails.id
+            }
+            watchlistID={mediaDetails.id}
             mediaType={mediaDetails.type}
           />
         </div>

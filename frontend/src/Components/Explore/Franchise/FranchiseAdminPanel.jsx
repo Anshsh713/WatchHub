@@ -11,6 +11,8 @@ import {
   Layers,
   Key,
   Building,
+  Trash2,
+  Database,
 } from "lucide-react";
 import { useFranchise } from "../../../Context/FranchiseContext";
 import "./Franchise.css";
@@ -18,8 +20,11 @@ import "./Franchise.css";
 export default function FranchiseAdminPanel() {
   const navigate = useNavigate();
   const {
+    franchises,
+    fetchFranchises,
     buildFranchiseDraft,
     saveBuiltFranchise,
+    updateFranchiseSources,
     scanFranchiseReleases,
     fetchSuggestionsSummary,
     fetchFranchiseSuggestions,
@@ -28,7 +33,7 @@ export default function FranchiseAdminPanel() {
     fetchFranchiseHealth,
   } = useFranchise();
 
-  const [activeSection, setActiveSection] = useState("builder"); // 'builder' | 'suggestions' | 'health'
+  const [activeSection, setActiveSection] = useState("builder"); // 'builder' | 'suggestions' | 'sources' | 'health'
 
   // Builder state
   const [nameInput, setNameInput] = useState("");
@@ -56,6 +61,12 @@ export default function FranchiseAdminPanel() {
   const [healthData, setHealthData] = useState({ count: 0, franchises: [] });
   const [checkingHealth, setCheckingHealth] = useState(false);
 
+  // Source ID manager state (safe removal without losing admin additions)
+  const [sourceFranchiseId, setSourceFranchiseId] = useState("");
+  const [addSourceField, setAddSourceField] = useState("tmdbTvIds");
+  const [addSourceValue, setAddSourceValue] = useState("");
+  const [updatingSources, setUpdatingSources] = useState(false);
+
   const loadSummary = async () => {
     try {
       const list = await fetchSuggestionsSummary();
@@ -80,6 +91,7 @@ export default function FranchiseAdminPanel() {
   useEffect(() => {
     loadSummary();
     loadHealth(false);
+    fetchFranchises("name");
   }, []);
 
   const handleBuildDraft = async (e) => {
@@ -192,6 +204,9 @@ export default function FranchiseAdminPanel() {
       if (selectedSlug === slug) {
         setSuggestions(data?.pendingSuggestions || []);
       }
+      setStatusMessage(
+        `Scanned "${slug}": auto-added ${data?.addedCount || 0} title(s), ${data?.count || 0} pending suggestion(s).`,
+      );
       await loadSummary();
     } catch (err) {
       console.error("Scan failed:", err);
@@ -210,6 +225,76 @@ export default function FranchiseAdminPanel() {
     const res = await ignoreFranchiseSuggestion(selectedSlug, mediaType, tmdbId);
     setSuggestions(res?.pendingSuggestions || []);
     await loadSummary();
+  };
+
+  const selectedSourceFranchise = franchises.find(
+    (f) => f._id === sourceFranchiseId,
+  );
+
+  const SOURCE_FIELDS = [
+    { key: "tmdbCollectionIds", label: "Collection IDs", numeric: true },
+    { key: "tmdbCompanyIds", label: "Company IDs", numeric: true },
+    { key: "tmdbKeywordIds", label: "Keyword IDs", numeric: true },
+    { key: "tmdbMovieIds", label: "Movie IDs", numeric: true },
+    { key: "tmdbTvIds", label: "TV IDs", numeric: true },
+    { key: "excludeIds", label: "Excluded Item Keys (e.g. movie-123)", numeric: false },
+  ];
+
+  const handleRemoveSourceId = async (field, value, alsoExclude = false) => {
+    if (!selectedSourceFranchise || updatingSources) return;
+    try {
+      setUpdatingSources(true);
+      setStatusMessage("");
+      const payload = { remove: { [field]: [value] } };
+      if (alsoExclude) {
+        const prefix = field === "tmdbMovieIds" ? "movie" : "tv";
+        payload.add = { excludeIds: [`${prefix}-${value}`] };
+      }
+      await updateFranchiseSources(selectedSourceFranchise._id, payload);
+      setStatusMessage(
+        alsoExclude
+          ? `Removed and excluded ${value} from ${selectedSourceFranchise.slug}.`
+          : `Removed ${value} from ${field} on ${selectedSourceFranchise.slug}.`,
+      );
+    } catch (err) {
+      setStatusMessage(
+        err.response?.data?.message || err.message || "Failed to remove ID",
+      );
+    } finally {
+      setUpdatingSources(false);
+    }
+  };
+
+  const handleAddSourceId = async (e) => {
+    e.preventDefault();
+    if (!selectedSourceFranchise || !addSourceValue.trim() || updatingSources) {
+      return;
+    }
+    const meta = SOURCE_FIELDS.find((f) => f.key === addSourceField);
+    const parsed = meta?.numeric
+      ? Number(addSourceValue.trim())
+      : addSourceValue.trim();
+    if (meta?.numeric && !Number.isFinite(parsed)) {
+      setStatusMessage("Please enter a valid numeric TMDB ID.");
+      return;
+    }
+    try {
+      setUpdatingSources(true);
+      setStatusMessage("");
+      await updateFranchiseSources(selectedSourceFranchise._id, {
+        add: { [addSourceField]: [parsed] },
+      });
+      setAddSourceValue("");
+      setStatusMessage(
+        `Added ${parsed} to ${addSourceField} on ${selectedSourceFranchise.slug}.`,
+      );
+    } catch (err) {
+      setStatusMessage(
+        err.response?.data?.message || err.message || "Failed to add ID",
+      );
+    } finally {
+      setUpdatingSources(false);
+    }
   };
 
   const totalPending = summary.reduce((acc, s) => acc + (s.pendingCount || 0), 0);
@@ -237,6 +322,12 @@ export default function FranchiseAdminPanel() {
             onClick={() => setActiveSection("suggestions")}
           >
             <Sparkles size={16} /> Franchise Suggestions ({totalPending})
+          </button>
+          <button
+            className={`franchise-admin-tab ${activeSection === "sources" ? "active" : ""}`}
+            onClick={() => setActiveSection("sources")}
+          >
+            <Database size={16} /> Manage Sources
           </button>
           <button
             className={`franchise-admin-tab ${activeSection === "health" ? "active" : ""}`}
@@ -466,6 +557,174 @@ export default function FranchiseAdminPanel() {
                 </div>
               )}
             </div>
+          )}
+        </div>
+      )}
+
+      {activeSection === "sources" && (
+        <div className="glass-panel" style={{ padding: "20px" }}>
+          <div style={{ marginBottom: "16px" }}>
+            <label style={{ display: "block", marginBottom: "6px", fontWeight: 600 }}>
+              Select Franchise to Manage IDs Safely
+            </label>
+            <select
+              value={sourceFranchiseId}
+              onChange={(e) => setSourceFranchiseId(e.target.value)}
+              style={{
+                width: "100%",
+                maxWidth: "420px",
+                padding: "10px 12px",
+                borderRadius: "8px",
+                background: "#18181b",
+                color: "#fff",
+                border: "1px solid #333",
+              }}
+            >
+              <option value="">-- Choose a franchise --</option>
+              {franchises.map((f) => (
+                <option key={f._id} value={f._id}>
+                  {f.name} ({f.slug})
+                </option>
+              ))}
+            </select>
+            <p style={{ color: "#aaa", fontSize: "0.82rem", marginTop: "8px" }}>
+              Removes only the selected ID while preserving all other curated and admin-added IDs.
+              Use &ldquo;Remove &amp; Exclude&rdquo; for movie/TV IDs so the daily watcher does not re-add them.
+            </p>
+          </div>
+
+          {selectedSourceFranchise && (
+            <>
+              <form
+                onSubmit={handleAddSourceId}
+                className="flex gap-sm"
+                style={{ flexWrap: "wrap", marginBottom: "20px" }}
+              >
+                <select
+                  value={addSourceField}
+                  onChange={(e) => setAddSourceField(e.target.value)}
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    background: "#18181b",
+                    color: "#fff",
+                    border: "1px solid #333",
+                  }}
+                >
+                  {SOURCE_FIELDS.map((field) => (
+                    <option key={field.key} value={field.key}>
+                      {field.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  placeholder="ID or key (e.g. 224377 or movie-123)"
+                  value={addSourceValue}
+                  onChange={(e) => setAddSourceValue(e.target.value)}
+                  style={{
+                    flex: 1,
+                    minWidth: "220px",
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    background: "#18181b",
+                    color: "#fff",
+                    border: "1px solid #333",
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={updatingSources}
+                >
+                  <Plus size={14} /> Add
+                </button>
+              </form>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                  gap: "14px",
+                }}
+              >
+                {SOURCE_FIELDS.map((field) => {
+                  const list = Array.isArray(selectedSourceFranchise[field.key])
+                    ? selectedSourceFranchise[field.key]
+                    : [];
+                  const isMediaField =
+                    field.key === "tmdbMovieIds" || field.key === "tmdbTvIds";
+                  return (
+                    <div
+                      key={field.key}
+                      style={{
+                        padding: "12px",
+                        background: "#18181b",
+                        borderRadius: "8px",
+                        border: "1px solid #27272a",
+                      }}
+                    >
+                      <h4 style={{ marginBottom: "8px" }}>
+                        {field.label} ({list.length})
+                      </h4>
+                      {list.length === 0 ? (
+                        <p style={{ color: "#777", fontSize: "0.82rem" }}>None</p>
+                      ) : (
+                        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                          {list.map((val) => (
+                            <div
+                              key={String(val)}
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                gap: "8px",
+                                padding: "4px 8px",
+                                background: "#27272a",
+                                borderRadius: "6px",
+                                fontSize: "0.85rem",
+                              }}
+                            >
+                              <span>{String(val)}</span>
+                              <div className="flex gap-xs">
+                                <button
+                                  type="button"
+                                  className="tab-btn"
+                                  disabled={updatingSources}
+                                  style={{ padding: "2px 8px", fontSize: "0.75rem" }}
+                                  onClick={() =>
+                                    handleRemoveSourceId(field.key, val, false)
+                                  }
+                                >
+                                  <Trash2 size={12} /> Remove
+                                </button>
+                                {isMediaField && (
+                                  <button
+                                    type="button"
+                                    className="tab-btn"
+                                    disabled={updatingSources}
+                                    style={{
+                                      padding: "2px 8px",
+                                      fontSize: "0.75rem",
+                                      color: "#fca5a5",
+                                    }}
+                                    onClick={() =>
+                                      handleRemoveSourceId(field.key, val, true)
+                                    }
+                                  >
+                                    Remove &amp; Exclude
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </div>
       )}

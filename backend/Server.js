@@ -72,10 +72,10 @@ const startServer = async () => {
       console.log(`🚀 Server running on port ${PORT}`);
     });
 
-    // 4. Weekly franchise watcher & health check (Sundays 03:00 & 04:00)
-    cron.schedule("0 3 * * 0", () => {
+    // 4. Daily franchise release watcher & weekly health check (03:00 daily & Sundays 04:00)
+    cron.schedule("0 3 * * *", () => {
       runWeeklyReleaseScan().catch((err) =>
-        console.error("Weekly franchise scan failed:", err.message),
+        console.error("Daily franchise scan failed:", err.message),
       );
     });
     cron.schedule("0 4 * * 0", () => {

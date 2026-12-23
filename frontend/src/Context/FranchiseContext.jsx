@@ -1,4 +1,10 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useCallback,
+  useRef,
+} from "react";
 import API from "../Services/Axios_api";
 
 const FranchiseContext = createContext();
@@ -15,6 +21,13 @@ export const FranchiseProvider = ({ children }) => {
   const [contentPage, setContentPage] = useState(1);
   const [hasMoreContent, setHasMoreContent] = useState(false);
   const [loadingMoreContent, setLoadingMoreContent] = useState(false);
+  const [contentCounts, setContentCounts] = useState({
+    total: 0,
+    movies: 0,
+    tvShows: 0,
+    filteredTotal: 0,
+  });
+  const latestContentRequestRef = useRef(0);
 
   // Fetch all franchises with optional sorting and sourceType filtering
   const fetchFranchises = useCallback(
@@ -75,7 +88,17 @@ export const FranchiseProvider = ({ children }) => {
   }, []);
 
   const fetchFranchiseContent = useCallback(
-    async (slug, { page = 1, search = "", append = false } = {}) => {
+    async (
+      slug,
+      {
+        page = 1,
+        search = "",
+        type = "all",
+        sort = "release",
+        append = false,
+      } = {},
+    ) => {
+      const requestId = ++latestContentRequestRef.current;
       try {
         if (append) setLoadingMoreContent(true);
         else setContentLoading(true);
@@ -84,9 +107,16 @@ export const FranchiseProvider = ({ children }) => {
         const res = await API.get(`/franchises/${slug}/content`, {
           params: {
             page,
+            type,
+            sort,
             ...(search.trim() ? { search: search.trim() } : {}),
           },
         });
+
+        // Ignore stale responses if user changed slug/filter/sort mid-flight
+        if (requestId !== latestContentRequestRef.current) {
+          return res.data || {};
+        }
 
         const data = res.data || {};
         const newResults = data.results || [];
@@ -98,18 +128,57 @@ export const FranchiseProvider = ({ children }) => {
             new Map(merged.map((i) => [`${i.media_type}-${i.id}`, i])).values(),
           );
         });
+        setContentCounts({
+          total: Number(data.total) || 0,
+          movies: Number(data.movies) || 0,
+          tvShows: Number(data.tvShows) || 0,
+          filteredTotal:
+            data.filteredTotal != null
+              ? Number(data.filteredTotal) || 0
+              : Number(data.total) || 0,
+        });
         setContentPage(data.page || page);
         setHasMoreContent(Boolean(data.hasMore));
         return data;
       } catch (err) {
+        if (requestId !== latestContentRequestRef.current) {
+          return { results: [], total: 0, movies: 0, tvShows: 0 };
+        }
         console.error("Failed to fetch franchise content:", err);
         setError(err.response?.data?.message || "Failed to fetch content");
-        if (!append) setFranchiseContent([]);
+        if (!append) {
+          setFranchiseContent([]);
+          setContentCounts({
+            total: 0,
+            movies: 0,
+            tvShows: 0,
+            filteredTotal: 0,
+          });
+          setHasMoreContent(false);
+        }
         return { results: [], total: 0, movies: 0, tvShows: 0 };
       } finally {
-        setContentLoading(false);
-        setLoadingMoreContent(false);
+        if (requestId === latestContentRequestRef.current) {
+          setContentLoading(false);
+          setLoadingMoreContent(false);
+        }
       }
+    },
+    [],
+  );
+
+  // Fetch every title across all pages (used for "Add Franchise to Collection")
+  const fetchAllFranchiseContent = useCallback(
+    async (slug, { type = "all", sort = "release", search = "" } = {}) => {
+      const res = await API.get(`/franchises/${slug}/content`, {
+        params: {
+          all: "true",
+          type,
+          sort,
+          ...(search.trim() ? { search: search.trim() } : {}),
+        },
+      });
+      return res.data?.results || [];
     },
     [],
   );
@@ -312,6 +381,8 @@ export const FranchiseProvider = ({ children }) => {
         fetchMyFollowing,
         fetchFranchiseDetails,
         fetchFranchiseContent,
+        fetchAllFranchiseContent,
+        contentCounts,
         followFranchise,
         unfollowFranchise,
         seedFranchises,

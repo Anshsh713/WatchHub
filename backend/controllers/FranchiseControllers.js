@@ -78,6 +78,7 @@ const DEFAULT_FRANCHISES = [
       330459, // Rogue One: A Star Wars Story
       348350, // Solo: A Star Wars Story
       12180, // Star Wars: The Clone Wars (2008)
+      1228710, // The Mandalorian and Grogu (2026)
     ],
     tmdbTvIds: [
       82856, // The Mandalorian
@@ -91,6 +92,11 @@ const DEFAULT_FRANCHISES = [
       114478, // Star Wars: Visions
       203085, // Star Wars: Tales of the Jedi
       202879, // Star Wars: Skeleton Crew
+      114479, // The Acolyte (2024)
+      202998, // Star Wars: Young Jedi Adventures (2023)
+      79093, // Star Wars Resistance (2018)
+      288055, // Star Wars: Tales of the Underworld (2025)
+      289219, // Star Wars: Maul - Shadow Lord (2026)
     ],
     keywords: [
       "Star Wars",
@@ -121,7 +127,7 @@ const DEFAULT_FRANCHISES = [
       899082, // Harry Potter 20th Anniversary: Return to Hogwarts
     ],
     tmdbTvIds: [
-      // TODO: add the HBO Harry Potter series only after it appears on TMDB.
+      224377, // Harry Potter (HBO series)
     ],
     keywords: ["Harry Potter", "Fantastic Beasts"],
     followers: 0,
@@ -150,7 +156,7 @@ const DEFAULT_FRANCHISES = [
     description:
       "The timeless epic journey through Middle-earth to destroy the One Ring.",
     banner:
-      "https://image.tmdb.org/t/p/original/vL5LR6WvyjPZ1JvYi2zLSpMEvjM.jpg",
+      "https://image.tmdb.org/t/p/original/bccR2CGTWVVSZAG0yqmy3DIvhTX.jpg",
     sourceType: "curated",
     tmdbCollectionId: 119,
     tmdbCollectionIds: [
@@ -219,6 +225,10 @@ const DEFAULT_FRANCHISES = [
       195868, // Gotham Knights (2023)
       74440, // Harley Quinn (2019)
       15185, // Gotham Girls (2000)
+      194764, // The Penguin (2024)
+      15804, // Batman: The Brave and the Bold (2008)
+      4625, // The New Batman Adventures (1997)
+      41676, // Beware the Batman (2013)
     ],
     keywords: [
       "Batman",
@@ -521,6 +531,8 @@ const DEFAULT_FRANCHISES = [
       117682, // Transformers: War for Cybertron: Earthrise (2020)
       128255, // Transformers: War for Cybertron: Kingdom (2021)
       157747, // Transformers: EarthSpark (2022)
+      75911, // Transformers: Energon (2004)
+      10085, // Transformers: Cybertron (2005)
     ],
     keywords: ["Transformers", "Bumblebee"],
     followers: 0,
@@ -544,7 +556,7 @@ const DEFAULT_FRANCHISES = [
     description:
       "Journey to the breathtaking world of Pandora with Jake Sully and the Na'vi.",
     banner:
-      "https://image.tmdb.org/t/p/original/vL5LR6WvyjPZ1JvYi2zLSpMEvjM.jpg",
+      "https://image.tmdb.org/t/p/original/4uwX70EzaWVcGUXMtXPoexlNAff.jpg",
     sourceType: "curated",
     tmdbCollectionId: 87096,
     tmdbCollectionIds: [87096], // Avatar Collection
@@ -570,6 +582,14 @@ const DEFAULT_FRANCHISES = [
     followers: 0,
   },
 ];
+
+// Explicitly deprecated wrong default IDs removed safely during merge seeding.
+// Admin additions not listed here are always preserved.
+// Example: { "some-slug": { tmdbMovieIds: [12345], tmdbTvIds: [67890] } }
+const DEPRECATED_DEFAULT_IDS = {};
+
+const LEGACY_SHARED_FALLBACK_BANNER =
+  "https://image.tmdb.org/t/p/original/vL5LR6WvyjPZ1JvYi2zLSpMEvjM.jpg";
 
 /*
 ============================================================
@@ -599,7 +619,9 @@ already had, so seeding never hard-fails because of one bad entry.
 
 const TMDB_IMAGE_BASE = "https://image.tmdb.org/t/p/original";
 const PAGE_SIZE = 24;
-const MAX_DISCOVER_PAGES = 5;
+const MAX_DISCOVER_PAGES = 500; // TMDB hard page cap
+const MAX_DRAFT_PREVIEW_PAGES = 5; // Keep admin draft builder fast
+const DISCOVER_PAGE_DELAY_MS = 100; // Polite pacing across multi-page TMDB scans
 const FRANCHISE_CACHE_TTL = 6 * 60 * 60 * 1000;
 const franchiseCache = new Map();
 
@@ -703,60 +725,48 @@ const normalizeHandPicked = (item, mediaType) => {
   return normalized;
 };
 
-const runDiscoverSource = async ({
+const fetchAllDiscoverPages = async ({
+  endpoint,
+  mediaType,
+  paramsBase,
+  maxPages = MAX_DISCOVER_PAGES,
+  includeRegexes = [],
+  excludeRegexes = [],
   type,
   label,
-  paramsBase,
-  includeRegexes,
-  excludeRegexes,
-  report,
+  report = null,
 }) => {
   const collected = [];
   let transientFailure = false;
   let totalRaw = 0;
   let filteredByPattern = 0;
 
-  for (let page = 1; page <= MAX_DISCOVER_PAGES; page += 1) {
-    const params = { ...paramsBase, page };
-    const [moviesRes, tvRes] = await Promise.all([
-      fetchFromTMDBWithRetry("/discover/movie", params),
-      fetchFromTMDBWithRetry("/discover/tv", params),
-    ]);
-
-    if (!moviesRes.ok) {
-      if (moviesRes.transientFailure) transientFailure = true;
-      report.push({
-        type: `${type}_movie`,
-        id: label,
-        ok: false,
-        name: `discover/movie page ${page}`,
-        error: moviesRes.error,
-      });
-    }
-    if (!tvRes.ok) {
-      if (tvRes.transientFailure) transientFailure = true;
-      report.push({
-        type: `${type}_tv`,
-        id: label,
-        ok: false,
-        name: `discover/tv page ${page}`,
-        error: tvRes.error,
-      });
+  for (let page = 1; page <= maxPages; page += 1) {
+    if (page > 1 && DISCOVER_PAGE_DELAY_MS > 0) {
+      await sleep(DISCOVER_PAGE_DELAY_MS);
     }
 
-    const movies = (moviesRes.data?.results || []).map((item) => ({
-      ...item,
-      media_type: "movie",
-    }));
-    const tv = (tvRes.data?.results || []).map((item) => ({
-      ...item,
-      media_type: "tv",
-    }));
+    const res = await fetchFromTMDBWithRetry(endpoint, { ...paramsBase, page }, 3);
+    if (!res.ok) {
+      if (res.transientFailure) transientFailure = true;
+      if (report) {
+        report.push({
+          type: `${type}_${mediaType}`,
+          id: label,
+          ok: false,
+          name: `${endpoint.replace(/^\//, "")} page ${page}`,
+          error: res.error,
+        });
+      }
+      break;
+    }
 
-    const pageItems = [...movies, ...tv];
-    totalRaw += pageItems.length;
+    const rawResults = Array.isArray(res.data?.results) ? res.data.results : [];
+    if (rawResults.length === 0) break;
 
-    for (const item of pageItems) {
+    totalRaw += rawResults.length;
+    for (const raw of rawResults) {
+      const item = { ...raw, media_type: mediaType };
       if (matchesTitlePatterns(item, includeRegexes, excludeRegexes)) {
         collected.push(item);
       } else {
@@ -764,14 +774,82 @@ const runDiscoverSource = async ({
       }
     }
 
-    const movieTotalPages = moviesRes.ok ? moviesRes.data?.total_pages || 1 : 1;
-    const tvTotalPages = tvRes.ok ? tvRes.data?.total_pages || 1 : 1;
-    if (page >= movieTotalPages && page >= tvTotalPages) {
-      break;
-    }
+    const totalPages = Math.min(Number(res.data?.total_pages) || 1, maxPages);
+    if (page >= totalPages) break;
   }
 
   return { collected, totalRaw, filteredByPattern, transientFailure };
+};
+
+const fetchAllSearchPages = async ({
+  endpoint,
+  query,
+  maxPages = 1,
+}) => {
+  const items = [];
+  for (let page = 1; page <= maxPages; page += 1) {
+    if (page > 1 && DISCOVER_PAGE_DELAY_MS > 0) {
+      await sleep(DISCOVER_PAGE_DELAY_MS);
+    }
+    const res = await fetchFromTMDBWithRetry(
+      endpoint,
+      { query, include_adult: false, page },
+      3,
+    );
+    if (!res.ok) break;
+    const rawResults = Array.isArray(res.data?.results) ? res.data.results : [];
+    if (rawResults.length === 0) break;
+    items.push(...rawResults);
+    const totalPages = Math.min(Number(res.data?.total_pages) || 1, maxPages);
+    if (page >= totalPages) break;
+  }
+  return items;
+};
+
+const runDiscoverSource = async ({
+  type,
+  label,
+  paramsBase,
+  movieParamsBase = null,
+  tvParamsBase = null,
+  maxPages = MAX_DISCOVER_PAGES,
+  includeRegexes,
+  excludeRegexes,
+  report,
+}) => {
+  const [movieDiscover, tvDiscover] = await Promise.all([
+    fetchAllDiscoverPages({
+      endpoint: "/discover/movie",
+      mediaType: "movie",
+      paramsBase: movieParamsBase || paramsBase,
+      maxPages,
+      includeRegexes,
+      excludeRegexes,
+      type,
+      label,
+      report,
+    }),
+    fetchAllDiscoverPages({
+      endpoint: "/discover/tv",
+      mediaType: "tv",
+      paramsBase: tvParamsBase || paramsBase,
+      maxPages,
+      includeRegexes,
+      excludeRegexes,
+      type,
+      label,
+      report,
+    }),
+  ]);
+
+  return {
+    collected: [...movieDiscover.collected, ...tvDiscover.collected],
+    totalRaw: movieDiscover.totalRaw + tvDiscover.totalRaw,
+    filteredByPattern:
+      movieDiscover.filteredByPattern + tvDiscover.filteredByPattern,
+    transientFailure:
+      movieDiscover.transientFailure || tvDiscover.transientFailure,
+  };
 };
 
 const getFranchiseItems = async (franchise) => {
@@ -1389,6 +1467,15 @@ const unionArrays = (a, b) => {
   return Array.from(new Set([...arrA, ...arrB]));
 };
 
+const removeDeprecated = (values, deprecatedValues) => {
+  const list = Array.isArray(values) ? values : [];
+  if (!Array.isArray(deprecatedValues) || deprecatedValues.length === 0) {
+    return list;
+  }
+  const drop = new Set(deprecatedValues.map((value) => String(value)));
+  return list.filter((value) => !drop.has(String(value)));
+};
+
 exports.seedFranchises = async (req, res) => {
   try {
     const isReset = req.query.reset === "true";
@@ -1431,6 +1518,7 @@ exports.seedFranchises = async (req, res) => {
               excludeTitlePatterns: [],
               requireKeywordWithCompany: false,
               excludeIds: [],
+              removedDefaultIds: {},
               ...franchise,
               status: "active",
               banner,
@@ -1440,26 +1528,82 @@ exports.seedFranchises = async (req, res) => {
           },
         );
       } else {
-        // Merge: union of ID arrays, never remove existing IDs
+        // Merge: union of ID arrays, preserving admin additions while respecting
+        // both DEPRECATED_DEFAULT_IDS and admin removals stored in removedDefaultIds.
+        const deprecated = DEPRECATED_DEFAULT_IDS[franchise.slug] || {};
+        const adminRemoved = existing.removedDefaultIds || {};
+        const blockedFor = (field) =>
+          unionArrays(deprecated[field], adminRemoved[field]);
+
         const merged = {
-          tmdbCollectionIds: unionArrays(existing.tmdbCollectionIds, franchise.tmdbCollectionIds),
-          tmdbKeywordIds: unionArrays(existing.tmdbKeywordIds, franchise.tmdbKeywordIds),
-          tmdbCompanyIds: unionArrays(existing.tmdbCompanyIds, franchise.tmdbCompanyIds),
-          tmdbMovieIds: unionArrays(existing.tmdbMovieIds, franchise.tmdbMovieIds),
-          tmdbTvIds: unionArrays(existing.tmdbTvIds, franchise.tmdbTvIds),
-          excludeIds: unionArrays(existing.excludeIds, franchise.excludeIds),
-          keywords: unionArrays(existing.keywords, franchise.keywords),
-          includeTitlePatterns: unionArrays(existing.includeTitlePatterns, franchise.includeTitlePatterns),
-          excludeTitlePatterns: unionArrays(existing.excludeTitlePatterns, franchise.excludeTitlePatterns),
+          tmdbCollectionIds: removeDeprecated(
+            unionArrays(existing.tmdbCollectionIds, franchise.tmdbCollectionIds),
+            blockedFor("tmdbCollectionIds"),
+          ),
+          tmdbKeywordIds: removeDeprecated(
+            unionArrays(existing.tmdbKeywordIds, franchise.tmdbKeywordIds),
+            blockedFor("tmdbKeywordIds"),
+          ),
+          tmdbCompanyIds: removeDeprecated(
+            unionArrays(existing.tmdbCompanyIds, franchise.tmdbCompanyIds),
+            blockedFor("tmdbCompanyIds"),
+          ),
+          tmdbMovieIds: removeDeprecated(
+            unionArrays(existing.tmdbMovieIds, franchise.tmdbMovieIds),
+            blockedFor("tmdbMovieIds"),
+          ),
+          tmdbTvIds: removeDeprecated(
+            unionArrays(existing.tmdbTvIds, franchise.tmdbTvIds),
+            blockedFor("tmdbTvIds"),
+          ),
+          excludeIds: removeDeprecated(
+            unionArrays(existing.excludeIds, franchise.excludeIds),
+            blockedFor("excludeIds"),
+          ),
+          keywords: removeDeprecated(
+            unionArrays(existing.keywords, franchise.keywords),
+            blockedFor("keywords"),
+          ),
+          includeTitlePatterns: removeDeprecated(
+            unionArrays(existing.includeTitlePatterns, franchise.includeTitlePatterns),
+            blockedFor("includeTitlePatterns"),
+          ),
+          excludeTitlePatterns: removeDeprecated(
+            unionArrays(existing.excludeTitlePatterns, franchise.excludeTitlePatterns),
+            blockedFor("excludeTitlePatterns"),
+          ),
           followers: realFollowers,
         };
-        if (existing.tmdbCollectionId == null && franchise.tmdbCollectionId != null) {
-          merged.tmdbCollectionId = franchise.tmdbCollectionId;
+        const deprecatedColSet = new Set(
+          blockedFor("tmdbCollectionIds").map((v) => String(v)),
+        );
+        const deprecatedCoSet = new Set(
+          blockedFor("tmdbCompanyIds").map((v) => String(v)),
+        );
+        if (
+          existing.tmdbCollectionId == null ||
+          deprecatedColSet.has(String(existing.tmdbCollectionId))
+        ) {
+          const fallbackCol = franchise.tmdbCollectionId ?? null;
+          merged.tmdbCollectionId =
+            fallbackCol != null && deprecatedColSet.has(String(fallbackCol))
+              ? null
+              : fallbackCol;
         }
-        if (existing.tmdbCompanyId == null && franchise.tmdbCompanyId != null) {
-          merged.tmdbCompanyId = franchise.tmdbCompanyId;
+        if (
+          existing.tmdbCompanyId == null ||
+          deprecatedCoSet.has(String(existing.tmdbCompanyId))
+        ) {
+          const fallbackCo = franchise.tmdbCompanyId ?? null;
+          merged.tmdbCompanyId =
+            fallbackCo != null && deprecatedCoSet.has(String(fallbackCo))
+              ? null
+              : fallbackCo;
         }
-        if (!existing.banner) {
+        if (
+          !existing.banner ||
+          existing.banner === LEGACY_SHARED_FALLBACK_BANNER
+        ) {
           const { banner, logo } = await resolveBannerAndLogo(franchise);
           if (banner) merged.banner = banner;
           if (logo && !existing.logo) merged.logo = logo;
@@ -1563,11 +1707,27 @@ exports.getFranchiseContent = async (req, res) => {
 
     const pageNum = Math.max(1, Number(req.query.page) || 1);
     const search = (req.query.search || "").trim();
+    const type = ["movie", "tv"].includes(req.query.type)
+      ? req.query.type
+      : "all";
+    const sort = ["release", "title", "rating"].includes(req.query.sort)
+      ? req.query.sort
+      : "release";
+    const returnAll = req.query.all === "true";
+
     if (req.query.refresh === "true") {
       clearFranchiseCache(franchise);
     }
 
     let { results } = await getFranchiseItems(franchise);
+
+    // Remove duplicates
+    results = Array.from(
+      new Map(
+        results.map((item) => [`${item.media_type}-${item.id}`, item]),
+      ).values(),
+    );
+
     if (search) {
       const normalizedSearch = search.toLowerCase();
       results = results.filter((item) =>
@@ -1577,31 +1737,77 @@ exports.getFranchiseContent = async (req, res) => {
       );
     }
 
-    // Remove duplicates
-    results = Array.from(
-      new Map(
-        results.map((item) => [`${item.media_type}-${item.id}`, item]),
-      ).values(),
-    );
+    // Real counts across all pages (before applying the type filter)
+    const total = results.length;
+    const moviesCount = results.filter(
+      (item) => item.media_type === "movie",
+    ).length;
+    const tvShowsCount = results.filter(
+      (item) => item.media_type === "tv",
+    ).length;
 
-    // Sort newest first
+    // Filter by type on the server across all pages
+    if (type === "movie" || type === "tv") {
+      results = results.filter((item) => item.media_type === type);
+    }
+
+    // Sort on the server across all pages with deterministic tie-breakers
     results.sort((a, b) => {
+      if (sort === "title") {
+        const titleA = a.title || a.name || "";
+        const titleB = b.title || b.name || "";
+        const cmp = titleA.localeCompare(titleB);
+        if (cmp !== 0) return cmp;
+        return (a.id || 0) - (b.id || 0);
+      }
+
+      if (sort === "rating") {
+        const diff = (b.vote_average || 0) - (a.vote_average || 0);
+        if (diff !== 0) return diff;
+      }
+
       const dateA = a.release_date || a.first_air_date || "";
       const dateB = b.release_date || b.first_air_date || "";
-      if (!dateA && !dateB) return 0;
+      if (!dateA && !dateB) return (a.id || 0) - (b.id || 0);
       if (!dateA) return 1;
       if (!dateB) return -1;
-      return dateB.localeCompare(dateA);
+      const dateCmp = dateB.localeCompare(dateA);
+      if (dateCmp !== 0) return dateCmp;
+      const titleCmp = (a.title || a.name || "").localeCompare(
+        b.title || b.name || "",
+      );
+      if (titleCmp !== 0) return titleCmp;
+      return (a.id || 0) - (b.id || 0);
     });
 
-    const fullMovies = results.filter((item) => item.media_type === "movie");
-    const fullTvShows = results.filter((item) => item.media_type === "tv");
-    const totalPages = Math.ceil(results.length / PAGE_SIZE);
+    const filteredTotal = results.length;
+
+    if (returnAll) {
+      const allRated = await addWatchHubRatings(results);
+      return res.status(200).json({
+        franchise: {
+          id: franchise._id,
+          name: franchise.name,
+          slug: franchise.slug,
+          sourceType: franchise.sourceType,
+        },
+        total,
+        filteredTotal,
+        movies: moviesCount,
+        tvShows: tvShowsCount,
+        page: 1,
+        totalPages: filteredTotal > 0 ? 1 : 0,
+        hasMore: false,
+        results: allRated,
+      });
+    }
+
+    const totalPages = Math.ceil(filteredTotal / PAGE_SIZE);
     const start = (pageNum - 1) * PAGE_SIZE;
     const pageResults = await addWatchHubRatings(
       results.slice(start, start + PAGE_SIZE),
     );
-    const hasMore = pageNum * PAGE_SIZE < results.length;
+    const hasMore = pageNum * PAGE_SIZE < filteredTotal;
 
     res.status(200).json({
       franchise: {
@@ -1610,9 +1816,10 @@ exports.getFranchiseContent = async (req, res) => {
         slug: franchise.slug,
         sourceType: franchise.sourceType,
       },
-      total: results.length,
-      movies: fullMovies.length,
-      tvShows: fullTvShows.length,
+      total,
+      filteredTotal,
+      movies: moviesCount,
+      tvShows: tvShowsCount,
       page: pageNum,
       totalPages,
       hasMore,
@@ -2353,7 +2560,7 @@ exports.buildFranchiseDraft = async (req, res) => {
 
     const proposedKwIds = proposedKeywords.map((k) => k.id);
     if (proposedKwIds.length > 0) {
-      for (let page = 1; page <= MAX_DISCOVER_PAGES; page += 1) {
+      for (let page = 1; page <= MAX_DRAFT_PREVIEW_PAGES; page += 1) {
         const params = {
           with_keywords: proposedKwIds.join("|"),
           sort_by: "popularity.desc",
@@ -2537,6 +2744,13 @@ exports.updateFranchiseSources = async (req, res) => {
     }
 
     const { add = {}, remove = {} } = req.body || {};
+    const numericFields = new Set([
+      "tmdbCollectionIds",
+      "tmdbKeywordIds",
+      "tmdbCompanyIds",
+      "tmdbMovieIds",
+      "tmdbTvIds",
+    ]);
     const arrayFields = [
       "tmdbCollectionIds",
       "tmdbKeywordIds",
@@ -2549,12 +2763,59 @@ exports.updateFranchiseSources = async (req, res) => {
       "keywords",
     ];
 
+    const normalizeValues = (field, values) => {
+      if (!Array.isArray(values)) return [];
+      if (numericFields.has(field)) {
+        return values.map((v) => Number(v)).filter((v) => Number.isFinite(v));
+      }
+      return values
+        .map((v) => String(v ?? "").trim())
+        .filter(Boolean);
+    };
+
+    const removedDefaultIds = {};
+    const existingRemoved = franchise.removedDefaultIds || {};
+
     for (const field of arrayFields) {
-      const current = Array.isArray(franchise[field]) ? [...franchise[field]] : [];
-      const toAdd = Array.isArray(add[field]) ? add[field] : [];
-      const toRemove = new Set(Array.isArray(remove[field]) ? remove[field] : []);
-      const next = unionArrays(current, toAdd).filter((item) => !toRemove.has(item));
+      const current = normalizeValues(field, franchise[field]);
+      const toAdd = normalizeValues(field, add[field]);
+      const toAddSet = new Set(toAdd);
+      const toRemove = new Set(normalizeValues(field, remove[field]));
+      const next = unionArrays(current, toAdd).filter(
+        (item) => !toRemove.has(item),
+      );
       franchise[field] = next;
+
+      // Record removed IDs so merge seeding won't re-add them.
+      // Manually re-adding an ID clears it from removedDefaultIds.
+      const prevRemoved = normalizeValues(field, existingRemoved[field]);
+      removedDefaultIds[field] = unionArrays(
+        prevRemoved.filter((item) => !toAddSet.has(item)),
+        Array.from(toRemove),
+      );
+
+      // Keep legacy singular ID fields consistent if a removed ID matched them
+      if (field === "tmdbCollectionIds" && franchise.tmdbCollectionId != null) {
+        if (toRemove.has(Number(franchise.tmdbCollectionId))) {
+          franchise.tmdbCollectionId = next[0] ?? null;
+        }
+      }
+      if (field === "tmdbCompanyIds" && franchise.tmdbCompanyId != null) {
+        if (toRemove.has(Number(franchise.tmdbCompanyId))) {
+          franchise.tmdbCompanyId = next[0] ?? null;
+        }
+      }
+    }
+
+    franchise.removedDefaultIds = removedDefaultIds;
+    franchise.markModified("removedDefaultIds");
+
+    // Drop any pending suggestions that were manually excluded
+    const excludedSet = new Set(franchise.excludeIds || []);
+    if (excludedSet.size > 0 && Array.isArray(franchise.pendingSuggestions)) {
+      franchise.pendingSuggestions = franchise.pendingSuggestions.filter(
+        (s) => !excludedSet.has(`${s.mediaType}-${s.tmdbId}`),
+      );
     }
 
     await franchise.save();
@@ -2571,6 +2832,26 @@ exports.updateFranchiseSources = async (req, res) => {
 PART 3 - GENERIC NEW-RELEASE WATCHER
 ============================================================
 */
+
+const escapeRegex = (str) =>
+  String(str).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const titleContainsWholeWord = (item, keyword) => {
+  const trimmed = String(keyword || "").trim();
+  if (!trimmed) return false;
+  const title =
+    item?.title ||
+    item?.name ||
+    item?.original_title ||
+    item?.original_name ||
+    "";
+  if (!title) return false;
+  const regex = new RegExp(
+    `(?<![\\p{L}\\p{N}])${escapeRegex(trimmed)}(?![\\p{L}\\p{N}])`,
+    "iu",
+  );
+  return regex.test(title);
+};
 
 const findNewReleases = async (franchise) => {
   const { results: currentItems } = await getFranchiseItems(franchise);
@@ -2594,24 +2875,81 @@ const findNewReleases = async (franchise) => {
   twelveMonthsAgo.setFullYear(twelveMonthsAgo.getFullYear() - 1);
   const minDateISO = twelveMonthsAgo.toISOString().slice(0, 10);
 
-  const candidates = new Map();
-  const addCandidate = (item, mediaType, source, applyPatterns) => {
+  const autoAddedMovies = new Map();
+  const autoAddedTv = new Map();
+  const pendingCandidates = new Map();
+
+  const recordAutoAdd = (item, mediaType, source) => {
     if (!item || !item.id) return;
-    const key = `${mediaType}-${item.id}`;
-    if (existingKeys.has(key) || excluded.has(key) || ignored.has(key)) return;
+    const numericId = Number(item.id);
+    if (!Number.isFinite(numericId)) return;
+    const key = `${mediaType}-${numericId}`;
+    if (excluded.has(key) || ignored.has(key)) return;
 
     const releaseDate = item.release_date || item.first_air_date || "";
     if (!releaseDate || releaseDate < minDateISO) return;
 
-    if (applyPatterns && !matchesTitlePatterns(item, includeRegexes, excludeRegexes)) {
+    if (!matchesTitlePatterns(item, includeRegexes, excludeRegexes)) {
       return;
     }
 
-    if (!candidates.has(key)) {
-      candidates.set(key, {
+    const existingIdList =
+      mediaType === "movie" ? franchise.tmdbMovieIds : franchise.tmdbTvIds;
+    const alreadyStored =
+      Array.isArray(existingIdList) &&
+      existingIdList.some((id) => Number(id) === numericId);
+    if (alreadyStored) return;
+
+    const targetMap = mediaType === "movie" ? autoAddedMovies : autoAddedTv;
+    if (!targetMap.has(numericId)) {
+      targetMap.set(numericId, {
         mediaType,
-        tmdbId: item.id,
-        title: item.title || item.name || item.original_title || item.original_name || "",
+        tmdbId: numericId,
+        title:
+          item.title ||
+          item.name ||
+          item.original_title ||
+          item.original_name ||
+          "",
+        year: releaseDate.slice(0, 4),
+        releaseDate,
+        source,
+      });
+    }
+  };
+
+  const addPendingCandidate = (item, mediaType, source) => {
+    if (!item || !item.id) return;
+    const numericId = Number(item.id);
+    if (!Number.isFinite(numericId)) return;
+    const key = `${mediaType}-${numericId}`;
+    if (
+      existingKeys.has(key) ||
+      excluded.has(key) ||
+      ignored.has(key) ||
+      (autoAddedMovies.has(numericId) && mediaType === "movie") ||
+      (autoAddedTv.has(numericId) && mediaType === "tv")
+    ) {
+      return;
+    }
+
+    const releaseDate = item.release_date || item.first_air_date || "";
+    if (!releaseDate || releaseDate < minDateISO) return;
+
+    if (!matchesTitlePatterns(item, includeRegexes, excludeRegexes)) {
+      return;
+    }
+
+    if (!pendingCandidates.has(key)) {
+      pendingCandidates.set(key, {
+        mediaType,
+        tmdbId: numericId,
+        title:
+          item.title ||
+          item.name ||
+          item.original_title ||
+          item.original_name ||
+          "",
         year: releaseDate.slice(0, 4),
         posterPath: item.poster_path || null,
         releaseDate,
@@ -2622,96 +2960,134 @@ const findNewReleases = async (franchise) => {
     }
   };
 
-  // (a) Re-fetch collections
+  // (a) Re-fetch collections (structured source -> auto-add passing matches)
   const colIds = unionArrays(
     franchise.tmdbCollectionIds,
     franchise.tmdbCollectionId != null ? [franchise.tmdbCollectionId] : [],
   ).filter((id) => id != null);
 
   const cols = await inBatches(colIds, 5, (id) =>
-    fetchFromTMDBWithRetry(`/collection/${id}`),
+    fetchFromTMDBWithRetry(`/collection/${id}`, {}, 3),
   );
   for (const res of cols) {
     for (const part of res.data?.parts || []) {
-      addCandidate(part, "movie", `collection:${res.data?.name || ""}`, false);
+      recordAutoAdd(part, "movie", `collection:${res.data?.name || ""}`);
     }
   }
 
-  // (b) Keyword and company discover sorted by release date desc
-  const kwIds = (Array.isArray(franchise.tmdbKeywordIds) ? franchise.tmdbKeywordIds : []).filter(
-    (id) => id != null,
-  );
+  // (b) Keyword and company discover across ALL result pages (structured -> auto-add)
+  const kwIds = (
+    Array.isArray(franchise.tmdbKeywordIds) ? franchise.tmdbKeywordIds : []
+  ).filter((id) => id != null);
   const coIds = unionArrays(
     franchise.tmdbCompanyIds,
     franchise.tmdbCompanyId != null ? [franchise.tmdbCompanyId] : [],
   ).filter((id) => id != null);
 
-  if (kwIds.length > 0) {
-    const [mRes, tRes] = await Promise.all([
-      fetchFromTMDBWithRetry("/discover/movie", {
-        with_keywords: kwIds.join("|"),
-        sort_by: "primary_release_date.desc",
-        "primary_release_date.gte": minDateISO,
-        include_adult: false,
-        page: 1,
+  const scanStructuredDiscover = async (source, baseParams) => {
+    const [movieRes, tvRes] = await Promise.all([
+      fetchAllDiscoverPages({
+        endpoint: "/discover/movie",
+        mediaType: "movie",
+        paramsBase: {
+          ...baseParams,
+          sort_by: "primary_release_date.desc",
+          "primary_release_date.gte": minDateISO,
+          include_adult: false,
+        },
+        maxPages: MAX_DISCOVER_PAGES,
+        includeRegexes,
+        excludeRegexes,
+        type: source,
+        label: franchise.slug,
       }),
-      fetchFromTMDBWithRetry("/discover/tv", {
-        with_keywords: kwIds.join("|"),
-        sort_by: "first_air_date.desc",
-        "first_air_date.gte": minDateISO,
-        include_adult: false,
-        page: 1,
+      fetchAllDiscoverPages({
+        endpoint: "/discover/tv",
+        mediaType: "tv",
+        paramsBase: {
+          ...baseParams,
+          sort_by: "first_air_date.desc",
+          "first_air_date.gte": minDateISO,
+          include_adult: false,
+        },
+        maxPages: MAX_DISCOVER_PAGES,
+        includeRegexes,
+        excludeRegexes,
+        type: source,
+        label: franchise.slug,
       }),
     ]);
-    for (const m of mRes.data?.results || []) addCandidate(m, "movie", "keyword_discover", true);
-    for (const t of tRes.data?.results || []) addCandidate(t, "tv", "keyword_discover", true);
-  }
 
-  if (coIds.length > 0) {
-    const baseCo = {
+    for (const m of movieRes.collected) recordAutoAdd(m, "movie", source);
+    for (const t of tvRes.collected) recordAutoAdd(t, "tv", source);
+  };
+
+  if (
+    franchise.requireKeywordWithCompany &&
+    coIds.length > 0 &&
+    kwIds.length > 0
+  ) {
+    await scanStructuredDiscover("company_keyword_and", {
       with_companies: coIds.join("|"),
-      include_adult: false,
-      page: 1,
-      ...(franchise.requireKeywordWithCompany && kwIds.length > 0
-        ? { with_keywords: kwIds.join("|") }
-        : {}),
-    };
-    const [mRes, tRes] = await Promise.all([
-      fetchFromTMDBWithRetry("/discover/movie", {
-        ...baseCo,
-        sort_by: "primary_release_date.desc",
-        "primary_release_date.gte": minDateISO,
-      }),
-      fetchFromTMDBWithRetry("/discover/tv", {
-        ...baseCo,
-        sort_by: "first_air_date.desc",
-        "first_air_date.gte": minDateISO,
-      }),
-    ]);
-    for (const m of mRes.data?.results || []) addCandidate(m, "movie", "company_discover", true);
-    for (const t of tRes.data?.results || []) addCandidate(t, "tv", "company_discover", true);
+      with_keywords: kwIds.join("|"),
+    });
+  } else {
+    if (kwIds.length > 0) {
+      await scanStructuredDiscover("keyword_discover", {
+        with_keywords: kwIds.join("|"),
+      });
+    }
+    if (coIds.length > 0) {
+      await scanStructuredDiscover("company_discover", {
+        with_companies: coIds.join("|"),
+      });
+    }
   }
 
-  // (c) Text search of franchise.keywords as low-confidence fallback
-  const textTerms = (Array.isArray(franchise.keywords) ? franchise.keywords : [])
+  // Persist auto-added matches from collection, company, and keyword sources
+  const addedMovieIds = Array.from(autoAddedMovies.keys());
+  const addedTvIds = Array.from(autoAddedTv.keys());
+  if (addedMovieIds.length > 0) {
+    franchise.tmdbMovieIds = unionArrays(franchise.tmdbMovieIds, addedMovieIds);
+  }
+  if (addedTvIds.length > 0) {
+    franchise.tmdbTvIds = unionArrays(franchise.tmdbTvIds, addedTvIds);
+  }
+
+  // (c) Text search of franchise.keywords (1 page per keyword, whole-word title match)
+  // -> pendingSuggestions only (never auto-added)
+  const textTerms = (
+    Array.isArray(franchise.keywords) ? franchise.keywords : []
+  )
     .map((k) => String(k || "").trim())
-    .filter(Boolean)
-    .slice(0, 5);
+    .filter(Boolean);
 
   for (const term of textTerms) {
-    const [mRes, tRes] = await Promise.all([
-      fetchFromTMDBWithRetry("/search/movie", { query: term, include_adult: false }),
-      fetchFromTMDBWithRetry("/search/tv", { query: term, include_adult: false }),
+    const [movieResults, tvResults] = await Promise.all([
+      fetchAllSearchPages({
+        endpoint: "/search/movie",
+        query: term,
+        maxPages: 1,
+      }),
+      fetchAllSearchPages({
+        endpoint: "/search/tv",
+        query: term,
+        maxPages: 1,
+      }),
     ]);
-    for (const m of (mRes.data?.results || []).slice(0, 5)) {
-      addCandidate(m, "movie", "keyword_text_fallback", true);
+    for (const m of movieResults) {
+      if (titleContainsWholeWord(m, term)) {
+        addPendingCandidate(m, "movie", "keyword_text_fallback");
+      }
     }
-    for (const t of (tRes.data?.results || []).slice(0, 5)) {
-      addCandidate(t, "tv", "keyword_text_fallback", true);
+    for (const t of tvResults) {
+      if (titleContainsWholeWord(t, term)) {
+        addPendingCandidate(t, "tv", "keyword_text_fallback");
+      }
     }
   }
 
-  const top20 = Array.from(candidates.values())
+  const top20 = Array.from(pendingCandidates.values())
     .sort((a, b) => {
       if (b._popularity !== a._popularity) return b._popularity - a._popularity;
       return b.releaseDate.localeCompare(a.releaseDate);
@@ -2722,7 +3098,18 @@ const findNewReleases = async (franchise) => {
   franchise.pendingSuggestions = top20;
   franchise.lastScanAt = new Date();
   await franchise.save();
-  return top20;
+
+  if (addedMovieIds.length > 0 || addedTvIds.length > 0) {
+    clearFranchiseCache(franchise);
+  }
+
+  return {
+    added: {
+      movies: Array.from(autoAddedMovies.values()),
+      tv: Array.from(autoAddedTv.values()),
+    },
+    pendingSuggestions: top20,
+  };
 };
 
 exports.findNewReleases = findNewReleases;
@@ -2733,11 +3120,13 @@ exports.scanFranchiseReleases = async (req, res) => {
     if (!franchise) {
       return res.status(404).json({ message: "Franchise not found" });
     }
-    const suggestions = await findNewReleases(franchise);
+    const { added, pendingSuggestions } = await findNewReleases(franchise);
     res.status(200).json({
       slug: franchise.slug,
-      count: suggestions.length,
-      pendingSuggestions: suggestions,
+      addedCount: added.movies.length + added.tv.length,
+      added,
+      count: pendingSuggestions.length,
+      pendingSuggestions,
       lastScanAt: franchise.lastScanAt,
     });
   } catch (error) {
@@ -2799,8 +3188,22 @@ exports.approveFranchiseSuggestion = async (req, res) => {
 
     if (mediaType === "movie") {
       franchise.tmdbMovieIds = unionArrays(franchise.tmdbMovieIds, [numericId]);
+      if (Array.isArray(franchise.removedDefaultIds?.tmdbMovieIds)) {
+        franchise.removedDefaultIds.tmdbMovieIds =
+          franchise.removedDefaultIds.tmdbMovieIds.filter(
+            (id) => Number(id) !== numericId,
+          );
+        franchise.markModified("removedDefaultIds");
+      }
     } else {
       franchise.tmdbTvIds = unionArrays(franchise.tmdbTvIds, [numericId]);
+      if (Array.isArray(franchise.removedDefaultIds?.tmdbTvIds)) {
+        franchise.removedDefaultIds.tmdbTvIds =
+          franchise.removedDefaultIds.tmdbTvIds.filter(
+            (id) => Number(id) !== numericId,
+          );
+        franchise.markModified("removedDefaultIds");
+      }
     }
 
     franchise.pendingSuggestions = (franchise.pendingSuggestions || []).filter(
@@ -2857,7 +3260,13 @@ exports.runWeeklyReleaseScan = async () => {
   const franchises = await Franchise.find({ status: "active" });
   await inBatches(franchises, 3, async (franchise) => {
     try {
-      await findNewReleases(franchise);
+      const { added, pendingSuggestions } = await findNewReleases(franchise);
+      const addedCount = added.movies.length + added.tv.length;
+      if (addedCount > 0 || pendingSuggestions.length > 0) {
+        console.log(
+          `[cron:scan] "${franchise.slug}": auto-added ${addedCount}, pending ${pendingSuggestions.length}`,
+        );
+      }
     } catch (err) {
       console.error(`[cron:scan] Failed for "${franchise.slug}":`, err.message);
     }

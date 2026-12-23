@@ -4,6 +4,7 @@ import React, {
   useState,
   useEffect,
   useRef,
+  useCallback,
 } from "react";
 import API from "../Services/Axios_api";
 import axios from "axios";
@@ -33,6 +34,7 @@ export const MediaProvider = ({ children }) => {
   const [countriesCache, setCountriesCache] = useState([]);
   const [languagesCache, setLanguagesCache] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   const [homeSections, setHomeSections] = useState({
     trending: [],
@@ -339,7 +341,7 @@ export const MediaProvider = ({ children }) => {
     }
   };
 
-  const searchMedia = async (query, scope = {}) => {
+  const searchMedia = useCallback(async (query, scope = {}) => {
     if (searchAbortRef.current) {
       searchAbortRef.current.abort();
     }
@@ -347,6 +349,7 @@ export const MediaProvider = ({ children }) => {
     const trimmed = (query || "").trim();
     if (!trimmed) {
       setSearchResults([]);
+      setSearchLoading(false);
       return;
     }
 
@@ -354,8 +357,7 @@ export const MediaProvider = ({ children }) => {
     searchAbortRef.current = controller;
     const requestId = ++searchRequestIdRef.current;
 
-    // Clear stale results from the previous query immediately
-    setSearchResults([]);
+    setSearchLoading(true);
 
     try {
       const params = { query: trimmed };
@@ -371,21 +373,30 @@ export const MediaProvider = ({ children }) => {
 
       if (requestId === searchRequestIdRef.current) {
         setSearchResults(res.data || []);
+        setSearchLoading(false);
       }
     } catch (err) {
       if (axios.isCancel(err) || err.code === "ERR_CANCELED") return;
       if (requestId === searchRequestIdRef.current) {
         setSearchResults([]);
+        setSearchLoading(false);
       }
     }
-  };
+  }, []);
 
   const fetchHomeSections = async (type = currentType) => {
     try {
       setHomeLoading(true);
       setError(null);
+      let region = "IN";
+      try {
+        const savedLocation = JSON.parse(
+          localStorage.getItem("watchhub_user_location") || "{}",
+        );
+        if (savedLocation.countryCode) region = savedLocation.countryCode;
+      } catch {}
       const res = await API.get("/media/home-sections", {
-        params: { type },
+        params: { type, region },
       });
       setHomeSections(res.data || {});
     } catch (err) {
@@ -448,6 +459,7 @@ export const MediaProvider = ({ children }) => {
         fetchExploreCategory,
         searchMedia,
         searchResults,
+        searchLoading,
         results,
         page,
         homeSections,

@@ -22,6 +22,13 @@ const WatchHubWatchlistSchema = new mongoose.Schema(
       index: true,
     },
 
+    tmdbType: {
+      type: String,
+      enum: ["movie", "tv"],
+      default: null,
+      index: true,
+    },
+
     title: {
       type: String,
       required: true,

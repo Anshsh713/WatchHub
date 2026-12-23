@@ -517,14 +517,15 @@ export default function WatchList() {
               {upcoming.map((item) => (
                 <motion.div
                   key={`${item.mediaType}-${item.tmdbId}`}
-                  className="upcoming-watchlist-card"
-                  whileHover={{ y: -4 }}
+                  className="watchlist-card upcoming-watchlist-card"
+                  whileHover={{ y: -5, scale: 1.02 }}
+                  transition={{ duration: 0.3 }}
                 >
                   <Link
                     to={`/media/${item.mediaType}/${item.tmdbId}`}
                     className="upcoming-media-card-link"
                   >
-                    <div className="media-card upcoming-media-card">
+                    <div className="watchlist-poster-container upcoming-media-card">
                       {item.posterPath ? (
                         <img
                           src={`https://image.tmdb.org/t/p/w500${item.posterPath}`}
@@ -532,29 +533,38 @@ export default function WatchList() {
                           loading="lazy"
                         />
                       ) : (
-                        <div className="media-placeholder">No Image</div>
+                        <div className="watchlist-poster-placeholder">
+                          <span>🎬</span>
+                          <p>{item.title}</p>
+                        </div>
                       )}
 
                       {item.watchhub_rating && (
                         <WatchHubRatingPill item={item} />
                       )}
 
-                      <span className="upcoming-card-tag">
-                        {item.mediaType === "movie" ? "Movie" : "Series"}
-                      </span>
                       <span className="upcoming-release-badge">
                         {item.releaseStatus || "Release TBA"}
                       </span>
 
-                      <div className="media-info upcoming-media-info">
+                      <div className="watchlist-card-overlay upcoming-media-info">
                         <h4>{item.title}</h4>
-                        <div className="media-meta">
+                        <div className="watchlist-card-meta">
+                          <div className="watchlist-card-meta-details">
+                            {item.releaseDate && (
+                              <span>{item.releaseDate.split("-")[0]}</span>
+                            )}
+                            <span className="watchlist-media-type-tag">
+                              {item.mediaType === "movie"
+                                ? "Movie"
+                                : item.mediaType === "anime"
+                                  ? "Anime"
+                                  : "Series"}
+                            </span>
+                          </div>
                           {item.releaseDate && (
-                            <span>{item.releaseDate.split("-")[0]}</span>
-                          )}
-                          {item.releaseDate && (
-                            <span className="media-type-tag">
-                              {new Date(item.releaseDate).toLocaleDateString(
+                                <span className="upcoming-exact-date">
+                                  {new Date(`${String(item.releaseDate).slice(0, 10)}T00:00:00`).toLocaleDateString(
                                 "en-US",
                                 {
                                   month: "short",

@@ -98,6 +98,20 @@ const FranchiseSchema = new mongoose.Schema(
       default: [],
     },
 
+    // Tracks IDs explicitly removed by an admin so merge seeding does not re-add them.
+    // Manually re-adding an ID clears it from the matching array.
+    removedDefaultIds: {
+      tmdbCollectionIds: { type: [Number], default: [] },
+      tmdbKeywordIds: { type: [Number], default: [] },
+      tmdbCompanyIds: { type: [Number], default: [] },
+      tmdbMovieIds: { type: [Number], default: [] },
+      tmdbTvIds: { type: [Number], default: [] },
+      excludeIds: { type: [String], default: [] },
+      keywords: { type: [String], default: [] },
+      includeTitlePatterns: { type: [String], default: [] },
+      excludeTitlePatterns: { type: [String], default: [] },
+    },
+
     pendingSuggestions: {
       type: [
         {

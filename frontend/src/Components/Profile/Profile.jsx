@@ -1330,16 +1330,7 @@ export default function Profile() {
                             <div style={{ padding: "20px", textAlign: "center" }}>🎬</div>
                           )}
                           <span
-                            className="media-card-status-badge"
-                            style={{
-                              background:
-                                item.status === "completed"
-                                  ? "#22c55e"
-                                  : item.status === "watching"
-                                  ? "#f59e0b"
-                                  : "rgba(0,0,0,0.7)",
-                              color: item.status === "watching" ? "#000" : "#fff",
-                            }}
+                            className={`media-card-status-badge status-${item.status}`}
                           >
                             {item.status.replace(/_/g, " ")}
                           </span>

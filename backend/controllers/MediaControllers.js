@@ -81,6 +81,125 @@ exports.getMedia = async (req, res) => {
   }
 };
 
+const MOVIE_TO_TV = {
+  28: 10759,
+  12: 10759,
+  878: 10765,
+  14: 10765,
+  10752: 10768,
+};
+const TV_TO_MOVIE = {
+  10759: [28, 12],
+  10765: [878, 14],
+  10768: [10752],
+  10762: [10751],
+};
+const TV_GENRES = [18, 35, 80, 99, 9648, 10751, 37, 10759, 10765, 10768, 10762];
+
+const isAnimeItem = (item) => {
+  item.original_language === "ja" && (item.genre_ids || []).includes(16);
+};
+
+const getMoreLikeThis = async ({ details, mediaType, isAnime, similar }) => {
+  const genreIds = (details.genres || [])
+    .map((g) => g.id)
+    .filter((id) => id !== 16);
+  const movieGenres = [
+    ...new Set(
+      genreIds.flatMap((id) => TV_TO_MOVIE[id] || (id < 10759 ? [id] : [])),
+    ),
+  ].slice(0, 2);
+  const tvGenres = [
+    ...new Set(
+      genreIds
+        .map((id) => MOVIE_TO_TV[id] || id)
+        .filter((id) => TV_GENRES.includes(id)),
+    ),
+  ].slice(0, 2);
+  const safeFetch = async (endpoint, params) => {
+    try {
+      const data = await fetchFromTMDB(endpoint, params);
+      return data.results || [];
+    } catch {
+      return [];
+    }
+  };
+  const discover = (type, genres, extra = {}) =>
+    safeFetch(`/discover/${type}`, {
+      with_genres: genres,
+      sort_by: "popularity.desc",
+      "vote_count.gte": 50,
+      include_adult: false,
+      ...extra,
+    });
+
+  const language = isAnime ? "en" : details.original_language || "en";
+
+  const [recommended, movies, shows, anime] = await Promise.all([
+    safeFetch(`/${mediaType}/${details.id}/recommendations`),
+    movieGenres.length
+      ? discover("movie", movieGenres.join("|"), {
+          with_original_language: language,
+          without_genres: 16,
+        })
+      : [],
+    tvGenres.length
+      ? discover("tv", tvGenres.join("|"), {
+          with_original_language: language,
+          without_genres: 16,
+        })
+      : [],
+    discover("tv", tvGenres.length ? `16,${tvGenres[0]}` : "16", {
+      with_original_language: "ja",
+    }),
+  ]);
+
+  const toCard = (item, fallbackType) => {
+    const format = item.media_type || fallbackType;
+    return isAnimeItem(item)
+      ? { ...item, media_type: "anime", format }
+      : { ...item, media_type: format };
+  };
+
+  const own = (recommended.length ? recommended : similar).map((i) =>
+    toCard(i, mediaType),
+  );
+
+  const pools = {
+    movie: movies.map((i) => toCard(i, "movie")),
+    tv: shows.map((i) => toCard(i, "tv")),
+    anime: anime.map((i) => toCard(i, "tv")),
+  };
+
+  const ownKind = isAnime ? "anime" : mediaType;
+  pools[ownKind] = [
+    ...own.filter((i) => i.media_type === ownKind),
+    ...pools[ownKind],
+  ];
+
+  const seen = new Set([`${mediaType}-${details.id}`]);
+  const picked = [];
+
+  const take = (list, count) => {
+    for (const item of list) {
+      if (count <= 0 || picked.length >= 5) break;
+      const key = `${item.format || item.media_type}-${item.id}`;
+      if (seen.has(key) || !item.poster_path) continue;
+      seen.add(key);
+      picked.push(item);
+      count--;
+    }
+  };
+
+  take(pools[ownKind], 3);
+  Object.keys(pools)
+    .filter((kind) => kind !== ownKind)
+    .forEach((kind) => take(pools[kind], 1));
+  take(own, 5 - picked.length); // fill any gaps
+
+  return picked;
+};
+
 exports.getMediaDetails = async (req, res) => {
   try {
     const { id } = req.params;
@@ -91,7 +210,8 @@ exports.getMediaDetails = async (req, res) => {
     }
 
     const originalType = type;
-    let mediaType = type === "anime" ? (format === "movie" ? "movie" : "tv") : type;
+    let mediaType =
+      type === "anime" ? (format === "movie" ? "movie" : "tv") : type;
 
     let details;
     try {
@@ -212,6 +332,58 @@ exports.getMediaDetails = async (req, res) => {
       console.log("Similar titles not found");
     }
 
+    let relatedcontent = {
+      kind: null,
+      title: null,
+      results: [],
+    };
+
+    if (mediaType === "movie" && details.belongs_to_collection?.id) {
+      try {
+        const collection = await fetchFromTMDB(
+          `/collection/${details.belongs_to_collection.id}`,
+        );
+        const parts = (collection.parts || [])
+          .filter((movie) => movie.id !== details.id)
+          .sort((a, b) =>
+            (a.release_date || "").localeCompare(b.release_date || ""),
+          )
+          .map((movie) => ({ ...movie, media_type: "movie" }));
+
+        if (parts.length) {
+          relatedcontent = {
+            kind: "collection",
+            title: collection.name,
+            results: parts,
+          };
+        }
+      } catch (err) {
+        console.log("Collection not found:", err.message);
+      }
+    }
+
+    if (mediaType === "tv") {
+      const seasons = (details.seasons || []).filter((s) => s.season_number > 0);
+      if (seasons.length) {
+        relatedcontent = { kind: "seasons", title: "Seasons", results: seasons };
+      }
+    }
+
+    if (!relatedcontent.kind) {
+      relatedcontent = {
+        kind: "mixed",
+        title: "More Like This",
+        results: await getMoreLikeThis({
+          details,
+          mediaType,
+          isAnime:
+            originalType === "anime" ||
+            (originalLang === "ja" && details.genres?.some((g) => g.id === 16)),
+          similar: similar.results || [],
+        }),
+      };
+    }
+
     // Normalize keywords (movie vs tv difference)
     const keywordList = keywords.keywords || keywords.results || [];
 
@@ -252,7 +424,11 @@ exports.getMediaDetails = async (req, res) => {
       percent: Math.round((genreWeightMap[g.id] / totalWeight) * 100),
     }));
 
-    const targetRegion = (req.query.region || req.query.countryCode || "IN").toUpperCase();
+    const targetRegion = (
+      req.query.region ||
+      req.query.countryCode ||
+      "IN"
+    ).toUpperCase();
 
     let releaseDate = details.release_date || details.first_air_date || null;
     let isInTheatre = false;
@@ -361,6 +537,8 @@ exports.getMediaDetails = async (req, res) => {
       totalEpisodes,
       episodeRuntime,
       status,
+
+      relatedcontent,
 
       cast: credits.cast?.slice(0, 10) || [],
       crew: credits.crew || [],
@@ -718,7 +896,9 @@ exports.searchMedia = async (req, res) => {
       return res.json([]);
     }
 
-    const hasFilter = Boolean(genreId || category || countryCode || languageCode);
+    const hasFilter = Boolean(
+      genreId || category || countryCode || languageCode,
+    );
     const pagesToFetch = hasFilter ? [1, 2] : [1];
 
     const responses = await Promise.allSettled(
@@ -767,7 +947,8 @@ exports.searchMedia = async (req, res) => {
         results = results.filter(
           (item) =>
             (item.genre_ids?.includes(16) || item.genre_ids?.includes(10765)) &&
-            (item.original_language === "ja" || item.origin_country?.includes("JP")),
+            (item.original_language === "ja" ||
+              item.origin_country?.includes("JP")),
         );
       } else if (cat === "awards") {
         results = results.filter((item) => (item.vote_average || 0) >= 7.0);
@@ -802,7 +983,12 @@ exports.searchMedia = async (req, res) => {
   }
 };
 
-const normalizeSectionItems = (items, fallbackType = "movie", ratingMap = {}) => {
+const normalizeSectionItems = (
+  items,
+  fallbackType = "movie",
+  ratingMap = {},
+  regionalReleaseDates = {},
+) => {
   return (items || [])
     .filter((item) => item && (item.title || item.name) && item.poster_path)
     .map((item) => {
@@ -811,9 +997,18 @@ const normalizeSectionItems = (items, fallbackType = "movie", ratingMap = {}) =>
 
       return {
         ...item,
+        release_date:
+          regionalReleaseDates[String(item.id)] ||
+          item.release_date ||
+          item.first_air_date ||
+          null,
         media_type:
           item.media_type ||
-          (item.first_air_date ? "tv" : item.release_date ? "movie" : fallbackType),
+          (item.first_air_date
+            ? "tv"
+            : item.release_date
+              ? "movie"
+              : fallbackType),
         watchhub_rating: ratingInfo,
       };
     });
@@ -822,7 +1017,12 @@ const normalizeSectionItems = (items, fallbackType = "movie", ratingMap = {}) =>
 exports.getHomeSections = async (req, res) => {
   try {
     const { type = "all" } = req.query;
-    const cacheKey = `home_sections_${type}`;
+    const targetRegion = (
+      req.query.region ||
+      req.query.countryCode ||
+      "IN"
+    ).toUpperCase();
+    const cacheKey = `home_sections_${type}_${targetRegion}`;
     const now = Date.now();
 
     if (memCache[cacheKey] && memCache[cacheKey].expiry > now) {
@@ -834,13 +1034,17 @@ exports.getHomeSections = async (req, res) => {
       type === "movie"
         ? "/trending/movie/day"
         : type === "tv"
-        ? "/trending/tv/day"
-        : type === "anime"
-        ? "/discover/tv"
-        : "/trending/all/day";
+          ? "/trending/tv/day"
+          : type === "anime"
+            ? "/discover/tv"
+            : "/trending/all/day";
     const trendingParams =
       type === "anime"
-        ? { with_genres: 16, with_original_language: "ja", sort_by: "popularity.desc" }
+        ? {
+            with_genres: 16,
+            with_original_language: "ja",
+            sort_by: "popularity.desc",
+          }
         : {};
 
     // 2. Top Rated
@@ -848,10 +1052,10 @@ exports.getHomeSections = async (req, res) => {
       type === "movie"
         ? "/movie/top_rated"
         : type === "tv"
-        ? "/tv/top_rated"
-        : type === "anime"
-        ? "/discover/tv"
-        : "/movie/top_rated";
+          ? "/tv/top_rated"
+          : type === "anime"
+            ? "/discover/tv"
+            : "/movie/top_rated";
     const topRatedParams =
       type === "anime"
         ? {
@@ -867,10 +1071,10 @@ exports.getHomeSections = async (req, res) => {
       type === "movie"
         ? "/trending/movie/week"
         : type === "tv"
-        ? "/trending/tv/week"
-        : type === "anime"
-        ? "/discover/tv"
-        : "/trending/all/week";
+          ? "/trending/tv/week"
+          : type === "anime"
+            ? "/discover/tv"
+            : "/trending/all/week";
     const popWeekParams =
       type === "anime"
         ? {
@@ -887,19 +1091,19 @@ exports.getHomeSections = async (req, res) => {
       type === "tv"
         ? "/discover/tv"
         : type === "anime"
-        ? "/discover/tv"
-        : "/movie/upcoming";
+          ? "/discover/tv"
+          : "/movie/upcoming";
     const upcomingParams =
       type === "tv"
         ? { "first_air_date.gte": todayStr, sort_by: "popularity.desc" }
         : type === "anime"
-        ? {
-            with_genres: 16,
-            with_original_language: "ja",
-            "first_air_date.gte": todayStr,
-            sort_by: "popularity.desc",
-          }
-        : {};
+          ? {
+              with_genres: 16,
+              with_original_language: "ja",
+              "first_air_date.gte": todayStr,
+              sort_by: "popularity.desc",
+            }
+          : {};
 
     // 5. Hidden Gems
     const gemEp =
@@ -960,39 +1164,30 @@ exports.getHomeSections = async (req, res) => {
             sort_by: "popularity.desc",
           }
         : type === "anime"
-        ? {
-            with_genres: 16,
-            with_original_language: "ja",
-            sort_by: "popularity.desc",
-            page: 3,
-          }
-        : {
-            with_watch_providers: "283",
-            watch_region: "IN",
-            sort_by: "popularity.desc",
-          };
+          ? {
+              with_genres: 16,
+              with_original_language: "ja",
+              sort_by: "popularity.desc",
+              page: 3,
+            }
+          : {
+              with_watch_providers: "283",
+              watch_region: "IN",
+              sort_by: "popularity.desc",
+            };
 
-    const [
-      tRes,
-      trRes,
-      pwRes,
-      uRes,
-      hgRes,
-      nRes,
-      jhRes,
-      pRes,
-      cRes,
-    ] = await Promise.allSettled([
-      fetchFromTMDB(trendingEp, trendingParams),
-      fetchFromTMDB(topRatedEp, topRatedParams),
-      fetchFromTMDB(popWeekEp, popWeekParams),
-      fetchFromTMDB(upcomingEp, upcomingParams),
-      fetchFromTMDB(gemEp, gemParams),
-      fetchFromTMDB(netflixEp, netflixParams),
-      fetchFromTMDB(hotstarEp, hotstarParams),
-      fetchFromTMDB(primeEp, primeParams),
-      fetchFromTMDB(crEp, crParams),
-    ]);
+    const [tRes, trRes, pwRes, uRes, hgRes, nRes, jhRes, pRes, cRes] =
+      await Promise.allSettled([
+        fetchFromTMDB(trendingEp, trendingParams),
+        fetchFromTMDB(topRatedEp, topRatedParams),
+        fetchFromTMDB(popWeekEp, popWeekParams),
+        fetchFromTMDB(upcomingEp, upcomingParams),
+        fetchFromTMDB(gemEp, gemParams),
+        fetchFromTMDB(netflixEp, netflixParams),
+        fetchFromTMDB(hotstarEp, hotstarParams),
+        fetchFromTMDB(primeEp, primeParams),
+        fetchFromTMDB(crEp, crParams),
+      ]);
 
     const allRawItems = [
       ...(tRes.status === "fulfilled" ? tRes.value.results || [] : []),
@@ -1006,7 +1201,82 @@ exports.getHomeSections = async (req, res) => {
       ...(cRes.status === "fulfilled" ? cRes.value.results || [] : []),
     ];
 
+    const upcomingRawItems =
+      uRes.status === "fulfilled" ? uRes.value.results || [] : [];
+    const upcomingRegionalItems = await Promise.all(
+      upcomingRawItems.slice(0, 20).map(async (item) => {
+        if (type === "tv" || type === "anime" || item.media_type === "tv") {
+          return item;
+        }
+
+        try {
+          const releaseDates = await fetchFromTMDB(
+            `/movie/${item.id}/release_dates`,
+          );
+          const targetRelease =
+            releaseDates.results?.find(
+              (entry) => entry.iso_3166_1 === targetRegion,
+            ) ||
+            releaseDates.results?.find((entry) => entry.iso_3166_1 === "IN") ||
+            releaseDates.results?.find((entry) => entry.iso_3166_1 === "US") ||
+            releaseDates.results?.[0];
+          const theatricalDate =
+            targetRelease?.release_dates
+              ?.find((release) => [1, 2, 3].includes(release.type))
+              ?.release_date?.split("T")[0] || null;
+
+          return theatricalDate
+            ? {
+                ...item,
+                release_date: theatricalDate,
+              }
+            : item;
+        } catch {
+          return item;
+        }
+      }),
+    );
+
     const ratingMap = await getWatchHubRatingMap(allRawItems);
+    const regionalReleaseDates = {};
+    const uniqueMovieIds = [
+      ...new Set(
+        allRawItems
+          .filter(
+            (item) =>
+              item &&
+              (item.media_type === "movie" ||
+                (!item.first_air_date &&
+                  (item.media_type !== "tv" || item.title))),
+          )
+          .map((item) => item.id)
+          .filter(Boolean),
+      ),
+    ].slice(0, 80);
+
+    await Promise.all(
+      uniqueMovieIds.map(async (movieId) => {
+        try {
+          const releaseDates = await fetchFromTMDB(
+            `/movie/${movieId}/release_dates`,
+          );
+          const targetRelease =
+            releaseDates.results?.find(
+              (entry) => entry.iso_3166_1 === targetRegion,
+            ) ||
+            releaseDates.results?.find((entry) => entry.iso_3166_1 === "IN") ||
+            releaseDates.results?.find((entry) => entry.iso_3166_1 === "US") ||
+            releaseDates.results?.[0];
+          const theatricalDate =
+            targetRelease?.release_dates
+              ?.find((release) => [1, 2, 3].includes(release.type))
+              ?.release_date?.split("T")[0] || null;
+          if (theatricalDate) {
+            regionalReleaseDates[String(movieId)] = theatricalDate;
+          }
+        } catch {}
+      }),
+    );
 
     const fallbackType = type === "anime" ? "tv" : type;
 
@@ -1014,47 +1284,56 @@ exports.getHomeSections = async (req, res) => {
       trending: normalizeSectionItems(
         tRes.status === "fulfilled" ? tRes.value.results : [],
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       topRated: normalizeSectionItems(
         trRes.status === "fulfilled" ? trRes.value.results : [],
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       popularThisWeek: normalizeSectionItems(
         pwRes.status === "fulfilled" ? pwRes.value.results : [],
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       upcoming: normalizeSectionItems(
-        uRes.status === "fulfilled" ? uRes.value.results : [],
+        upcomingRegionalItems,
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       hiddenGems: normalizeSectionItems(
         hgRes.status === "fulfilled" ? hgRes.value.results : [],
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       netflix: normalizeSectionItems(
         nRes.status === "fulfilled" ? nRes.value.results : [],
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       jiohotstar: normalizeSectionItems(
         jhRes.status === "fulfilled" ? jhRes.value.results : [],
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       prime: normalizeSectionItems(
         pRes.status === "fulfilled" ? pRes.value.results : [],
         fallbackType,
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
       crunchyroll: normalizeSectionItems(
         cRes.status === "fulfilled" ? cRes.value.results : [],
         "tv",
-        ratingMap
+        ratingMap,
+        regionalReleaseDates,
       ),
     };
 
@@ -1069,4 +1348,3 @@ exports.getHomeSections = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch home sections" });
   }
 };
-

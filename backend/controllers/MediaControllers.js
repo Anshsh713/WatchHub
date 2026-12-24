@@ -6,6 +6,63 @@ const {
 
 const memCache = {};
 
+const releaseCache = {};
+
+const cachedTMDB = (endpoint) => {
+  const hit = releaseCache[endpoint];
+  if (hit && hit.expiry > Date.now()) return hit.promise;
+
+  const promise = fetchFromTMDB(endpoint).catch((err) => {
+    delete releaseCache[endpoint];
+    throw err;
+  });
+  releaseCache[endpoint] = { promise, expiry: Date.now() + 60 * 60 * 1000 };
+  return promise;
+};
+
+const pickRegionDate = (releaseDates, region, fallback) => {
+  const list =
+    releaseDates?.results?.find((r) => r.iso_3166_1 === region)
+      ?.release_dates || [];
+
+  for (const types of [[3, 2], [4], [1]]) {
+    const dates = list
+      .filter((d) => types.includes(d.type) && d.release_date)
+      .map((d) => d.release_date.slice(0, 10))
+      .sort();
+    if (dates.length) return dates[0];
+  }
+  return fallback || null;
+};
+
+const addReleaseInfo = (items, region) => {
+  const today = new Date().toISOString().split("T")[0];
+
+  return Promise.all(
+    (items || []).map(async (item) => {
+      const isMovie = item.media_type !== "tv" && Boolean(item.title);
+      try {
+        if (isMovie) {
+          const data = await cachedTMDB(`/movie/${item.id}/release_dates`);
+          return {
+            ...item,
+            release_date: pickRegionDate(data, region, item.release_date),
+          };
+        }
+        const details = await cachedTMDB(`/tv/${item.id}`);
+        const next = details.next_episode_to_air?.air_date;
+        return {
+          ...item,
+          release_date: item.first_air_date || null,
+          next_episode_date: next && next >= today ? next : null,
+        };
+      } catch {
+        return item;
+      }
+    }),
+  );
+};
+
 const isEmbeddable = async (key) => {
   try {
     const r = await fetch(
@@ -443,45 +500,26 @@ exports.getMediaDetails = async (req, res) => {
 
     // Strict rule: TV Shows and Anime series CANNOT have theatrical releases
     if (mediaType === "movie") {
-      let targetRelease = null;
-      if (releaseDates?.results) {
-        targetRelease =
-          releaseDates.results.find((r) => r.iso_3166_1 === targetRegion) ||
-          releaseDates.results.find((r) => r.iso_3166_1 === "IN") ||
-          releaseDates.results.find((r) => r.iso_3166_1 === "US") ||
-          releaseDates.results[0];
-      }
-
-      const theatricalList =
-        targetRelease?.release_dates?.filter(
-          (d) => d.type === 2 || d.type === 3 || d.type === 1,
-        ) || [];
-
-      if (theatricalList.length > 0) {
-        theatricalReleaseDate =
-          theatricalList[0].release_date?.split("T")[0] || null;
-      }
-
-      if (theatricalReleaseDate) {
-        releaseDate = theatricalReleaseDate;
-      }
+      releaseDate = pickRegionDate(
+        releaseDates,
+        targetRegion,
+        details.release_date,
+      );
+      theatricalReleaseDate = releaseDate;
 
       if (releaseDate) {
-        const rDate = new Date(releaseDate);
-        const now = new Date();
-        const advanceBookingOpen = new Date(
-          now.getTime() + 7 * 24 * 60 * 60 * 1000,
-        );
-        const theatricalClosed = new Date(
-          now.getTime() - 45 * 24 * 60 * 60 * 1000,
-        );
-
-        // Active in theatre if within the theatrical run window (-45 days to +7 days advance booking)
-        isInTheatre = rDate <= advanceBookingOpen && rDate >= theatricalClosed;
-        isUpcomingInTheatre =
-          rDate > now &&
-          rDate <= new Date(now.getTime() + 120 * 24 * 60 * 60 * 1000);
+        const days =
+          (new Date(`${releaseDate}T00:00:00`) - Date.now()) / 86400000;
+        isInTheatre = days <= 7 && days >= -45;
+        isUpcomingInTheatre = days > 0 && days <= 120;
       }
+    }
+
+    if (relatedcontent.kind !== "seasons") {
+      relatedcontent.results = await addReleaseInfo(
+        relatedcontent.results,
+        targetRegion,
+      );
     }
 
     let duration = null;
@@ -519,6 +557,7 @@ exports.getMediaDetails = async (req, res) => {
       name: details.title || details.name,
       overview: details.overview,
       tmdb_rating: details.vote_average,
+      nextEpisodeDate: details.next_episode_to_air?.air_date || null,
 
       images: {
         poster: details.poster_path,
@@ -1020,10 +1059,10 @@ const normalizeSectionItems = (
     });
 };
 
-const getCountrySection = async (req, res) => {
-  const { type = "all", section } = req.query;
+const getRowSection = async (req, res) => {
+  const { type = "all", section, scope = "global" } = req.query;
   const region = (req.query.region || "IN").toUpperCase();
-  const cacheKey = `home_sections_country_${section}_${type}_${region}`;
+  const cacheKey = `home_sections_row_${section}_${type}_${scope}_${region}`;
 
   if (memCache[cacheKey]?.expiry > Date.now()) {
     return res.json(memCache[cacheKey].data);
@@ -1031,23 +1070,105 @@ const getCountrySection = async (req, res) => {
 
   const day = (offset) =>
     new Date(Date.now() + offset * 86400000).toISOString().split("T")[0];
+  const isLocal = scope === "country";
 
-  const paramsFor = (media) => {
-    const dateKey =
-      media === "movie" ? "primary_release_date" : "first_air_date";
+  let kinds = type === "all" ? ["movie", "tv"] : [type];
+  if (section === "inTheatres") kinds = ["movie"];
+  if (section === "newOnOtt" && type === "all") kinds = ["tv", "anime"];
+
+  const theme = section?.startsWith("seasonal-") ? section.slice(9) : null;
+  const keywordNames = {
+    christmas: "christmas",
+    newyear: "new year's eve",
+    valentine: "valentine's day",
+    halloween: "halloween",
+  };
+  let keywordId;
+
+  if (keywordNames[theme]) {
+    try {
+      const found = await fetchFromTMDB("/search/keyword", {
+        query: keywordNames[theme],
+      });
+      keywordId = found.results?.[0]?.id;
+    } catch {}
+    if (!keywordId) {
+      return res.status(500).json({ message: "Failed to fetch season" });
+    }
+  }
+
+  const paramsFor = (kind) => {
+    if (theme) {
+      const genres = {
+        winter: ["10751|14", "10751|10765", "16,10765"],
+        spring: ["10749|35", "35", "16,35"],
+        summer: ["12|28", "10759", "16,10759"],
+        monsoon: ["10749|9648", "9648|18", "16,18"],
+        autumn: ["9648|53", "9648|80", "16,9648"],
+        holi: ["35|10751", "35|10751", "16,35"],
+        diwali: ["10751|35", "10751|35", "16,10751"],
+      };
+      const index = ["movie", "tv", "anime"].indexOf(kind);
+      if (!keywordId && !genres[theme]) return null;
+
+      return {
+        sort_by: "popularity.desc",
+        include_adult: false,
+        "vote_count.gte": 20,
+        ...(keywordId
+          ? { with_keywords: keywordId }
+          : { with_genres: genres[theme][index] }),
+        ...(["holi", "diwali"].includes(theme)
+          ? { with_original_language: "hi" }
+          : {}),
+        ...(kind === "anime"
+          ? {
+              with_original_language: "ja",
+              with_genres: keywordId ? 16 : genres[theme][2],
+            }
+          : {}),
+      };
+    }
+
+    const isMovie = kind === "movie";
+    const dateKey = isMovie ? "primary_release_date" : "first_air_date";
+    const anime =
+      kind === "anime"
+        ? { with_genres: 16, with_original_language: "ja" }
+        : {};
     const platform = (ids) => ({
       with_watch_providers: ids,
       watch_region: region,
     });
 
     const options = {
-      trending:
-        media === "movie"
-          ? { [`${dateKey}.gte`]: day(-120), [`${dateKey}.lte`]: day(0) }
-          : { "first_air_date.gte": day(-30), "first_air_date.lte": day(0) },
+      trending: isMovie
+        ? { [`${dateKey}.gte`]: day(-120), [`${dateKey}.lte`]: day(0) }
+        : { "first_air_date.gte": day(-30), "first_air_date.lte": day(0) },
       topRated: { sort_by: "vote_average.desc", "vote_count.gte": 100 },
-      popularThisWeek: {},
-      upcoming: { [`${dateKey}.gte`]: day(1) },
+      newThisWeek: { [`${dateKey}.gte`]: day(-7), [`${dateKey}.lte`]: day(0) },
+      upcoming: {
+        [`${dateKey}.gte`]: day(1),
+        sort_by: isMovie
+          ? "primary_release_date.asc"
+          : "first_air_date.asc",
+      },
+      inTheatres: {
+        region,
+        with_release_type: "2|3",
+        "release_date.gte": day(-45),
+        "release_date.lte": day(0),
+      },
+      newOnOtt: {
+        "first_air_date.gte": day(-14),
+        "first_air_date.lte": day(0),
+        ...(kind === "tv"
+          ? { without_genres: "16,10763,10764,10766,10767" }
+          : {}),
+        ...(isLocal
+          ? { watch_region: region, with_watch_monetization_types: "flatrate" }
+          : {}),
+      },
       hiddenGems: {
         sort_by: "vote_average.desc",
         "vote_average.gte": 7,
@@ -1061,22 +1182,29 @@ const getCountrySection = async (req, res) => {
 
     if (!options[section]) return null;
 
+    const byOrigin = isLocal && !["inTheatres", "newOnOtt"].includes(section);
+
     return {
-      with_origin_country: region,
       sort_by: "popularity.desc",
       include_adult: false,
+      ...(byOrigin ? { with_origin_country: region } : {}),
+      ...anime,
       ...options[section],
     };
   };
 
-  const kinds = type === "movie" || type === "tv" ? [type] : ["movie", "tv"];
   if (!paramsFor(kinds[0])) {
     return res.status(400).json({ message: "Invalid section" });
   }
 
   try {
     const responses = await Promise.allSettled(
-      kinds.map((kind) => fetchFromTMDB(`/discover/${kind}`, paramsFor(kind))),
+      kinds.map((kind) =>
+        fetchFromTMDB(
+          `/discover/${kind === "movie" ? "movie" : "tv"}`,
+          paramsFor(kind),
+        ),
+      ),
     );
 
     if (responses.every((r) => r.status === "rejected")) {
@@ -1089,18 +1217,28 @@ const getCountrySection = async (req, res) => {
         : [],
     );
 
-    // alternate movie / tv
     let items = Array.from(
       { length: Math.max(...lists.map((l) => l.length)) },
       (_, i) => lists.map((l) => l[i]),
     )
       .flat()
-      .filter(Boolean);
+      .filter(Boolean)
+      .slice(0, 20);
 
+    items = await addReleaseInfo(items, region);
+
+    const today = day(0);
+    const dateOf = (x) =>
+      x.next_episode_date || x.release_date || x.first_air_date || "";
+
+    if (section === "upcoming") {
+      items = items
+        .filter((x) => dateOf(x) > today)
+        .sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+    }
     if (section === "topRated" || section === "hiddenGems") {
       items.sort((a, b) => b.vote_average - a.vote_average);
     }
-    items = items.slice(0, 20);
 
     const ratingMap = await getWatchHubRatingMap(items);
     const data = normalizeSectionItems(items, "movie", ratingMap);
@@ -1108,13 +1246,13 @@ const getCountrySection = async (req, res) => {
     memCache[cacheKey] = { data, expiry: Date.now() + 5 * 60 * 1000 };
     res.json(data);
   } catch (error) {
-    console.error("Country section error:", error.message);
-    res.status(500).json({ message: "Failed to fetch country section" });
+    console.error("Row section error:", error.message);
+    res.status(500).json({ message: "Failed to fetch section" });
   }
 };
 
 exports.getHomeSections = async (req, res) => {
-  if (req.query.scope === "country") return getCountrySection(req, res);
+  if (req.query.section) return getRowSection(req, res);
   try {
     const { type = "all" } = req.query;
     const targetRegion = (
@@ -1301,141 +1439,38 @@ exports.getHomeSections = async (req, res) => {
       ...(cRes.status === "fulfilled" ? cRes.value.results || [] : []),
     ];
 
-    const upcomingRawItems =
-      uRes.status === "fulfilled" ? uRes.value.results || [] : [];
-    const upcomingRegionalItems = await Promise.all(
-      upcomingRawItems.slice(0, 20).map(async (item) => {
-        if (type === "tv" || type === "anime" || item.media_type === "tv") {
-          return item;
-        }
-
-        try {
-          const releaseDates = await fetchFromTMDB(
-            `/movie/${item.id}/release_dates`,
-          );
-          const targetRelease =
-            releaseDates.results?.find(
-              (entry) => entry.iso_3166_1 === targetRegion,
-            ) ||
-            releaseDates.results?.find((entry) => entry.iso_3166_1 === "IN") ||
-            releaseDates.results?.find((entry) => entry.iso_3166_1 === "US") ||
-            releaseDates.results?.[0];
-          const theatricalDate =
-            targetRelease?.release_dates
-              ?.find((release) => [1, 2, 3].includes(release.type))
-              ?.release_date?.split("T")[0] || null;
-
-          return theatricalDate
-            ? {
-                ...item,
-                release_date: theatricalDate,
-              }
-            : item;
-        } catch {
-          return item;
-        }
-      }),
-    );
-
     const ratingMap = await getWatchHubRatingMap(allRawItems);
-    const regionalReleaseDates = {};
-    const uniqueMovieIds = [
-      ...new Set(
-        allRawItems
-          .filter(
-            (item) =>
-              item &&
-              (item.media_type === "movie" ||
-                (!item.first_air_date &&
-                  (item.media_type !== "tv" || item.title))),
-          )
-          .map((item) => item.id)
-          .filter(Boolean),
-      ),
-    ].slice(0, 80);
-
-    await Promise.all(
-      uniqueMovieIds.map(async (movieId) => {
-        try {
-          const releaseDates = await fetchFromTMDB(
-            `/movie/${movieId}/release_dates`,
-          );
-          const targetRelease =
-            releaseDates.results?.find(
-              (entry) => entry.iso_3166_1 === targetRegion,
-            ) ||
-            releaseDates.results?.find((entry) => entry.iso_3166_1 === "IN") ||
-            releaseDates.results?.find((entry) => entry.iso_3166_1 === "US") ||
-            releaseDates.results?.[0];
-          const theatricalDate =
-            targetRelease?.release_dates
-              ?.find((release) => [1, 2, 3].includes(release.type))
-              ?.release_date?.split("T")[0] || null;
-          if (theatricalDate) {
-            regionalReleaseDates[String(movieId)] = theatricalDate;
-          }
-        } catch {}
-      }),
-    );
-
     const fallbackType = type === "anime" ? "tv" : type;
 
-    const sections = {
-      trending: normalizeSectionItems(
-        tRes.status === "fulfilled" ? tRes.value.results : [],
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
+    const names = [
+      "trending",
+      "topRated",
+      "popularThisWeek",
+      "upcoming",
+      "hiddenGems",
+      "netflix",
+      "jiohotstar",
+      "prime",
+      "crunchyroll",
+    ];
+    const settled = [tRes, trRes, pwRes, uRes, hgRes, nRes, jhRes, pRes, cRes];
+
+    const sections = Object.fromEntries(
+      await Promise.all(
+        settled.map(async (r, i) => {
+          const raw = r.status === "fulfilled" ? r.value.results || [] : [];
+          const dated = await addReleaseInfo(raw, targetRegion);
+          return [
+            names[i],
+            normalizeSectionItems(
+              dated,
+              names[i] === "crunchyroll" ? "tv" : fallbackType,
+              ratingMap,
+            ),
+          ];
+        }),
       ),
-      topRated: normalizeSectionItems(
-        trRes.status === "fulfilled" ? trRes.value.results : [],
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
-      ),
-      popularThisWeek: normalizeSectionItems(
-        pwRes.status === "fulfilled" ? pwRes.value.results : [],
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
-      ),
-      upcoming: normalizeSectionItems(
-        upcomingRegionalItems,
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
-      ),
-      hiddenGems: normalizeSectionItems(
-        hgRes.status === "fulfilled" ? hgRes.value.results : [],
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
-      ),
-      netflix: normalizeSectionItems(
-        nRes.status === "fulfilled" ? nRes.value.results : [],
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
-      ),
-      jiohotstar: normalizeSectionItems(
-        jhRes.status === "fulfilled" ? jhRes.value.results : [],
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
-      ),
-      prime: normalizeSectionItems(
-        pRes.status === "fulfilled" ? pRes.value.results : [],
-        fallbackType,
-        ratingMap,
-        regionalReleaseDates,
-      ),
-      crunchyroll: normalizeSectionItems(
-        cRes.status === "fulfilled" ? cRes.value.results : [],
-        "tv",
-        ratingMap,
-        regionalReleaseDates,
-      ),
-    };
+    );
 
     memCache[cacheKey] = {
       data: sections,

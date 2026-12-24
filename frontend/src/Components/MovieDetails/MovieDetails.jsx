@@ -17,6 +17,7 @@ import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import { useMediaReviews } from "../../Context/MediaReviewsContext";
 import { getRatingConfig } from "../../utils/ratingConfig";
 import WatchHubRatingPill from "../Common/WatchHubRatingPill";
+import InterestedButton from "./InterestedButton/InterestedButton";
 
 const DEFAULT_PROFILE =
   "https://static.vecteezy.com/system/resources/previews/024/983/914/non_2x/simple-user-default-icon-free-png.png";
@@ -310,6 +311,13 @@ export default function MediaDetail() {
     );
   }
 
+  const releaseDate = mediaDetails.theatreStatus?.releaseDate;
+  const isUpcoming = releaseDate
+    ? releaseDate > today
+    : ["Rumored", "Planned", "In Production", "Post Production"].includes(
+        mediaDetails.status,
+      );
+
   const media_details = [
     { title: "Directed By", content: mediaDetails?.director || "N/A" },
     {
@@ -429,10 +437,33 @@ export default function MediaDetail() {
                 <Dot size={30} /> {mediaDetails.totalEpisodes} Episodes
               </>
             ) : null}
+            {mediaDetails.nextEpisodeDate >= today && (
+              <>
+                <Dot size={30} /> Next episode: {mediaDetails.nextEpisodeDate}
+              </>
+            )}
           </div>
           <div className="Name">
             <h1>{mediaDetails.name}</h1>
             <div className="media-actions-row">
+              {isUpcoming && (
+                <InterestedButton
+                  mediaId={id}
+                  tmdbType={
+                    effectiveType === "anime"
+                      ? mediaFormat === "movie"
+                        ? "movie"
+                        : "tv"
+                      : mediaDetails.totalSeasons == null
+                        ? "movie"
+                        : "tv"
+                  }
+                  mediaType={effectiveType}
+                  title={mediaDetails.name}
+                  posterPath={mediaDetails.images?.poster}
+                  releaseDate={releaseDate}
+                />
+              )}
               <WatchListButton
                 mediaId={id}
                 mediaType={effectiveType}
@@ -590,7 +621,11 @@ export default function MediaDetail() {
                 ? getRatingConfig(seasonRating.rating)
                 : null;
               const releaseDate =
-                item.release_date || item.first_air_date || "";
+                item.next_episode_date ||
+                item.air_date ||
+                item.release_date ||
+                item.first_air_date ||
+                "";
               const daysRemaining = getDaysUntilRelease(releaseDate);
               const isUpcoming =
                 daysRemaining !== null && daysRemaining >= 0;

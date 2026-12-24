@@ -1,6 +1,8 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { useMedia } from "../../Context/MediaContext";
 import { useWatchList } from "../../Context/WatchListContext";
+import { useLocationContext } from "../../Context/LocationContext";
+import { getSeason } from "../../utils/season";
 import HorizontalMediaList from "./HorizontalMediaList";
 import ScopedMediaRow from "./ScopedMediaRow";
 import { motion, AnimatePresence } from "framer-motion";
@@ -43,8 +45,17 @@ const JioHotstarLogo = ({ size = 18 }) => (
 );
 
 export default function Movies_Section() {
-  const { homeSections, homeLoading, error, setCurrentType, currentType } =
-    useMedia();
+  const {
+    homeSections,
+    homeLoading,
+    error,
+    setCurrentType,
+    currentType,
+    fetchHomeSections,
+  } = useMedia();
+  const { userLocation } = useLocationContext();
+  const season = getSeason(userLocation.countryCode);
+  const lastCountry = useRef(userLocation.countryCode);
 
   const {
     planToWatch,
@@ -88,6 +99,12 @@ export default function Movies_Section() {
     const savedType = localStorage.getItem("mediaType") || "all";
     handleChange(savedType);
   }, []);
+
+  useEffect(() => {
+    if (lastCountry.current === userLocation.countryCode) return;
+    lastCountry.current = userLocation.countryCode;
+    fetchHomeSections(currentType);
+  }, [userLocation.countryCode]);
 
   const handleChange = (type) => {
     setCurrentType(type);
@@ -166,6 +183,11 @@ export default function Movies_Section() {
             transition={{ duration: 0.3 }}
             className="home-sections-list"
           >
+            <ScopedMediaRow
+              section={`seasonal-${season.key}`}
+              title={season.title}
+              type={currentType}
+            />
             {(currentType === "tv" || currentType === "anime") && (
               <HorizontalMediaList
                 title={
@@ -194,6 +216,22 @@ export default function Movies_Section() {
               type={currentType}
               loading={loadingRecommendations}
             />
+            {(currentType === "all" || currentType === "movie") && (
+              <ScopedMediaRow
+                section="inTheatres"
+                title="In Theatres Now"
+                icon={<Film size={22} className="icon-movies" />}
+                type={currentType}
+              />
+            )}
+            {currentType !== "movie" && (
+              <ScopedMediaRow
+                section="newOnOtt"
+                title="New on OTT"
+                icon={<Tv size={22} className="icon-tv" />}
+                type={currentType}
+              />
+            )}
             {/* 1. Trending Now */}
             <ScopedMediaRow
               section="trending"
@@ -212,23 +250,21 @@ export default function Movies_Section() {
               type={currentType}
               loading={homeLoading}
             />
-            {/* 3. Popular This Week */}
+            {/* 3. New This Week */}
             <ScopedMediaRow
-              section="popularThisWeek"
-              title="Popular This Week"
+              section="newThisWeek"
+              title="New This Week"
               icon={<TrendingUp size={22} className="icon-popular" />}
-              media={homeSections?.popularThisWeek}
               type={currentType}
-              loading={homeLoading}
+              showCountdown
             />
             {/* 4. Upcoming */}
             <ScopedMediaRow
               section="upcoming"
               title="Upcoming"
               icon={<Sparkles size={22} className="icon-upcoming" />}
-              media={homeSections?.upcoming}
               type={currentType}
-              loading={homeLoading}
+              showCountdown
             />
             {/* 5. Hidden Gems */}
             <ScopedMediaRow

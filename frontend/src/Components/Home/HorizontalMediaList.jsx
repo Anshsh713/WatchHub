@@ -77,6 +77,7 @@ export default function HorizontalMediaList({
   badgeClass,
   loading = false,
   headerActions,
+  showCountdown = true,
 }) {
   const ref = useRef(null);
   const { scrollXProgress } = useScroll({ container: ref });
@@ -173,9 +174,13 @@ export default function HorizontalMediaList({
                 ).split("-")[0];
                 const releaseDate =
                   item.release_date || item.first_air_date || "";
-                const daysRemaining = getDaysUntilRelease(releaseDate);
-                const isUpcoming = daysRemaining !== null && daysRemaining >= 0;
-                const releaseStatus = getReleaseStatus(releaseDate);
+                const countdownDate = item.next_episode_date || releaseDate;
+                const daysRemaining = getDaysUntilRelease(countdownDate);
+                const isUpcoming =
+                  showCountdown &&
+                  daysRemaining !== null &&
+                  daysRemaining >= 0;
+                const releaseStatus = getReleaseStatus(countdownDate);
 
                 return (
                   <li
@@ -220,9 +225,9 @@ export default function HorizontalMediaList({
                                     : "Series"}
                               </span>
                             )}
-                            {isUpcoming && releaseDate && (
+                            {isUpcoming && countdownDate && (
                               <span className="upcoming-exact-date">
-                                {new Date(`${releaseDate}T00:00:00`).toLocaleDateString(
+                                {new Date(`${countdownDate}T00:00:00`).toLocaleDateString(
                                   "en-US",
                                   { month: "short", day: "numeric" },
                                 )}

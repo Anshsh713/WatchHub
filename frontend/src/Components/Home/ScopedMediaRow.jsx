@@ -3,32 +3,31 @@ import API from "../../Services/Axios_api";
 import { useLocationContext } from "../../Context/LocationContext";
 import HorizontalMediaList from "./HorizontalMediaList";
 
-export default function ScopedMediaRow({
-  section,
-  media,
-  loading,
-  type,
-  ...props
-}) {
+const LIVE = ["newThisWeek", "upcoming", "inTheatres", "newOnOtt"];
+
+export default function ScopedMediaRow({ section, media, loading, type, ...props }) {
   const { userLocation } = useLocationContext();
   const region = userLocation.countryCode || "IN";
   const storageKey = `watchhub_scope_${section}`;
 
-  const [scope, setScope] = useState(
+  const [saved, setSaved] = useState(
     () => localStorage.getItem(storageKey) || "global",
   );
   const [local, setLocal] = useState({ key: "", items: [] });
 
-  const hasToggle = type !== "anime";
-  const isCountry = hasToggle && scope === "country";
-  const requestKey = `${type}_${region}`;
+  const locationOnly =
+    section === "inTheatres" || section.startsWith("seasonal-");
+  const hasToggle = !locationOnly && (type !== "anime" || section === "newOnOtt");
+  const scope = locationOnly ? "country" : hasToggle ? saved : "global";
+  const needsFetch = LIVE.includes(section) || scope === "country";
+  const requestKey = `${section}_${type}_${scope}_${region}`;
 
   useEffect(() => {
-    if (!isCountry) return;
+    if (!needsFetch) return;
     const controller = new AbortController();
 
     API.get("/media/home-sections", {
-      params: { type, region, section, scope: "country" },
+      params: { type, region, section, scope },
       signal: controller.signal,
     })
       .then((res) => setLocal({ key: requestKey, items: res.data || [] }))
@@ -39,10 +38,10 @@ export default function ScopedMediaRow({
       });
 
     return () => controller.abort();
-  }, [isCountry, type, region, section, requestKey]);
+  }, [needsFetch, type, region, section, scope, requestKey]);
 
   const changeScope = (value) => {
-    setScope(value);
+    setSaved(value);
     localStorage.setItem(storageKey, value);
   };
 
@@ -71,8 +70,8 @@ export default function ScopedMediaRow({
       {...props}
       type={type}
       headerActions={toggle}
-      media={isCountry ? local.items : media}
-      loading={isCountry ? local.key !== requestKey : loading}
+      media={needsFetch ? local.items : media}
+      loading={needsFetch ? local.key !== requestKey : loading}
     />
   );
 }

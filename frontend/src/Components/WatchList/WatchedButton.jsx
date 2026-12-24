@@ -21,31 +21,33 @@ export default function WatchedButton({
   const { status: authStatus } = useSelector((state) => state.auth);
   const navigate = useNavigate();
 
-  const { addToWatchlist, updateStatus, fetchWatchlistItem } = useWatchList();
+  const {
+    addToWatchlist,
+    updateStatus,
+    fetchWatchlistItem,
+    getWatchlistItemData,
+  } = useWatchList();
   const [loading, setLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
 
   useEffect(() => {
-    let active = true;
+    if (!authStatus || !mediaId || !mediaType) {
+      setCompleted(false);
+      return;
+    }
 
-    const syncCompletedState = async () => {
-      if (!authStatus || !mediaId || !mediaType) {
-        if (active) setCompleted(false);
-        return;
-      }
-
-      const existingItem = await fetchWatchlistItem(mediaId, mediaType);
-      if (active) {
-        setCompleted(existingItem?.status === "completed");
-      }
-    };
-
-    syncCompletedState();
-
-    return () => {
-      active = false;
-    };
-  }, [authStatus, mediaId, mediaType, fetchWatchlistItem]);
+    const existingItem = getWatchlistItemData(mediaId, mediaType);
+    setCompleted(existingItem?.status === "completed");
+    if (!existingItem) {
+      fetchWatchlistItem(mediaId, mediaType);
+    }
+  }, [
+    authStatus,
+    mediaId,
+    mediaType,
+    getWatchlistItemData,
+    fetchWatchlistItem,
+  ]);
 
   const handleCheck = async (e) => {
     e.stopPropagation();

@@ -76,6 +76,7 @@ export default function HorizontalMediaList({
   badge,
   badgeClass,
   loading = false,
+  headerActions,
 }) {
   const ref = useRef(null);
   const { scrollXProgress } = useScroll({ container: ref });
@@ -98,7 +99,7 @@ export default function HorizontalMediaList({
     }
   };
 
-  if (!loading && (!media || media.length === 0)) {
+  if (!loading && !media?.length && !headerActions) {
     return null;
   }
 
@@ -116,6 +117,7 @@ export default function HorizontalMediaList({
             )}
           </div>
           <div className="section-controls">
+            {headerActions}
             <button
               className={`scroll-arrow-btn prev ${!canScrollLeft ? "disabled" : ""}`}
               onClick={() => handleScroll("left")}
@@ -134,6 +136,10 @@ export default function HorizontalMediaList({
             </button>
           </div>
         </div>
+      )}
+
+      {!loading && !media?.length && (
+        <p className="scope-empty">No titles found here yet.</p>
       )}
 
       <div className="scroll-linked-container">

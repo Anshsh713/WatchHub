@@ -520,6 +520,50 @@
   gap: 8px;
 }
 
+.scope-toggle {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  margin-right: 8px;
+  border-radius: 999px;
+  background: #1c1c1c;
+  border: 1px solid #2e2e2e;
+}
+
+.scope-toggle button {
+  border: 0;
+  border-radius: 999px;
+  padding: 7px 14px;
+  background: transparent;
+  color: #aaa;
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.scope-toggle button.active {
+  background: #fff;
+  color: #111;
+}
+
+.scope-empty {
+  color: #888;
+  padding: 0 4%;
+}
+
+@media (max-width: 600px) {
+  .section-header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .scope-toggle button {
+    padding: 5px 10px;
+    font-size: 0.75rem;
+  }
+}
+
 .scroll-arrow-btn {
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);

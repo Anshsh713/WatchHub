@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import { useMedia } from "../../Context/MediaContext";
 import { useWatchList } from "../../Context/WatchListContext";
 import HorizontalMediaList from "./HorizontalMediaList";
+import ScopedMediaRow from "./ScopedMediaRow";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Flame,
@@ -194,7 +195,8 @@ export default function Movies_Section() {
               loading={loadingRecommendations}
             />
             {/* 1. Trending Now */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="trending"
               title="Trending Now"
               icon={<Flame size={22} className="icon-trending" />}
               media={homeSections?.trending}
@@ -202,7 +204,8 @@ export default function Movies_Section() {
               loading={homeLoading}
             />
             {/* 2. Top Rated */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="topRated"
               title="Top Rated"
               icon={<Star size={22} className="icon-top-rated" />}
               media={homeSections?.topRated}
@@ -210,7 +213,8 @@ export default function Movies_Section() {
               loading={homeLoading}
             />
             {/* 3. Popular This Week */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="popularThisWeek"
               title="Popular This Week"
               icon={<TrendingUp size={22} className="icon-popular" />}
               media={homeSections?.popularThisWeek}
@@ -218,7 +222,8 @@ export default function Movies_Section() {
               loading={homeLoading}
             />
             {/* 4. Upcoming */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="upcoming"
               title="Upcoming"
               icon={<Sparkles size={22} className="icon-upcoming" />}
               media={homeSections?.upcoming}
@@ -226,7 +231,8 @@ export default function Movies_Section() {
               loading={homeLoading}
             />
             {/* 5. Hidden Gems */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="hiddenGems"
               title="Hidden Gems"
               icon={<Gem size={22} className="icon-hidden-gems" />}
               media={homeSections?.hiddenGems}
@@ -234,7 +240,8 @@ export default function Movies_Section() {
               loading={homeLoading}
             />
             {/* 6. Don't Miss These on Netflix */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="netflix"
               title="Don't Miss These on Netflix"
               icon={
                 <div className="platform-icon-wrap netflix-wrap">
@@ -246,7 +253,8 @@ export default function Movies_Section() {
               loading={homeLoading}
             />
             {/* 7. Don't Miss These on JioHotstar */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="jiohotstar"
               title="Don't Miss These on JioHotstar"
               icon={
                 <div className="platform-icon-wrap jiohotstar-wrap">
@@ -258,7 +266,8 @@ export default function Movies_Section() {
               loading={homeLoading}
             />
             {/* 8. Don't Miss These on Prime */}
-            <HorizontalMediaList
+            <ScopedMediaRow
+              section="prime"
               title="Don't Miss These on Prime"
               icon={
                 <div className="platform-icon-wrap prime-wrap">

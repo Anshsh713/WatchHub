@@ -363,9 +363,15 @@ exports.getMediaDetails = async (req, res) => {
     }
 
     if (mediaType === "tv") {
-      const seasons = (details.seasons || []).filter((s) => s.season_number > 0);
+      const seasons = (details.seasons || []).filter(
+        (s) => s.season_number > 0,
+      );
       if (seasons.length) {
-        relatedcontent = { kind: "seasons", title: "Seasons", results: seasons };
+        relatedcontent = {
+          kind: "seasons",
+          title: "Seasons",
+          results: seasons,
+        };
       }
     }
 
@@ -1014,7 +1020,101 @@ const normalizeSectionItems = (
     });
 };
 
+const getCountrySection = async (req, res) => {
+  const { type = "all", section } = req.query;
+  const region = (req.query.region || "IN").toUpperCase();
+  const cacheKey = `home_sections_country_${section}_${type}_${region}`;
+
+  if (memCache[cacheKey]?.expiry > Date.now()) {
+    return res.json(memCache[cacheKey].data);
+  }
+
+  const day = (offset) =>
+    new Date(Date.now() + offset * 86400000).toISOString().split("T")[0];
+
+  const paramsFor = (media) => {
+    const dateKey =
+      media === "movie" ? "primary_release_date" : "first_air_date";
+    const platform = (ids) => ({
+      with_watch_providers: ids,
+      watch_region: region,
+    });
+
+    const options = {
+      trending:
+        media === "movie"
+          ? { [`${dateKey}.gte`]: day(-120), [`${dateKey}.lte`]: day(0) }
+          : { "first_air_date.gte": day(-30), "first_air_date.lte": day(0) },
+      topRated: { sort_by: "vote_average.desc", "vote_count.gte": 100 },
+      popularThisWeek: {},
+      upcoming: { [`${dateKey}.gte`]: day(1) },
+      hiddenGems: {
+        sort_by: "vote_average.desc",
+        "vote_average.gte": 7,
+        "vote_count.gte": 20,
+        "vote_count.lte": 1000,
+      },
+      netflix: platform("8"),
+      jiohotstar: platform("122|232|337"),
+      prime: platform("119|9"),
+    };
+
+    if (!options[section]) return null;
+
+    return {
+      with_origin_country: region,
+      sort_by: "popularity.desc",
+      include_adult: false,
+      ...options[section],
+    };
+  };
+
+  const kinds = type === "movie" || type === "tv" ? [type] : ["movie", "tv"];
+  if (!paramsFor(kinds[0])) {
+    return res.status(400).json({ message: "Invalid section" });
+  }
+
+  try {
+    const responses = await Promise.allSettled(
+      kinds.map((kind) => fetchFromTMDB(`/discover/${kind}`, paramsFor(kind))),
+    );
+
+    if (responses.every((r) => r.status === "rejected")) {
+      throw responses[0].reason;
+    }
+
+    const lists = responses.map((r, i) =>
+      r.status === "fulfilled"
+        ? (r.value.results || []).map((x) => ({ ...x, media_type: kinds[i] }))
+        : [],
+    );
+
+    // alternate movie / tv
+    let items = Array.from(
+      { length: Math.max(...lists.map((l) => l.length)) },
+      (_, i) => lists.map((l) => l[i]),
+    )
+      .flat()
+      .filter(Boolean);
+
+    if (section === "topRated" || section === "hiddenGems") {
+      items.sort((a, b) => b.vote_average - a.vote_average);
+    }
+    items = items.slice(0, 20);
+
+    const ratingMap = await getWatchHubRatingMap(items);
+    const data = normalizeSectionItems(items, "movie", ratingMap);
+
+    memCache[cacheKey] = { data, expiry: Date.now() + 5 * 60 * 1000 };
+    res.json(data);
+  } catch (error) {
+    console.error("Country section error:", error.message);
+    res.status(500).json({ message: "Failed to fetch country section" });
+  }
+};
+
 exports.getHomeSections = async (req, res) => {
+  if (req.query.scope === "country") return getCountrySection(req, res);
   try {
     const { type = "all" } = req.query;
     const targetRegion = (

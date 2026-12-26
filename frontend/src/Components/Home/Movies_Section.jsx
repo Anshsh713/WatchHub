@@ -4,13 +4,13 @@ import { useWatchList } from "../../Context/WatchListContext";
 import { useLocationContext } from "../../Context/LocationContext";
 import { getSeason } from "../../utils/season";
 import HorizontalMediaList from "./HorizontalMediaList";
+import UpcomingRow from "./UpcomingRow";
 import ScopedMediaRow from "./ScopedMediaRow";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Flame,
   Star,
   TrendingUp,
-  Sparkles,
   Gem,
   Film,
   Tv,
@@ -224,6 +224,8 @@ export default function Movies_Section() {
                 type={currentType}
               />
             )}
+            {/* Upcoming is shown directly below In Theatres Now */}
+            <UpcomingRow type={currentType} />
             {currentType !== "movie" && (
               <ScopedMediaRow
                 section="newOnOtt"
@@ -255,14 +257,6 @@ export default function Movies_Section() {
               section="newThisWeek"
               title="New This Week"
               icon={<TrendingUp size={22} className="icon-popular" />}
-              type={currentType}
-              showCountdown
-            />
-            {/* 4. Upcoming */}
-            <ScopedMediaRow
-              section="upcoming"
-              title="Upcoming"
-              icon={<Sparkles size={22} className="icon-upcoming" />}
               type={currentType}
               showCountdown
             />

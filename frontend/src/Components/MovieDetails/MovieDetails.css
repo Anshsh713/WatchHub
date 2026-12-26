@@ -109,6 +109,7 @@
   line-height: 1.08;
   letter-spacing: -0.03em;
 }
+
 .media-actions-row {
   display: flex;
   align-items: center;
@@ -472,6 +473,10 @@
 
   .Name h1 {
     font-size: clamp(1.8rem, 7vw, 2.3rem);
+  }
+
+  .Name {
+    align-items: flex-start;
   }
 
   .content {

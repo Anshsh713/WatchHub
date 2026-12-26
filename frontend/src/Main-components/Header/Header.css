@@ -803,3 +803,93 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ===== Header spacing ===== */
+
+.header-container {
+  gap: 40px;
+}
+
+.header-left {
+  flex: 0 0 auto;
+  gap: 24px;
+}
+
+.header-right {
+  flex: 1;
+  min-width: 0;
+  gap: 24px;
+}
+
+.desktop-nav {
+  flex: 1;
+}
+
+.header-location-btn {
+  gap: 10px;
+  padding: 7px 12px 7px 10px;
+}
+
+.loc-text-wrap {
+  gap: 3px;
+  min-width: 0;
+}
+
+.loc-primary {
+  max-width: 210px;
+}
+
+.loc-chevron {
+  margin-left: -2px;
+}
+
+@media (max-width: 1360px) {
+  .header-container {
+    gap: 24px;
+  }
+
+  .header-left {
+    gap: 14px;
+  }
+
+  .header-right {
+    gap: 18px;
+  }
+
+  .desktop-nav ul {
+    gap: 20px;
+  }
+
+  .loc-primary {
+    max-width: 140px;
+  }
+}
+
+@media (max-width: 1150px) {
+  .header-location-btn .loc-text-wrap {
+    display: none;
+  }
+
+  .header-location-btn {
+    gap: 4px;
+    padding: 8px;
+  }
+
+  .desktop-nav ul {
+    gap: 16px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .desktop-nav {
+    display: none;
+  }
+
+  .mobile-menu-toggle {
+    display: block;
+  }
+
+  .header-right {
+    justify-content: flex-end;
+  }
+}

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Flame } from "lucide-react";
-import API from "../../../Services/Axios_api";
+import { useInterested } from "../../../Context/InterestedContext";
 import "./InterestedButton.css";
 
 const SPARKS = [-70, -42, -14, 14, 42, 70];
@@ -14,55 +14,52 @@ export default function InterestedButton({
   posterPath,
   releaseDate,
 }) {
-  const [interested, setInterested] = useState(false);
-  const [busy, setBusy] = useState(true);
+  const {
+    interestMap,
+    interestLoadingMap,
+    fetchInterestStatus,
+    toggleInterest,
+  } = useInterested();
   const [burst, setBurst] = useState(0);
   const [message, setMessage] = useState("");
   const reduceMotion = useReducedMotion();
-  const url = `/interested/${tmdbType}/${mediaId}`;
+  const key = `${tmdbType}-${mediaId}`;
+  const interested = Boolean(interestMap[key]);
+  const busy = interestLoadingMap[key] !== false &&
+    interestLoadingMap[key] !== undefined;
 
   useEffect(() => {
     const controller = new AbortController();
-    setInterested(false);
     setBurst(0);
     setMessage("");
-    setBusy(true);
-
-    API.get(url, { signal: controller.signal })
-      .then(({ data }) => {
-        setInterested(Boolean(data.interested));
-        setBusy(false);
-      })
-      .catch((err) => {
-        if (err.code !== "ERR_CANCELED") setBusy(false);
-      });
+    fetchInterestStatus(tmdbType, mediaId, controller.signal).catch((err) => {
+      if (err.code !== "ERR_CANCELED") setMessage("Could not load interest.");
+    });
 
     return () => controller.abort();
-  }, [url]);
+  }, [tmdbType, mediaId, fetchInterestStatus]);
 
   const toggle = async () => {
     const next = !interested;
-    setInterested(next); // update at once, undo if the request fails
     setBurst((n) => (next ? n + 1 : 0));
     setMessage("");
-    setBusy(true);
 
     try {
-      if (next) {
-        await API.put(url, { mediaType, title, posterPath, releaseDate });
-      } else {
-        await API.delete(url);
-      }
+      await toggleInterest({
+        tmdbType,
+        tmdbId: mediaId,
+        mediaType,
+        title,
+        posterPath,
+        releaseDate,
+      });
     } catch (err) {
-      setInterested(!next);
       setBurst(0);
       setMessage(
         err.response?.status === 401
           ? "Sign in to mark your interest."
           : "Could not save. Please try again.",
       );
-    } finally {
-      setBusy(false);
     }
   };
 

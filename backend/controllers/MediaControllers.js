@@ -153,9 +153,8 @@ const TV_TO_MOVIE = {
 };
 const TV_GENRES = [18, 35, 80, 99, 9648, 10751, 37, 10759, 10765, 10768, 10762];
 
-const isAnimeItem = (item) => {
+const isAnimeItem = (item) =>
   item.original_language === "ja" && (item.genre_ids || []).includes(16);
-};
 
 const getMoreLikeThis = async ({ details, mediaType, isAnime, similar }) => {
   const genreIds = (details.genres || [])
@@ -1232,8 +1231,21 @@ const getRowSection = async (req, res) => {
       x.next_episode_date || x.release_date || x.first_air_date || "";
 
     if (section === "upcoming") {
+      const period = String(req.query.period || "all");
+      const periodDays = { week: 7, month: 30, year: 365 };
+      const endDate = periodDays[period]
+        ? new Date(Date.now() + periodDays[period] * 86400000)
+            .toISOString()
+            .split("T")[0]
+        : null;
+
       items = items
-        .filter((x) => dateOf(x) > today)
+        .filter((x) => {
+          const releaseDate = dateOf(x);
+          if (!releaseDate) return period === "all";
+          return releaseDate > today &&
+            (!endDate || releaseDate <= endDate);
+        })
         .sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
     }
     if (section === "topRated" || section === "hiddenGems") {

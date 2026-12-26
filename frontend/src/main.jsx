@@ -20,6 +20,7 @@ import { CollectionProvider } from "./Context/CollectionContext.jsx";
 import { ClubProvider } from "./Context/ClubContext.jsx";
 import { NotificationProvider } from "./Context/NotificationContext.jsx";
 import { LocationProvider } from "./Context/LocationContext.jsx";
+import { InterestedProvider } from "./Context/InterestedContext.jsx";
 
 import Home from "./Components/Home/Home.jsx";
 import Protected from "./Data_Management/Protected.jsx";
@@ -294,7 +295,9 @@ createRoot(document.getElementById("root")).render(
                             <ClubProvider>
                               <NotificationProvider>
                                 <LocationProvider>
-                                  <RouterProvider router={router} />
+                                  <InterestedProvider>
+                                    <RouterProvider router={router} />
+                                  </InterestedProvider>
                                 </LocationProvider>
                               </NotificationProvider>
                             </ClubProvider>

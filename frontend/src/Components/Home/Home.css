@@ -198,6 +198,79 @@
   border-color: var(--color-primary);
 }
 
+.home-section-row:has(.period-dropdown) {
+  position: relative;
+  z-index: 20;
+  overflow: visible;
+}
+
+.period-dropdown {
+  position: relative;
+}
+
+.period-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 130px;
+  padding: 7px 12px;
+  background: #14161b;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.period-chevron {
+  transition: transform 0.18s ease;
+}
+
+.period-chevron.open {
+  transform: rotate(180deg);
+}
+
+.period-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: 100%;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: #14161b;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+}
+
+.period-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 8px 10px;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  color: #d4d4d8;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.period-menu button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.period-menu button.active {
+  color: #fff;
+  font-weight: 700;
+}
+
 .Movie-Section {
   margin-top: 50px;
   padding: 0 20px;
@@ -676,7 +749,8 @@
   backdrop-filter: blur(8px);
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.5),
-    0 0 10px color-mix(in srgb, var(--rating-color, var(--rate-4)) 42%, transparent);
+    0 0 10px
+      color-mix(in srgb, var(--rating-color, var(--rate-4)) 42%, transparent);
 }
 
 .rating-emoji-inner {
@@ -738,17 +812,30 @@
 }
 
 /* Recommendation source */
-.recommendation-because {
-  max-width: 100%;
-  color: #d4d4d8;
+.upcoming-interest-badge {
+  position: relative;
+  z-index: 8;
+  height: 20px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #ff765c;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   font-size: 0.68rem;
-  line-height: 1.25;
-  white-space: normal;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  opacity: 0.92;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
+}
+
+.upcoming-interest-badge svg {
+  color: #ffb36b;
+  filter: drop-shadow(0 0 5px rgba(255, 77, 51, 0.9));
+  flex: 0 0 auto;
 }
 
 /* Media Meta */

@@ -13,6 +13,7 @@ const interestSchema = new mongoose.Schema(
     title: { type: String, required: true },
     posterPath: String,
     releaseDate: String,
+    region: String,
   },
   { timestamps: true },
 );

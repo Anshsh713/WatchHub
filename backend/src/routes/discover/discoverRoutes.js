@@ -1,5 +1,5 @@
 const express = require("express");
-const { optionalProtect } = require("../src/middleware/protect");
+const { optionalProtect } = require("../../middleware/protect");
 
 const {
   getUpcoming,
@@ -8,14 +8,14 @@ const {
   getFranchiseUpdates,
   getTrendingDiscussions,
   getTheatreReleases,
-} = require("../controllers/Discover/DiscoverControllers");
+} = require("../../controllers/discover/discoverController");
 
 const {
   getAnnouncements,
   getReleaseDateChanges,
   getVisualAnnouncements,
   seedAnnouncements,
-} = require("../controllers/Discover/AnnouncementControllers");
+} = require("../../controllers/discover/announcementController");
 
 const router = express.Router();
 

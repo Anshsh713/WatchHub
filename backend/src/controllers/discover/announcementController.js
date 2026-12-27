@@ -1,4 +1,4 @@
-const WatchHubAnnouncement = require("../../models/WatchHub_Announcement_model");
+const WatchHubAnnouncement = require("../../models/discover/watchHubAnnouncementModel");
 
 const SEED_ANNOUNCEMENTS = [
   {

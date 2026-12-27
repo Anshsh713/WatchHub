@@ -1,8 +1,8 @@
-const { fetchFromTMDB } = require("../../src/services/tmdbService");
-const WatchHubAnnouncement = require("../../models/WatchHub_Announcement_model");
-const Franchise = require("../../models/Franchise/Franchise");
-const FranchiseFollow = require("../../models/Franchise/Franchise_Following");
-const MediaReview = require("../../src/models/reviews/mediaReviews");
+const { fetchFromTMDB } = require("../../services/tmdbService");
+const WatchHubAnnouncement = require("../../models/discover/watchHubAnnouncementModel");
+const Franchise = require("../../../models/Franchise/Franchise");
+const FranchiseFollow = require("../../../models/Franchise/Franchise_Following");
+const MediaReview = require("../../models/reviews/mediaReviews");
 
 const discoverCache = new Map();
 const CACHE_TIME = 10 * 60 * 1000; // 10 minutes

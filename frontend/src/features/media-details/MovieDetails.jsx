@@ -12,7 +12,7 @@ import ReviewFilter from "../reviews/Review";
 import WatchListButton from "../watchlist/WatchListButton";
 import WatchedButton from "../watchlist/WatchedButton";
 import AddToCollectionButton from "../collections/AddToCollectionButton";
-import API from "../../Services/Axios_api";
+import API from "../../services/axiosApi";
 import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import { useMediaReviews } from "../../Context/MediaReviewsContext";
 import { getRatingConfig } from "../../utils/ratingConfig";

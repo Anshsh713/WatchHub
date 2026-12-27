@@ -3,7 +3,7 @@ import { Search as SearchIcon, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMedia } from "../../Context/MediaContext";
-import API from "../../Services/Axios_api";
+import API from "../../services/axiosApi";
 import "./Search.css";
 
 export default function Search({

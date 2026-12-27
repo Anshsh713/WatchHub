@@ -5,7 +5,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import API from "../../Services/Axios_api";
+import API from "../../services/axiosApi";
 
 const FranchiseContext = createContext();
 

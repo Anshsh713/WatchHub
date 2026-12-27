@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNews } from "./NewsContext";
 import { useNavigate } from "react-router-dom";
-import API from "../../Services/Axios_api";
+import API from "../../services/axiosApi";
 import { Eye, ArrowRight } from "lucide-react";
 import "./mainNews.css";
 

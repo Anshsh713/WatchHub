@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import API from "../Services/Axios_api";
+import API from "../services/axiosApi";
 import { useLocationContext } from "./LocationContext";
 
 const InterestedContext = createContext();

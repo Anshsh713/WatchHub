@@ -6,7 +6,7 @@ import React, {
   useRef,
   useCallback,
 } from "react";
-import API from "../Services/Axios_api";
+import API from "../services/axiosApi";
 import axios from "axios";
 const MediaContext = createContext();
 

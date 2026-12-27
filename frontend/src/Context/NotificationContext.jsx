@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { useSelector } from "react-redux";
-import API from "../Services/Axios_api";
+import API from "../services/axiosApi";
 
 const NotificationContext = createContext();
 

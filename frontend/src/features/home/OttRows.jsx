@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import API from "../../Services/Axios_api";
+import API from "../../services/axiosApi";
 import { useLocationContext } from "../../Context/LocationContext";
 import ScopedMediaRow from "./ScopedMediaRow";
 

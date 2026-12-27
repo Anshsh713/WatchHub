@@ -10,9 +10,9 @@ const {
   toggleLikeReply,
   getReplies,
   getSeasonRatings,
-} = require("../controllers/ReviewControllers");
+} = require("../../controllers/reviews/reviewController");
 
-const { protect } = require("../src/middleware/protect");
+const { protect } = require("../../middleware/protect");
 router.post("/create", protect, createReview);
 router.get("/stats/:MediaID", getReviewsStats);
 router.get("/:MediaID", protect, getReviewsByMedia);

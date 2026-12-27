@@ -1,5 +1,5 @@
 const Watchlist = require("../models/WatchHub_Watchlist_model");
-const MediaReview = require("../models/Media_Reviews");
+const MediaReview = require("../src/models/reviews/mediaReviews");
 const {
   getWatchHubRatingMap,
   addWatchHubRatings,

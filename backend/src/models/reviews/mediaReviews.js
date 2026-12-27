@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const { normalizeRatingId } = require("../src/utils/ratingConfig");
+const { normalizeRatingId } = require("../../utils/ratingConfig");
 
 const mediaReviewSchema = new mongoose.Schema(
   {

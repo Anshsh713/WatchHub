@@ -1,9 +1,9 @@
 const mongoose = require("mongoose");
-const MediaReview = require("../models/Media_Reviews");
-const User = require("../src/models/auth/watchHubUserModel");
-const { detectSpoilerAI } = require("../src/services/spoilerDetector");
-const { RATINGS, normalizeRatingId } = require("../src/utils/ratingConfig");
-const { invalidateHomeRatingCaches } = require("../src/controllers/media/mediaController");
+const MediaReview = require("../../models/reviews/mediaReviews");
+const User = require("../../models/auth/watchHubUserModel");
+const { detectSpoilerAI } = require("../../services/spoilerDetector");
+const { RATINGS, normalizeRatingId } = require("../../utils/ratingConfig");
+const { invalidateHomeRatingCaches } = require("../media/mediaController");
 
 exports.createReview = async (req, res) => {
   try {

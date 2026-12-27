@@ -1,4 +1,4 @@
-const MediaReview = require("../../models/Media_Reviews");
+const MediaReview = require("../models/reviews/mediaReviews");
 const {
   RATINGS,
   normalizeRatingId,

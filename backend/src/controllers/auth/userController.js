@@ -1,6 +1,6 @@
 const WatchHub_User = require("../../models/auth/watchHubUserModel");
 const WatchHub_Otp = require("../../models/auth/otpModel");
-const WatchHub_Follow = require("../../../models/WatchHub_Follow_model");
+const WatchHub_Follow = require("../../models/profile/watchHubFollowModel");
 const WatchHub_Club = require("../../../models/WatchHub_Club_model");
 const WatchHub_ClubMember = require("../../../models/WatchHub_ClubMember_model");
 const WatchHub_Watchlist = require("../../../models/WatchHub_Watchlist_model");

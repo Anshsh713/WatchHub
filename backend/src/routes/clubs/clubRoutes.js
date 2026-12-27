@@ -15,9 +15,9 @@ const {
   toggleLikeClubPost,
   addClubPostComment,
   getUserClubs,
-} = require("../controllers/ClubControllers");
+} = require("../../controllers/clubs/clubController");
 
-const { protect, optionalProtect } = require("../src/middleware/protect");
+const { protect, optionalProtect } = require("../../middleware/protect");
 
 // Club listings & details
 router.get("/", optionalProtect, getClubs);

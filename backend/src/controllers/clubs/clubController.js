@@ -1,9 +1,9 @@
 const mongoose = require("mongoose");
-const WatchHub_Club = require("../models/WatchHub_Club_model");
-const WatchHub_ClubMember = require("../models/WatchHub_ClubMember_model");
-const WatchHub_ClubPost = require("../models/WatchHub_ClubPost_model");
-const WatchHub_User = require("../src/models/auth/watchHubUserModel");
-const { sendNotification } = require("../src/utils/notificationHelper");
+const WatchHub_Club = require("../../models/clubs/watchHubClubModel");
+const WatchHub_ClubMember = require("../../models/clubs/watchHubClubMemberModel");
+const WatchHub_ClubPost = require("../../models/clubs/watchHubClubPostModel");
+const WatchHub_User = require("../../models/auth/watchHubUserModel");
+const { sendNotification } = require("../../utils/notificationHelper");
 
 // Helper: Generate URL-safe slug for club
 const generateClubSlug = async (name) => {

@@ -1,7 +1,7 @@
-const Franchise = require("../models/Franchise/Franchise");
-const FranchiseFollow = require("../models/Franchise/Franchise_Following");
-const { fetchFromTMDB } = require("../src/services/tmdbService");
-const { addWatchHubRatings } = require("../src/utils/watchHubRating");
+const Franchise = require("../../models/franchise/franchise");
+const FranchiseFollow = require("../../models/franchise/franchiseFollowing");
+const { fetchFromTMDB } = require("../../services/tmdbService");
+const { addWatchHubRatings } = require("../../utils/watchHubRating");
 
 /*
 ============================================================

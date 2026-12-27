@@ -3,7 +3,7 @@ require("dotenv").config({
 });
 
 const { fetchFromTMDB } = require("../src/services/tmdbService");
-const { DEFAULT_FRANCHISES } = require("../controllers/FranchiseControllers");
+const { DEFAULT_FRANCHISES } = require("../src/controllers/franchise/franchiseController");
 
 const yearOf = (item) =>
   (item.release_date || item.first_air_date || "").slice(0, 4) || "n/a";

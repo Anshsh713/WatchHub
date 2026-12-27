@@ -5,14 +5,14 @@ const WatchHub_Connect = require("./config/database");
 const {
   runWeeklyReleaseScan,
   runWeeklyHealthCheck,
-} = require("../controllers/FranchiseControllers");
+} = require("./controllers/franchise/franchiseController");
 const cors = require("cors");
 const UserRoutes = require("./routes/auth/userRoutes");
 const MediaRoutes = require("./routes/media/mediaRoutes");
 const ReviewsRoutes = require("./routes/reviews/reviewsRoutes");
 const NewsRoutes = require("../routes/NewsRoutes");
 const CommentsRoutes = require("../routes/CommentsRoutes");
-const Franchiseroutes = require("../routes/Franchiseroutes");
+const Franchiseroutes = require("./routes/franchise/franchiseRoutes");
 const DiscoverRoutes = require("./routes/discover/discoverRoutes");
 const WatchlistRoutes = require("./routes/watchlist/watchlistRoutes");
 const CollectionRoutes = require("./routes/collections/collectionRoutes");

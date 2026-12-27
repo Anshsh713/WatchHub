@@ -1,7 +1,7 @@
 const { fetchFromTMDB } = require("../../services/tmdbService");
 const WatchHubAnnouncement = require("../../models/discover/watchHubAnnouncementModel");
-const Franchise = require("../../../models/Franchise/Franchise");
-const FranchiseFollow = require("../../../models/Franchise/Franchise_Following");
+const Franchise = require("../../models/franchise/franchise");
+const FranchiseFollow = require("../../models/franchise/franchiseFollowing");
 const MediaReview = require("../../models/reviews/mediaReviews");
 
 const discoverCache = new Map();

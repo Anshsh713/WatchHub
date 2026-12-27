@@ -5,7 +5,7 @@ const NewsReaction = require("../models/News/News_Reaction");
 const NewsView = require("../models/News/News_View");
 const SavedNews = require("../models/News/News_Saved");
 const WatchHubWatchlist = require("../src/models/watchlist/watchHubWatchlistModel");
-const FranchiseFollow = require("../models/Franchise/Franchise_Following");
+const FranchiseFollow = require("../src/models/franchise/franchiseFollowing");
 const NewsComment = require("../models/News/News_Comments");
 const {
   getNews,

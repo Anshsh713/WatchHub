@@ -5,8 +5,8 @@ const NewsReaction = require("../models/News/News_Reaction");
 const SavedNews = require("../models/News/News_Saved");
 const NewsView = require("../models/News/News_View");
 const WatchHubWatchlist = require("../src/models/watchlist/watchHubWatchlistModel");
-require("../models/Franchise/Franchise");
-const FranchiseFollow = require("../models/Franchise/Franchise_Following");
+require("../src/models/franchise/franchise");
+const FranchiseFollow = require("../src/models/franchise/franchiseFollowing");
 
 mongoose.set("strictQuery", true);
 

@@ -1,6 +1,6 @@
 const express = require("express");
-const { protect: authMiddleware } = require("../src/middleware/protect");
-const adminMiddleware = require("../src/middleware/adminProtect");
+const { protect: authMiddleware } = require("../../middleware/protect");
+const adminMiddleware = require("../../middleware/adminProtect");
 const router = express.Router();
 
 const {
@@ -24,7 +24,7 @@ const {
   approveFranchiseSuggestion,
   ignoreFranchiseSuggestion,
   getFranchiseHealth,
-} = require("../controllers/FranchiseControllers");
+} = require("../../controllers/franchise/franchiseController");
 
 router.get("/", getFranchises);
 router.post("/seed", seedFranchises);

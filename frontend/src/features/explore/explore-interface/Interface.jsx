@@ -12,9 +12,9 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import Search from "../../Common/Search";
+import Search from "../../../Components/Common/Search";
 import GCL from "./GCL";
-import "./Interface.css";
+import "./interface.css";
 
 export default function Explore_Interface() {
   const navigate = useNavigate();

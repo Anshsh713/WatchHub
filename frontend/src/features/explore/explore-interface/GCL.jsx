@@ -3,8 +3,8 @@ import { ChevronLeft } from "lucide-react";
 import { motion } from "framer-motion";
 import { useMedia } from "../../../Context/MediaContext";
 import { useNavigate } from "react-router-dom";
-import VideoLoader from "../../Common/VideoLoader";
-import "./Interface.css";
+import VideoLoader from "../../../Components/Common/VideoLoader";
+import "./interface.css";
 
 export default function GCL({ typeofgcl, setMediaType }) {
   const {

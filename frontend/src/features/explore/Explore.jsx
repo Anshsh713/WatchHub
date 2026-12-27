@@ -1,17 +1,17 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { useMedia } from "../../../Context/MediaContext";
+import { useMedia } from "../../Context/MediaContext";
 import {
   ChevronLeft,
 } from "lucide-react";
-import VideoLoader from "../../Common/VideoLoader";
+import VideoLoader from "../../Components/Common/VideoLoader";
 import { AnimatePresence, motion } from "framer-motion";
-import Search from "../../Common/Search";
-import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
-import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
-import FranchiseList from "../../../features/franchise/FranchiseList";
-import "./Explore.css";
-import "../../../features/home/home.css";
+import Search from "../../Components/Common/Search";
+import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
+import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
+import FranchiseList from "../franchise/FranchiseList";
+import "./explore.css";
+import "../home/home.css";
 
 export default function Explore() {
   const params = useParams();

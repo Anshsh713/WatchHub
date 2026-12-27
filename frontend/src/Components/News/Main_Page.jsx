@@ -14,7 +14,7 @@ import {
   Flame,
 } from "lucide-react";
 import "./Main_News.css";
-import "../Home/Home.css";
+import "../../features/home/home.css";
 import EventsPage from "./Events_page.jsx";
 import { motion, AnimatePresence } from "framer-motion";
 

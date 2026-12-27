@@ -1,8 +1,8 @@
-import "./Home.css";
-import Movies_Section from "./Movies_Section";
+import "./home.css";
+import Movies_Section from "./MoviesSection";
 import HeroCarousel from "./HeroCarousel";
 import { useMedia } from "../../Context/MediaContext";
-import VideoLoader from "../Common/VideoLoader";
+import VideoLoader from "../../Components/Common/VideoLoader";
 import { AnimatePresence } from "framer-motion";
 
 export default function Home() {

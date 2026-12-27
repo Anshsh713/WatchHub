@@ -19,7 +19,7 @@ import {
   Eye,
   Wand2,
 } from "lucide-react";
-import "./Home.css";
+import "./home.css";
 
 
 export default function Movies_Section() {

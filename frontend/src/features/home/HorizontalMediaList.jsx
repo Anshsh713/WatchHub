@@ -8,10 +8,10 @@ import {
 } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
-import WatchHubRatingPill from "../Common/WatchHubRatingPill";
+import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import { useInterested } from "../../Context/InterestedContext";
-import "./Home.css";
+import "./home.css";
 
 const left = "0%";
 const right = "100%";

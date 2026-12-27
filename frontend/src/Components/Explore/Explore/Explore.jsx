@@ -11,7 +11,7 @@ import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
 import FranchiseList from "../Franchise/FranchiseList";
 import "./Explore.css";
-import "../../Home/Home.css";
+import "../../../features/home/home.css";
 
 export default function Explore() {
   const params = useParams();

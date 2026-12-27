@@ -22,7 +22,7 @@ import { NotificationProvider } from "./Context/NotificationContext.jsx";
 import { LocationProvider } from "./Context/LocationContext.jsx";
 import { InterestedProvider } from "./Context/InterestedContext.jsx";
 
-import Home from "./Components/Home/Home.jsx";
+import Home from "./features/home/Home.jsx";
 import Protected from "./app/Protected.jsx";
 import AuthPage from "./Login_Signup/AuthPage/AuthPage.jsx";
 import MediaDetials from "./Components/MovieDetails/MovieDetails.jsx";

@@ -18,7 +18,7 @@ import Search from "../../Common/Search";
 import AddToCollectionModal from "../../Collections/AddToCollectionModal";
 import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
-import "../../Home/Home.css";
+import "../../../features/home/home.css";
 import "./Franchise.css";
 
 export default function FranchiseDetails() {

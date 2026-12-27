@@ -881,3 +881,15 @@
     background-position: -200% 0;
   }
 }
+
+/* Reason shown on recommended cards */
+.because-text {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #e4e4e7;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

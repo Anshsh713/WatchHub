@@ -14,7 +14,9 @@ const {
   searchMedia,
   getHomeSections,
 } = require("../controllers/MediaControllers");
+const { getOttProviders } = require("../controllers/OTTController");
 
+router.get("/media/ott-providers", getOttProviders);
 router.get("/media/home-sections", getHomeSections);
 router.get("/media/genres", getAllGenres);
 router.get("/media/countries", getAllCountries);

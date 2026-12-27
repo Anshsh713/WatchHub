@@ -7,11 +7,7 @@ import {
   useScroll,
 } from "framer-motion";
 import { Link } from "react-router-dom";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Flame,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import WatchHubRatingPill from "../Common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import { useInterested } from "../../Context/InterestedContext";
@@ -96,18 +92,16 @@ export default function HorizontalMediaList({
   useEffect(() => {
     if (!media?.length) return undefined;
     const controller = new AbortController();
-    const items = media
-      .filter(Boolean)
-      .map((item) => {
-        const tmdbType =
-          item.media_type === "movie" ||
-          (isAnimeItem(item) &&
-            (item.media_type === "movie" ||
-              (!item.first_air_date && Boolean(item.release_date))))
-            ? "movie"
-            : "tv";
-        return { tmdbType, tmdbId: Number(item.id) };
-      });
+    const items = media.filter(Boolean).map((item) => {
+      const tmdbType =
+        item.media_type === "movie" ||
+        (isAnimeItem(item) &&
+          (item.media_type === "movie" ||
+            (!item.first_air_date && Boolean(item.release_date))))
+          ? "movie"
+          : "tv";
+      return { tmdbType, tmdbId: Number(item.id) };
+    });
 
     fetchInterestCounts(items, controller.signal);
     return () => controller.abort();
@@ -200,23 +194,13 @@ export default function HorizontalMediaList({
                 const countdownDate = item.next_episode_date || releaseDate;
                 const daysRemaining = getDaysUntilRelease(countdownDate);
                 const isUpcoming =
-                  showCountdown &&
-                  daysRemaining !== null &&
-                  daysRemaining >= 0;
+                  showCountdown && daysRemaining !== null && daysRemaining >= 0;
                 const releaseStatus = getReleaseStatus(countdownDate);
                 const cardTmdbType =
-                  isAnimeMovie ||
-                  item.media_type === "movie"
-                    ? "movie"
-                    : "tv";
+                  isAnimeMovie || item.media_type === "movie" ? "movie" : "tv";
                 const interestedCount =
-                  Number(
-                    interestCountMap[
-                      `${cardTmdbType}-${item.id}`
-                    ],
-                  ) || 0;
-                const interestedLabel =
-                  `${interestedCount} ${interestedCount === 1 ? "interested" : "interested"}`;
+                  Number(interestCountMap[`${cardTmdbType}-${item.id}`]) || 0;
+                const interestedLabel = `${interestedCount} ${interestedCount === 1 ? "interested" : "interested"}`;
 
                 return (
                   <li
@@ -252,20 +236,20 @@ export default function HorizontalMediaList({
                           {(item.becauseOf &&
                             item.becauseOf.endsWith(" interested")) ||
                           interestedCount > 0 ? (
-                              <span className="upcoming-interest-badge">
-                                <Flame
-                                  size={12}
-                                  fill="currentColor"
-                                  aria-hidden="true"
-                                />
-                                <span>
-                                  {item.becauseOf &&
-                                  item.becauseOf.endsWith(" interested")
-                                    ? item.becauseOf
-                                    : interestedLabel}
-                                </span>
+                            <span className="upcoming-interest-badge">
+                              <Flame
+                                size={12}
+                                fill="currentColor"
+                                aria-hidden="true"
+                              />
+                              <span>
+                                {item.becauseOf &&
+                                item.becauseOf.endsWith(" interested")
+                                  ? item.becauseOf
+                                  : interestedLabel}
                               </span>
-                            ) : null}
+                            </span>
+                          ) : null}
                           <h4>{item.title || item.name}</h4>
                           <div className="media-meta">
                             {year && <span>{year}</span>}
@@ -280,13 +264,20 @@ export default function HorizontalMediaList({
                             )}
                             {isUpcoming && countdownDate && (
                               <span className="upcoming-exact-date">
-                                {new Date(`${countdownDate}T00:00:00`).toLocaleDateString(
-                                  "en-US",
-                                  { month: "short", day: "numeric" },
-                                )}
+                                {new Date(
+                                  `${countdownDate}T00:00:00`,
+                                ).toLocaleDateString("en-US", {
+                                  month: "short",
+                                  day: "numeric",
+                                })}
                               </span>
                             )}
                           </div>
+                          {item.becauseOf?.startsWith("Because") && (
+                            <p className="because-text" title={item.becauseOf}>
+                              {item.becauseOf}
+                            </p>
+                          )}
                         </div>
                       </div>
                     </Link>

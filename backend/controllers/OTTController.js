@@ -53,8 +53,8 @@ const LOCAL = [
   ],
 ];
 
-// platforms that run in many countries get the country / Global toggle
-const WORLDWIDE = [NETFLIX, PRIME, DISNEY, APPLE, CRUNCHY];
+// platforms that get the country / Global toggle
+const WORLDWIDE = [NETFLIX, PRIME, DISNEY];
 
 const cache = {};
 

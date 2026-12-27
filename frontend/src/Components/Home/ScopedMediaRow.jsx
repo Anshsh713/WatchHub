@@ -5,7 +5,14 @@ import HorizontalMediaList from "./HorizontalMediaList";
 
 const LIVE = ["newThisWeek", "upcoming", "inTheatres", "newOnOtt"];
 
-export default function ScopedMediaRow({ section, media, loading, type, ...props }) {
+export default function ScopedMediaRow({
+  section,
+  media,
+  loading,
+  type,
+  globalOtt,
+  ...props
+}) {
   const { userLocation } = useLocationContext();
   const region = userLocation.countryCode || "IN";
   const storageKey = `watchhub_scope_${section}`;
@@ -15,11 +22,15 @@ export default function ScopedMediaRow({ section, media, loading, type, ...props
   );
   const [local, setLocal] = useState({ key: "", items: [] });
 
+  const isOtt = section.startsWith("ott-");
   const locationOnly =
     section === "inTheatres" || section.startsWith("seasonal-");
-  const hasToggle = !locationOnly && (type !== "anime" || section === "newOnOtt");
+  const hasToggle =
+    !locationOnly &&
+    (!isOtt || globalOtt) &&
+    (type !== "anime" || section === "newOnOtt");
   const scope = locationOnly ? "country" : hasToggle ? saved : "global";
-  const needsFetch = LIVE.includes(section) || scope === "country";
+  const needsFetch = isOtt || LIVE.includes(section) || scope === "country";
   const requestKey = `${section}_${type}_${scope}_${region}`;
 
   useEffect(() => {

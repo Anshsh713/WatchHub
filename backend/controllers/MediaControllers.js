@@ -1179,6 +1179,13 @@ const getRowSection = async (req, res) => {
       prime: platform("119|9"),
     };
 
+    if (section?.startsWith("ott-")) {
+      options[section] = {
+        ...platform(section.slice(4)),
+        with_watch_monetization_types: "flatrate|free|ads",
+      };
+    }
+
     if (!options[section]) return null;
 
     const byOrigin = isLocal && !["inTheatres", "newOnOtt"].includes(section);

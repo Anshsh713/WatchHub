@@ -18,6 +18,7 @@ import { useMediaReviews } from "../../Context/MediaReviewsContext";
 import { getRatingConfig } from "../../utils/ratingConfig";
 import WatchHubRatingPill from "../Common/WatchHubRatingPill";
 import InterestedButton from "./InterestedButton/InterestedButton";
+import { isPopularOtt } from "../../utils/ottList";
 
 const DEFAULT_PROFILE =
   "https://static.vecteezy.com/system/resources/previews/024/983/914/non_2x/simple-user-default-icon-free-png.png";
@@ -344,7 +345,13 @@ export default function MediaDetail() {
     const seen = new Set();
 
     for (const provider of allProviders) {
-      if (!seen.has(provider.provider_id)) {
+      if (
+        !seen.has(provider.provider_id) &&
+        isPopularOtt(
+          provider.provider_name,
+          userLocation?.countryCode || "IN",
+        )
+      ) {
         seen.add(provider.provider_id);
         unique.push({
           name: provider.provider_name,
@@ -549,7 +556,7 @@ export default function MediaDetail() {
             <VibeChart data={mediaDetails.vibeChart} />
           </div>
           <div className="watch">
-            {mediaDetails.platforms != null ? (
+            {streamingPlatforms.length > 0 ? (
               <div className="theatre">
                 <h3>Watch On</h3>
                 {streamingPlatforms.map((platform) => (
@@ -577,6 +584,7 @@ export default function MediaDetail() {
                     <ChevronRight />
                   </a>
                 ))}
+                <p className="watch-source">Streaming data by JustWatch</p>
               </div>
             ) : (
               <div className="theatre">

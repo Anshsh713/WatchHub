@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
-const { protect, optionalProtect } = require("../src/middleware/protect");
-const CollectionControllers = require("../controllers/CollectionControllers");
+const { protect, optionalProtect } = require("../../middleware/protect");
+const CollectionControllers = require("../../controllers/collections/collectionController");
 
 /*
 |--------------------------------------------------------------------------

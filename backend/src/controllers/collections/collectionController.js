@@ -1,14 +1,14 @@
 const mongoose = require("mongoose");
-const WatchHub_Collection = require("../models/WatchHub_Collection_model");
-const WatchHub_CollectionVote = require("../models/WatchHub_CollectionVote_model");
-const WatchHub_CollectionRating = require("../models/WatchHub_CollectionRating_model");
-const WatchHub_CollectionLike = require("../models/WatchHub_CollectionLike_model");
-const WatchHub_CollectionFollow = require("../models/WatchHub_CollectionFollow_model");
-const WatchHub_CollectionReview = require("../models/WatchHub_CollectionReview_model");
-const WatchHub_CollectionActivity = require("../models/WatchHub_CollectionActivity_model");
-const WatchHub_CollectionReport = require("../models/WatchHub_CollectionReport_model");
-const WatchHub_Friendship = require("../models/WatchHub_Friendship_model");
-const WatchHub_User = require("../src/models/auth/watchHubUserModel");
+const WatchHub_Collection = require("../../models/collections/watchHubCollectionModel");
+const WatchHub_CollectionVote = require("../../models/collections/watchHubCollectionVoteModel");
+const WatchHub_CollectionRating = require("../../models/collections/watchHubCollectionRatingModel");
+const WatchHub_CollectionLike = require("../../models/collections/watchHubCollectionLikeModel");
+const WatchHub_CollectionFollow = require("../../models/collections/watchHubCollectionFollowModel");
+const WatchHub_CollectionReview = require("../../models/collections/watchHubCollectionReviewModel");
+const WatchHub_CollectionActivity = require("../../models/collections/watchHubCollectionActivityModel");
+const WatchHub_CollectionReport = require("../../models/collections/watchHubCollectionReportModel");
+const WatchHub_Friendship = require("../../models/collections/watchHubFriendshipModel");
+const WatchHub_User = require("../../models/auth/watchHubUserModel");
 
 /*
 |--------------------------------------------------------------------------

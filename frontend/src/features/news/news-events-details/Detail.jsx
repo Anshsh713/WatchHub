@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useNews } from "../NewsContext";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import VideoLoader from "../../../Components/Common/VideoLoader.jsx";
+import VideoLoader from "../../../components/common/VideoLoader.jsx";
 import {
   ArrowRight,
   Share2,

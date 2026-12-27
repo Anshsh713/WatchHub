@@ -18,7 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useFranchise } from "./FranchiseContext";
 import { useSelector } from "react-redux";
 import CreateFranchiseModal from "./CreateFranchiseModal";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 import "./franchise.css";
 
 // Default preset franchises to offer quick seed if server has none yet

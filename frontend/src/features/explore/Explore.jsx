@@ -4,10 +4,10 @@ import { useMedia } from "../../Context/MediaContext";
 import {
   ChevronLeft,
 } from "lucide-react";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 import { AnimatePresence, motion } from "framer-motion";
-import Search from "../../Components/Common/Search";
-import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
+import Search from "../../components/common/Search";
+import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import FranchiseList from "../franchise/FranchiseList";
 import "./explore.css";

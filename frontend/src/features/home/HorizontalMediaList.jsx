@@ -8,7 +8,7 @@ import {
 } from "framer-motion";
 import { Link } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
-import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
+import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import { useInterested } from "../../Context/InterestedContext";
 import "./home.css";

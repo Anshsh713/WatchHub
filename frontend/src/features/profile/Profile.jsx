@@ -44,7 +44,7 @@ import {
 import { useAuth } from "../../Context/UserContext";
 import { useClubs } from "../../Context/ClubContext";
 import CollectionCard from "../collections/CollectionCard";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 import { getRatingConfig } from "../../utils/ratingConfig";
 import "./profile.css";
 

@@ -27,8 +27,8 @@ import { useWatchList } from "../../Context/WatchListContext";
 import WatchListStats from "./WatchListStats";
 import WatchListCard from "./WatchListCard";
 import EmptyWatchList from "./EmptyWatchList";
-import VideoLoader from "../../Components/Common/VideoLoader";
-import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
+import VideoLoader from "../../components/common/VideoLoader";
+import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import { formatCompactNumber } from "../../utils/formatters";
 import "./watchList.css";
 

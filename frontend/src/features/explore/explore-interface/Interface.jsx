@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import Search from "../../../Components/Common/Search";
+import Search from "../../../components/common/Search";
 import GCL from "./GCL";
 import "./interface.css";
 

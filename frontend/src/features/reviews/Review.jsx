@@ -2,7 +2,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useRef, useState, useEffect } from "react";
 import "./review.css";
 import MediaReviews from "./MediaReviews";
-import RatingSemiPie from "../../Components/Common/RatingChart";
+import RatingSemiPie from "../../components/common/RatingChart";
 import { useMediaReviews } from "../../Context/MediaReviewsContext";
 import { Pen, PenOff } from "lucide-react";
 import { useWatchList } from "../../Context/WatchListContext";

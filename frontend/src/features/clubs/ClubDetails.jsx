@@ -16,7 +16,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { useClubs } from "../../Context/ClubContext";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 import "./clubs.css";
 
 export default function ClubDetails() {

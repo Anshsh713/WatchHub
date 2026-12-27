@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMedia } from "../../Context/MediaContext";
 import API from "../../services/axiosApi";
-import "./Search.css";
+import "./search.css";
 
 export default function Search({
   placeholder = "Search movies, shows, anime...",

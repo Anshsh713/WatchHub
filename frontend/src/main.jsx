@@ -44,7 +44,7 @@ import Discover from "./features/discover/Discover.jsx";
 import EventsPage from "./features/events/EventsPage.jsx";
 import App from "./App.jsx";
 import "./index.css";
-import ErrorBoundary from "./Components/ErrorBoundary/ErrorBoundary.jsx";
+import ErrorBoundary from "./components/common/ErrorBoundary.jsx";
 
 const router = createBrowserRouter([
   {

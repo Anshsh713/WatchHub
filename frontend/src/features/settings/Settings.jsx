@@ -15,7 +15,7 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuth } from "../../Context/UserContext";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 import "./settings.css";
 
 const THEMES = [

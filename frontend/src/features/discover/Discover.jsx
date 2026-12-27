@@ -35,9 +35,9 @@ import {
 
 import { useDiscover } from "./DiscoverContext";
 import { useLocationContext } from "../../Context/LocationContext";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 import AddToCollectionButton from "../collections/AddToCollectionButton";
-import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
+import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import "./discover.css";
 
 /*

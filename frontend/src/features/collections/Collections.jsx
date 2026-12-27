@@ -23,7 +23,7 @@ import { useCollections } from "./CollectionContext";
 import CollectionCard from "./CollectionCard";
 import CollectionEmptyState from "./CollectionEmptyState";
 import CreateCollectionModal from "./CreateCollectionModal";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 import "./collections.css";
 
 const DISCOVERY_TABS = [

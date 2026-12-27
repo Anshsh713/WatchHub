@@ -13,10 +13,10 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useFranchise } from "./FranchiseContext";
-import VideoLoader from "../../Components/Common/VideoLoader";
-import Search from "../../Components/Common/Search";
+import VideoLoader from "../../components/common/VideoLoader";
+import Search from "../../components/common/Search";
 import AddToCollectionModal from "../collections/AddToCollectionModal";
-import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
+import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
 import "../home/home.css";
 import "./franchise.css";

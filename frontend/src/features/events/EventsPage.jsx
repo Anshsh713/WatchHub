@@ -3,7 +3,7 @@ import { useEvent } from "./EventContext.jsx";
 import { useLocationContext } from "../../Context/LocationContext.jsx";
 import { Calendar, MapPin, ArrowRight } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
-import VideoLoader from "../../Components/Common/VideoLoader.jsx";
+import VideoLoader from "../../components/common/VideoLoader.jsx";
 import "../news/mainNews.css";
 
 export default function EventsPage({ category = "all", searchQuery = "" }) {

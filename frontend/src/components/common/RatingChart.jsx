@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { RATINGS, normalizeRatingId } from "../../utils/ratingConfig";
-import "./RatingChart.css";
+import "./ratingChart.css";
 
 const DISPLAY_LABELS = {
   1: "Pass",

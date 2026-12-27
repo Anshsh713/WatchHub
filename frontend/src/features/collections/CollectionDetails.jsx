@@ -25,7 +25,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
 import { useCollections } from "./CollectionContext";
-import VideoLoader from "../../Components/Common/VideoLoader";
+import VideoLoader from "../../components/common/VideoLoader";
 
 import CollectionVoting from "./CollectionVoting";
 import CollectionMediaGrid from "./CollectionMediaGrid";

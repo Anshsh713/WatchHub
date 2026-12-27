@@ -3,7 +3,7 @@ import Footer from "./Main-components/Footer/Footer.jsx";
 import { Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "./Context/UserContext.jsx";
 import Scroll from "./Services/scroll.jsx";
-import "./App.css";
+import "./app.css";
 import { useEffect } from "react";
 
 function App() {

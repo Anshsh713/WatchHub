@@ -1,6 +1,6 @@
 import React, { Children, createContext, useContext } from "react";
 import { useDispatch } from "react-redux";
-import { login, logout, setUser } from "../Data_Management/AuthSlice";
+import { login, logout, setUser } from "../app/authSlice";
 import API from "../Services/Axios_api";
 
 const UserContext = createContext();

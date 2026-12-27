@@ -6,7 +6,7 @@ import {
   Navigate,
 } from "react-router-dom";
 import { Provider } from "react-redux";
-import { store } from "./Data_Management/Store.js";
+import { store } from "./app/store.js";
 import { UserProvider } from "./Context/UserContext.jsx";
 import { MediaProvider } from "./Context/MediaContext.jsx";
 import { MediaReviewsProvider } from "./Context/MediaReviewsContext.jsx";
@@ -23,7 +23,7 @@ import { LocationProvider } from "./Context/LocationContext.jsx";
 import { InterestedProvider } from "./Context/InterestedContext.jsx";
 
 import Home from "./Components/Home/Home.jsx";
-import Protected from "./Data_Management/Protected.jsx";
+import Protected from "./app/Protected.jsx";
 import AuthPage from "./Login_Signup/AuthPage/AuthPage.jsx";
 import MediaDetials from "./Components/MovieDetails/MovieDetails.jsx";
 import Explore_Interface from "./Components/Explore/Explore_Interface/Interface.jsx";

@@ -1,3 +1,4 @@
+const { todayIn, addDays, dateIn } = require("../../utils/today");
 const Watchlist = require("../../models/watchlist/watchHubWatchlistModel");
 const MediaReview = require("../../models/reviews/mediaReviews");
 const {
@@ -527,14 +528,9 @@ exports.getWatchHistory = async (req, res) => {
       .sort({ watchedAt: -1, updatedAt: -1 })
       .lean();
 
-    const now = new Date();
-    const todayStart = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-    );
-    const yesterdayStart = new Date(todayStart);
-    yesterdayStart.setDate(yesterdayStart.getDate() - 1);
+    const region = req.query.region;
+    const today = todayIn(region);
+    const yesterday = addDays(today, -1);
 
     const history = {
       today: [],
@@ -545,9 +541,10 @@ exports.getWatchHistory = async (req, res) => {
 
     watchedItems.forEach((item) => {
       const watchedDate = new Date(item.watchedAt || item.updatedAt);
-      if (watchedDate >= todayStart) {
+      const day = dateIn(region, watchedDate);
+      if (day >= today) {
         history.today.push(item);
-      } else if (watchedDate >= yesterdayStart) {
+      } else if (day >= yesterday) {
         history.yesterday.push(item);
       } else {
         history.older.push(item);
@@ -670,12 +667,7 @@ exports.clearWatchHistory = async (req, res) => {
 exports.getUpcomingWatchlist = async (req, res) => {
   try {
     const userId = req.user._id;
-    const now = new Date();
-    const todayStr = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, "0"),
-      String(now.getDate()).padStart(2, "0"),
-    ].join("-");
+    const todayStr = todayIn(req.query.region || req.query.countryCode);
 
     const targetRegion = (
       req.query.region ||

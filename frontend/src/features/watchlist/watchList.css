@@ -2162,3 +2162,27 @@
     flex-wrap: nowrap;
   }
 }
+
+/* Skeleton cards shown while the watchlist loads */
+.watchlist-skeleton-card {
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #1c1c1f 40%, #2c2c31 50%, #1c1c1f 60%);
+  background-size: 200% 100%;
+  animation: watchlist-shimmer 1.4s linear infinite;
+}
+
+@keyframes watchlist-shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchlist-skeleton-card {
+    animation: none;
+  }
+}

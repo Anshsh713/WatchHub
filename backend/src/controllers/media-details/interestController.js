@@ -1,3 +1,4 @@
+const { todayIn, addDays } = require("../../utils/today");
 const Interest = require("../../models/media-details/interested");
 
 const { addReleaseInfo } = require("../media/mediaController");
@@ -15,9 +16,9 @@ const interestKey = (req) => ({
 exports.getUpcomingInterested = async (req, res) => {
   try {
     const { type = "all", scope = "global", period = "all" } = req.query;
-    const today = new Date().toISOString().split("T")[0];
 
     const region = regionOf(req.query.region);
+    const today = todayIn(region);
     const match = {};
     if (["movie", "tv", "anime"].includes(type)) {
       match.mediaType = type;
@@ -55,9 +56,7 @@ exports.getUpcomingInterested = async (req, res) => {
       region,
     );
 
-    const end = new Date();
-    end.setUTCDate(end.getUTCDate() + (DAYS[period] || 0));
-    const endDate = DAYS[period] ? end.toISOString().split("T")[0] : null;
+    const endDate = DAYS[period] ? addDays(today, DAYS[period]) : null;
 
     const upcoming = items
       .map((item) => ({

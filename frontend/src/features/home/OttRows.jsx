@@ -7,10 +7,13 @@ export default function OttRows({ type }) {
   const { userLocation } = useLocationContext();
   const region = userLocation.countryCode || "IN";
   const [platforms, setPlatforms] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     setPlatforms([]);
+    setFailed(false);
 
     API.get("/media/ott-providers", {
       params: { region },
@@ -20,11 +23,27 @@ export default function OttRows({ type }) {
       .catch((err) => {
         if (err.code !== "ERR_CANCELED") {
           console.error("OTT platforms:", err);
+          setFailed(true);
         }
       });
 
     return () => controller.abort();
-  }, [region]);
+  }, [region, attempt]);
+
+  if (failed) {
+    return (
+      <div className="scope-empty">
+        <span>Couldn’t load streaming platforms.</span>{" "}
+        <button
+          type="button"
+          className="retry-btn"
+          onClick={() => setAttempt((n) => n + 1)}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return platforms.map((platform) => (
     <ScopedMediaRow

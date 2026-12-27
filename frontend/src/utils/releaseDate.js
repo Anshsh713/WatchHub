@@ -8,10 +8,34 @@ export const parseCalendarDate = (value) => {
   return Date.UTC(Number(year), Number(month) - 1, Number(day));
 };
 
-export const getCalendarTodayTimestamp = () => {
-  const now = new Date();
-  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+// Same list as backend/src/utils/today.js
+const TIME_ZONES = {
+  IN: "Asia/Kolkata", US: "America/New_York", GB: "Europe/London",
+  CA: "America/Toronto", AU: "Australia/Sydney", JP: "Asia/Tokyo",
+  DE: "Europe/Berlin", FR: "Europe/Paris",
 };
+
+export const getRegion = () => {
+  try {
+    const saved = localStorage.getItem("watchhub_user_location");
+    return JSON.parse(saved || "{}").countryCode || "IN";
+  } catch {
+    return "IN";
+  }
+};
+
+// Today (YYYY-MM-DD) in the selected country, plus an optional offset in days.
+export const getToday = (offset = 0) => {
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TIME_ZONES[getRegion()] || undefined,
+    year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(new Date());
+  const date = new Date(`${today}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+};
+
+export const getCalendarTodayTimestamp = () => parseCalendarDate(getToday());
 
 export const getDaysUntilRelease = (releaseDate) => {
   const releaseTimestamp = parseCalendarDate(releaseDate);

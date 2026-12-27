@@ -27,7 +27,6 @@ import { useWatchList } from "../../context/WatchListContext";
 import WatchListStats from "./WatchListStats";
 import WatchListCard from "./WatchListCard";
 import EmptyWatchList from "./EmptyWatchList";
-import VideoLoader from "../../components/common/VideoLoader";
 import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import { formatCompactNumber } from "../../utils/formatters";
 import "./watchList.css";
@@ -292,7 +291,10 @@ export default function WatchList() {
 
                 <div className="history-actions">
                   {history.total > 0 && (
-                    <button className="clear-history-btn" onClick={clearHistory}>
+                    <button
+                      className="clear-history-btn"
+                      onClick={clearHistory}
+                    >
                       <Trash2 size={15} /> Clear All History
                     </button>
                   )}
@@ -324,7 +326,9 @@ export default function WatchList() {
                             item={item}
                             onUnwatch={markAsUnwatched}
                             onNavigate={() =>
-                              navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                              navigate(
+                                `/media/${item.mediaType}/${item.tmdbId}`,
+                              )
                             }
                           />
                         ))}
@@ -342,7 +346,9 @@ export default function WatchList() {
                             item={item}
                             onUnwatch={markAsUnwatched}
                             onNavigate={() =>
-                              navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                              navigate(
+                                `/media/${item.mediaType}/${item.tmdbId}`,
+                              )
                             }
                           />
                         ))}
@@ -362,7 +368,9 @@ export default function WatchList() {
                             item={item}
                             onUnwatch={markAsUnwatched}
                             onNavigate={() =>
-                              navigate(`/media/${item.mediaType}/${item.tmdbId}`)
+                              navigate(
+                                `/media/${item.mediaType}/${item.tmdbId}`,
+                              )
                             }
                           />
                         ))}
@@ -563,14 +571,13 @@ export default function WatchList() {
                             </span>
                           </div>
                           {item.releaseDate && (
-                                <span className="upcoming-exact-date">
-                                  {new Date(`${String(item.releaseDate).slice(0, 10)}T00:00:00`).toLocaleDateString(
-                                "en-US",
-                                {
-                                  month: "short",
-                                  day: "numeric",
-                                },
-                              )}
+                            <span className="upcoming-exact-date">
+                              {new Date(
+                                `${String(item.releaseDate).slice(0, 10)}T00:00:00`,
+                              ).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric",
+                              })}
                             </span>
                           )}
                         </div>
@@ -585,8 +592,18 @@ export default function WatchList() {
 
         {/* 5. MAIN WATCHLIST GRID */}
         {loading ? (
-          <div className="watchlist-loader-container">
-            <VideoLoader />
+          <div
+            className="watchlist-grid"
+            role="status"
+            aria-label="Loading watchlist"
+          >
+            {Array.from({ length: 12 }, (_, i) => (
+              <div
+                key={i}
+                className="watchlist-skeleton-card"
+                aria-hidden="true"
+              />
+            ))}
           </div>
         ) : watchlist.length === 0 ? (
           <EmptyWatchList
@@ -655,7 +672,6 @@ export default function WatchList() {
             )}
           </>
         )}
-
       </div>
 
       {/* 7. EDIT RATING & NOTES MODAL */}

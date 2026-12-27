@@ -76,6 +76,8 @@ export default function HorizontalMediaList({
   loading = false,
   headerActions,
   showCountdown = true,
+  error = false,
+  onRetry,
 }) {
   const ref = useRef(null);
   const { interestCountMap, fetchInterestCounts } = useInterested();
@@ -117,7 +119,7 @@ export default function HorizontalMediaList({
     }
   };
 
-  if (!loading && !media?.length && !headerActions) {
+  if (!loading && !media?.length && !headerActions && !error) {
     return null;
   }
 
@@ -157,7 +159,18 @@ export default function HorizontalMediaList({
       )}
 
       {!loading && !media?.length && (
-        <p className="scope-empty">No titles found here yet.</p>
+        <div className="scope-empty">
+          {error ? (
+            <>
+              <span>Couldn’t load these titles.</span>{" "}
+              <button type="button" className="retry-btn" onClick={onRetry}>
+                Retry
+              </button>
+            </>
+          ) : (
+            "No titles found here yet."
+          )}
+        </div>
       )}
 
       <div className="scroll-linked-container">

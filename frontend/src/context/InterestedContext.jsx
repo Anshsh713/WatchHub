@@ -1,3 +1,4 @@
+import { getToday } from "../utils/releaseDate";
 import React, {
   createContext,
   useCallback,
@@ -196,14 +197,10 @@ export const InterestedProvider = ({ children }) => {
           becauseOf: `${row.count} interested`,
         }));
 
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-        const todayText = today.toISOString().split("T")[0];
+        const todayText = getToday();
         const periodDays = { week: 7, month: 30, year: 365 };
         const endDate = periodDays[period]
-          ? new Date(today.getTime() + periodDays[period] * 86400000)
-              .toISOString()
-              .split("T")[0]
+          ? getToday(periodDays[period])
           : null;
 
         const restCards = rest.filter((item) => {
@@ -222,15 +219,19 @@ export const InterestedProvider = ({ children }) => {
           return releaseDate > todayText && releaseDate <= endDate;
         });
 
+        // Both failed: keep old cards and show Retry instead of "no titles".
+        if (
+          ranked.status === "rejected" &&
+          upcoming.status === "rejected"
+        ) {
+          throw ranked.reason;
+        }
+
         const items = [...rankedCards, ...restCards];
         setUpcomingMap((current) => ({
           ...current,
           [requestKey]: items,
         }));
-
-        if (ranked.status === "rejected" && upcoming.status === "rejected") {
-          throw ranked.reason;
-        }
 
         return items;
       } catch (error) {

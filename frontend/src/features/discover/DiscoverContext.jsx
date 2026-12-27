@@ -1,3 +1,4 @@
+import { getToday } from "../../utils/releaseDate";
 import React, { createContext, useContext, useState, useCallback } from "react";
 import API from "../../services/axiosApi";
 
@@ -18,7 +19,7 @@ export const DiscoverProvider = ({ children }) => {
   const [dateChanges, setDateChanges] = useState([]);
   const [calendarResults, setCalendarResults] = useState([]);
   const [selectedCalendarDate, setSelectedCalendarDate] = useState(
-    new Date().toISOString().split("T")[0],
+    getToday(),
   );
   const [franchiseUpdates, setFranchiseUpdates] = useState([]);
   const [isPersonalizedFranchises, setIsPersonalizedFranchises] = useState(false);
@@ -243,7 +244,7 @@ export const DiscoverProvider = ({ children }) => {
       setInitialLoading(true);
       setError(null);
 
-      const todayStr = new Date().toISOString().split("T")[0];
+      const todayStr = getToday();
       let savedRegion = "IN";
       try {
         const saved = localStorage.getItem("watchhub_user_location");

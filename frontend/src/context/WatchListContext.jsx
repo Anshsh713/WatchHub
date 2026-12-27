@@ -65,10 +65,12 @@ export const WatchListProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [loadingUpcoming, setLoadingUpcoming] = useState(false);
   const [loadingPlanToWatch, setLoadingPlanToWatch] = useState(false);
+  const [planToWatchError, setPlanToWatchError] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [error, setError] = useState(null);
   const [stillWatching, setStillWatching] = useState([]);
   const [loadingStillWatching, setLoadingStillWatching] = useState(false);
+  const [stillWatchingError, setStillWatchingError] = useState(false);
 
   // Pagination & meta
   const [page, setPage] = useState(1);
@@ -84,6 +86,7 @@ export const WatchListProvider = ({ children }) => {
   // Recommendations
   const [recommendations, setRecommendations] = useState([]);
   const [loadingRecommendations, setLoadingRecommendations] = useState(false);
+  const [recommendationsError, setRecommendationsError] = useState(false);
   const recommendationsAbortRef = useRef(null);
   const recommendationsReqIdRef = useRef(0);
   // Local cache map for fast inWatchlist status check: key = `${mediaType}-${tmdbId}`
@@ -162,6 +165,7 @@ export const WatchListProvider = ({ children }) => {
       }
       try {
         setLoadingPlanToWatch(true);
+        setPlanToWatchError(false);
         const res = await API.get("/watchlist", {
           params: {
             type,
@@ -175,6 +179,7 @@ export const WatchListProvider = ({ children }) => {
         setPlanToWatch(res.data.results || []);
       } catch (err) {
         console.error("Plan to watch fetch error:", err);
+        setPlanToWatchError(true);
       } finally {
         setLoadingPlanToWatch(false);
       }
@@ -190,6 +195,7 @@ export const WatchListProvider = ({ children }) => {
       }
       try {
         setLoadingStillWatching(true);
+        setStillWatchingError(false);
         const res = await API.get("/watchlist", {
           params: {
             type,
@@ -202,6 +208,7 @@ export const WatchListProvider = ({ children }) => {
         setStillWatching(res.data.results || []);
       } catch (err) {
         console.error("Still watching fetch error:", err);
+        setStillWatchingError(true);
       } finally {
         setLoadingStillWatching(false);
       }
@@ -253,7 +260,9 @@ export const WatchListProvider = ({ children }) => {
     if (!authStatus) return;
     try {
       setLoadingHistory(true);
-      const res = await API.get("/watchlist/history");
+      const res = await API.get("/watchlist/history", {
+        params: { region: getRegion() },
+      });
       setHistory(
         res.data.history || { today: [], yesterday: [], older: [], total: 0 },
       );
@@ -510,6 +519,7 @@ export const WatchListProvider = ({ children }) => {
 
       setRecommendations([]);
       setLoadingRecommendations(true);
+        setRecommendationsError(false);
 
       try {
         const res = await API.get("/watchlist/recommendations", {
@@ -524,6 +534,7 @@ export const WatchListProvider = ({ children }) => {
           return;
         }
         console.error("Fetch recommendations error:", err);
+        setRecommendationsError(true);
         if (requestId === recommendationsReqIdRef.current) {
           setRecommendations([]);
         }
@@ -597,6 +608,7 @@ export const WatchListProvider = ({ children }) => {
         // Actions
         fetchWatchlist,
         fetchPlanToWatch,
+        planToWatchError,
         fetchStats,
         fetchUpcoming,
         fetchHistory,
@@ -613,9 +625,11 @@ export const WatchListProvider = ({ children }) => {
         stillWatching,
         loadingStillWatching,
         fetchStillWatching,
+        stillWatchingError,
         recommendations,
         loadingRecommendations,
         fetchRecommendations,
+        recommendationsError,
       }}
     >
       {children}

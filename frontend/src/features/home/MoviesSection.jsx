@@ -44,6 +44,9 @@ export default function Movies_Section() {
     recommendations,
     loadingRecommendations,
     fetchRecommendations,
+    planToWatchError,
+    stillWatchingError,
+    recommendationsError,
     statusCounts,
   } = useWatchList();
 
@@ -59,6 +62,7 @@ export default function Movies_Section() {
 
   const plannedMedia = planToWatch.map(mapWatchlistItem);
   const watchingMedia = stillWatching.map(mapWatchlistItem);
+  const homeFailed = error === "Failed to load home sections";
   const targetCount = homeSections?.trending?.length || 20;
   useEffect(() => {
     fetchPlanToWatch(currentType);
@@ -177,6 +181,8 @@ export default function Movies_Section() {
                 media={watchingMedia}
                 type={currentType}
                 loading={loadingStillWatching}
+                error={stillWatchingError}
+                onRetry={() => fetchStillWatching(currentType)}
               />
             )}
             {/* 0. Continue Plan to Watch */}
@@ -186,6 +192,8 @@ export default function Movies_Section() {
               media={plannedMedia}
               type={currentType}
               loading={loadingPlanToWatch}
+              error={planToWatchError}
+              onRetry={() => fetchPlanToWatch(currentType)}
             />
             <HorizontalMediaList
               title={recommendationsTitle}
@@ -193,6 +201,8 @@ export default function Movies_Section() {
               media={recommendations.slice(0, targetCount)}
               type={currentType}
               loading={loadingRecommendations}
+              error={recommendationsError}
+              onRetry={() => fetchRecommendations(targetCount, currentType)}
             />
             {(currentType === "all" || currentType === "movie") && (
               <ScopedMediaRow
@@ -220,6 +230,8 @@ export default function Movies_Section() {
               media={homeSections?.trending}
               type={currentType}
               loading={homeLoading}
+              error={homeFailed}
+              onRetry={() => fetchHomeSections(currentType)}
             />
             {/* 2. Top Rated */}
             <ScopedMediaRow
@@ -229,6 +241,8 @@ export default function Movies_Section() {
               media={homeSections?.topRated}
               type={currentType}
               loading={homeLoading}
+              error={homeFailed}
+              onRetry={() => fetchHomeSections(currentType)}
             />
             {/* 3. New This Week */}
             <ScopedMediaRow
@@ -246,6 +260,8 @@ export default function Movies_Section() {
               media={homeSections?.hiddenGems}
               type={currentType}
               loading={homeLoading}
+              error={homeFailed}
+              onRetry={() => fetchHomeSections(currentType)}
             />
             {/* 6-9. OTT platform rows */}
             <OttRows type={currentType} />

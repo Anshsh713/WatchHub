@@ -195,6 +195,11 @@
   padding: 20px 10px 0px 25px;
 }
 
+.cast-crew > .section {
+  margin-left: 0;
+  margin-right: 0;
+}
+
 .cast-crew h2 {
   font-family: var(--font-heading);
   font-size: clamp(1.35rem, 2vw, 1.7rem);

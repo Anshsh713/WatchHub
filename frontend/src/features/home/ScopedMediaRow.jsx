@@ -11,6 +11,8 @@ export default function ScopedMediaRow({
   loading,
   type,
   globalOtt,
+  error,
+  onRetry,
   ...props
 }) {
   const { userLocation } = useLocationContext();
@@ -21,6 +23,7 @@ export default function ScopedMediaRow({
     () => localStorage.getItem(storageKey) || "global",
   );
   const [local, setLocal] = useState({ key: "", items: [] });
+  const [attempt, setAttempt] = useState(0);
 
   const isOtt = section.startsWith("ott-");
   const locationOnly =
@@ -44,12 +47,12 @@ export default function ScopedMediaRow({
       .then((res) => setLocal({ key: requestKey, items: res.data || [] }))
       .catch((err) => {
         if (err.code !== "ERR_CANCELED") {
-          setLocal({ key: requestKey, items: [] });
+          setLocal({ key: requestKey, items: [], failed: true });
         }
       });
 
     return () => controller.abort();
-  }, [needsFetch, type, region, section, scope, requestKey]);
+  }, [needsFetch, type, region, section, scope, requestKey, attempt]);
 
   const changeScope = (value) => {
     setSaved(value);
@@ -81,6 +84,15 @@ export default function ScopedMediaRow({
       {...props}
       type={type}
       headerActions={toggle}
+      error={needsFetch ? local.failed : error}
+      onRetry={
+        needsFetch
+          ? () => {
+              setLocal({ key: "", items: [] });
+              setAttempt((n) => n + 1);
+            }
+          : onRetry
+      }
       media={needsFetch ? local.items : media}
       loading={needsFetch ? local.key !== requestKey : loading}
     />

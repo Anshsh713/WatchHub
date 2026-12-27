@@ -80,6 +80,7 @@ export default function UpcomingRow({ type }) {
   const {
     upcomingMap,
     upcomingLoadingMap,
+    upcomingErrorMap,
     fetchUpcoming,
   } = useInterested();
   const region = userLocation.countryCode || "IN";
@@ -87,6 +88,7 @@ export default function UpcomingRow({ type }) {
     () => localStorage.getItem("watchhub_scope_upcoming") || "global",
   );
   const [period, setPeriod] = useState("all");
+  const [attempt, setAttempt] = useState(0);
   const requestKey = `${type}_${scope}_${period}_${region}`;
   const media = upcomingMap[requestKey] || [];
   const loading = upcomingLoadingMap[requestKey] !== false &&
@@ -97,7 +99,7 @@ export default function UpcomingRow({ type }) {
     fetchUpcoming({ type, scope, period }, controller.signal);
 
     return () => controller.abort();
-  }, [type, scope, period, region, fetchUpcoming]);
+  }, [type, scope, period, region, fetchUpcoming, attempt]);
 
   const changeScope = (value) => {
     setScope(value);
@@ -134,6 +136,8 @@ export default function UpcomingRow({ type }) {
       headerActions={filters}
       media={media}
       loading={loading}
+      error={Boolean(upcomingErrorMap[requestKey])}
+      onRetry={() => setAttempt((n) => n + 1)}
     />
   );
 }

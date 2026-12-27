@@ -7,13 +7,14 @@ import VideoLoader from "../../components/common/VideoLoader";
 import { Dot, ChevronRight, X, Calendar, User, ArrowRight } from "lucide-react";
 import { useLocationContext } from "../../context/LocationContext";
 import VibeChart from "../../components/common/VibeChart";
+import Awards, { AwardsSummary } from "./Awards";
 import { useRef } from "react";
 import ReviewFilter from "../reviews/Review";
 import WatchListButton from "../watchlist/WatchListButton";
 import WatchedButton from "../watchlist/WatchedButton";
 import AddToCollectionButton from "../collections/AddToCollectionButton";
 import API from "../../services/axiosApi";
-import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
+import { getDaysUntilRelease, getReleaseStatus, getToday } from "../../utils/releaseDate";
 import { useMediaReviews } from "../../context/MediaReviewsContext";
 import { getRatingConfig } from "../../utils/ratingConfig";
 import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
@@ -150,7 +151,7 @@ export default function MediaDetail() {
   const [selectedSeason, setSelectedSeason] = useState(null);
   const [seasonRatings, setSeasonRatings] = useState({});
   const reviewsRef = useRef(null);
-  const today = new Date().toISOString().split("T")[0];
+  const today = getToday();
 
   useEffect(() => {
     setSelectedSeason(null);
@@ -521,6 +522,16 @@ export default function MediaDetail() {
               ))}
             </div>
           </div>
+          <AwardsSummary
+            tmdbId={id}
+            tmdbType={
+              effectiveType === "anime"
+                ? mediaFormat === "movie"
+                  ? "movie"
+                  : "tv"
+                : type
+            }
+          />
         </div>
       </div>
       <div className="content">
@@ -537,6 +548,14 @@ export default function MediaDetail() {
             {mediaDetails.crew?.length > 0 && (
               <ScrollablePeople title="Crew" data={mediaDetails.crew} />
             )}
+            <Awards
+              tmdbId={id}
+              tmdbType={
+                effectiveType === "anime"
+                  ? mediaFormat === "movie" ? "movie" : "tv"
+                  : type
+              }
+            />
             {mediaDetails.productionHouses?.length > 0 && (
               <div className="section">
                 <h2>Production</h2>

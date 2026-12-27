@@ -401,6 +401,7 @@ export const MediaProvider = ({ children }) => {
       setHomeSections(res.data || {});
     } catch (err) {
       console.error("Failed to fetch home sections", err);
+      setHomeSections({});
       setError("Failed to load home sections");
     } finally {
       setHomeLoading(false);

@@ -1,3 +1,4 @@
+const { todayIn, addDays } = require("../../utils/today");
 const {
   buildVibeChart,
   genreParams,
@@ -41,7 +42,7 @@ const pickRegionDate = (releaseDates, region, fallback) => {
 };
 
 const addReleaseInfo = (items, region) => {
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayIn(region);
 
   return Promise.all(
     (items || []).map(async (item) => {
@@ -493,7 +494,7 @@ exports.getMediaDetails = async (req, res) => {
 
       if (releaseDate) {
         const days =
-          (new Date(`${releaseDate}T00:00:00`) - Date.now()) / 86400000;
+          (Date.parse(releaseDate) - Date.parse(todayIn(targetRegion))) / 86400000;
         isInTheatre = days <= 7 && days >= -45;
         isUpcomingInTheatre = days > 0 && days <= 120;
       }
@@ -1065,7 +1066,7 @@ const getRowSection = async (req, res) => {
   }
 
   const day = (offset) =>
-    new Date(Date.now() + offset * 86400000).toISOString().split("T")[0];
+    addDays(todayIn(region), offset);
   const isLocal = scope === "country";
 
   let kinds = type === "all" ? ["movie", "tv"] : [type];
@@ -1245,9 +1246,7 @@ const getRowSection = async (req, res) => {
       const period = String(req.query.period || "all");
       const periodDays = { week: 7, month: 30, year: 365 };
       const endDate = periodDays[period]
-        ? new Date(Date.now() + periodDays[period] * 86400000)
-            .toISOString()
-            .split("T")[0]
+        ? addDays(todayIn(region), periodDays[period])
         : null;
 
       items = items
@@ -1346,7 +1345,7 @@ exports.getHomeSections = async (req, res) => {
         : {};
 
     // 4. Upcoming
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = todayIn(targetRegion);
     const upcomingEp =
       type === "tv"
         ? "/discover/tv"
@@ -1448,6 +1447,10 @@ exports.getHomeSections = async (req, res) => {
         fetchFromTMDB(primeEp, primeParams),
         fetchFromTMDB(crEp, crParams),
       ]);
+
+    // Report a real outage instead of caching empty rows.
+    const all = [tRes, trRes, pwRes, uRes, hgRes, nRes, jhRes, pRes, cRes];
+    if (all.every((r) => r.status === "rejected")) throw all[0].reason;
 
     const allRawItems = [
       ...(tRes.status === "fulfilled" ? tRes.value.results || [] : []),

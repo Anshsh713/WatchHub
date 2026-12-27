@@ -1,3 +1,4 @@
+import { getToday } from "../../utils/releaseDate";
 import React, { useEffect, useState, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, Link } from "react-router-dom";
@@ -87,9 +88,7 @@ function formatDate(dateStr) {
 }
 
 function getDayString(offset = 0) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return d.toISOString().split("T")[0];
+  return getToday(offset);
 }
 
 /*

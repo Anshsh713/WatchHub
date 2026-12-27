@@ -1,3 +1,4 @@
+const { todayIn } = require("../../utils/today");
 const { fetchFromTMDB } = require("../../services/tmdbService");
 const WatchHubAnnouncement = require("../../models/discover/watchHubAnnouncementModel");
 const Franchise = require("../../models/franchise/franchise");
@@ -28,10 +29,11 @@ const getDateString = (date) => {
   return date.toISOString().split("T")[0];
 };
 
-const getDateRange = (range) => {
-  const now = new Date();
+const getDateRange = (range, region) => {
+  // Midnight UTC of the local calendar day, so date maths stays exact.
+  const now = new Date(`${todayIn(region)}T00:00:00Z`);
   const start = new Date(now);
-  start.setHours(0, 0, 0, 0);
+  start.setUTCHours(0, 0, 0, 0);
 
   let end = new Date(now);
 
@@ -43,7 +45,7 @@ const getDateRange = (range) => {
     };
   } else if (range === "week" || range === "thisWeek") {
     // Next 7 days
-    end.setDate(end.getDate() + 7);
+    end.setUTCDate(end.getUTCDate() + 7);
     return {
       start: getDateString(start),
       end: getDateString(end),
@@ -51,14 +53,14 @@ const getDateRange = (range) => {
   } else if (range === "month" || range === "thisMonth") {
     // Current month: from today until the end of current calendar month,
     // or at least 21 days ahead
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    const endOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
     const minDays = new Date(now);
-    minDays.setDate(minDays.getDate() + 25);
+    minDays.setUTCDate(minDays.getUTCDate() + 25);
     end = endOfMonth > minDays ? endOfMonth : minDays;
   } else if (range === "nextMonth") {
     // Next calendar month: 1st day of next month to last day of next month
-    const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-    const nextMonthEnd = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+    const nextMonthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const nextMonthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 2, 0));
     return {
       start: getDateString(nextMonthStart),
       end: getDateString(nextMonthEnd),
@@ -66,18 +68,18 @@ const getDateRange = (range) => {
   } else if (range === "upcoming" || range === "future" || range === "moreThan2Months") {
     // Upcoming media starting 2 months from now (> 60 days) to 2 years ahead
     const twoMonthsAhead = new Date(now);
-    twoMonthsAhead.setDate(twoMonthsAhead.getDate() + 60);
+    twoMonthsAhead.setUTCDate(twoMonthsAhead.getUTCDate() + 60);
     const farFuture = new Date(now);
-    farFuture.setFullYear(farFuture.getFullYear() + 2);
+    farFuture.setUTCFullYear(farFuture.getUTCFullYear() + 2);
     return {
       start: getDateString(twoMonthsAhead),
       end: getDateString(farFuture),
     };
   } else if (range === "year") {
-    end.setFullYear(end.getFullYear() + 1);
+    end.setUTCFullYear(end.getUTCFullYear() + 1);
   } else {
     // Default 3 months window
-    end.setMonth(end.getMonth() + 3);
+    end.setMonth(end.getUTCMonth() + 3);
   }
 
   return {
@@ -101,7 +103,7 @@ exports.getUpcoming = async (req, res) => {
       return res.json(cached);
     }
 
-    const { start, end } = getDateRange(range);
+    const { start, end } = getDateRange(range, req.query.region);
     const requests = [];
     const pagesToFetch = [Number(page), Number(page) + 1]; // Fetch 2 pages for abundant slider items
 
@@ -355,7 +357,7 @@ exports.getUpcomingTrailers = async (req, res) => {
       return res.json(cached);
     }
 
-    const { start, end } = getDateRange(range);
+    const { start, end } = getDateRange(range, req.query.region);
     const candidateRequests = [];
 
     // Search upcoming movies
@@ -668,7 +670,7 @@ exports.getTheatreReleases = async (req, res) => {
       return res.json(cached);
     }
 
-    const now = new Date();
+    const now = new Date(`${todayIn(req.query.region)}T00:00:00Z`);
     let startDate, endDate;
 
     if (range === "now") {

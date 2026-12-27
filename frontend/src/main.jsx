@@ -34,7 +34,7 @@ import FranchiseAdminPanel from "./features/franchise/FranchiseAdminPanel.jsx";
 import WatchList from "./features/watchlist/WatchList.jsx";
 import Collections from "./features/collections/Collections.jsx";
 import CollectionDetails from "./features/collections/CollectionDetails.jsx";
-import Profile from "./Components/Profile/Profile.jsx";
+import Profile from "./features/profile/Profile.jsx";
 import Clubs from "./features/clubs/Clubs.jsx";
 import ClubDetails from "./features/clubs/ClubDetails.jsx";
 import Settings from "./Components/Settings/Settings.jsx";

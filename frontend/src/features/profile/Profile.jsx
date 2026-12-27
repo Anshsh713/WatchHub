@@ -43,10 +43,10 @@ import {
 
 import { useAuth } from "../../Context/UserContext";
 import { useClubs } from "../../Context/ClubContext";
-import CollectionCard from "../../features/collections/CollectionCard";
-import VideoLoader from "../Common/VideoLoader";
+import CollectionCard from "../collections/CollectionCard";
+import VideoLoader from "../../Components/Common/VideoLoader";
 import { getRatingConfig } from "../../utils/ratingConfig";
-import "./Profile.css";
+import "./profile.css";
 
 const AVATAR_PRESETS = [
   "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",

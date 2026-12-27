@@ -1,8 +1,8 @@
-const { fetchFromTMDB } = require("../src/services/tmdbService");
+const { fetchFromTMDB } = require("../../services/tmdbService");
 const {
   addWatchHubRatings,
   getWatchHubRatingMap,
-} = require("../src/utils/watchHubRating");
+} = require("../../utils/watchHubRating");
 
 const memCache = {};
 

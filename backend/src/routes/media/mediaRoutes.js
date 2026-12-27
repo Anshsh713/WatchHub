@@ -13,8 +13,8 @@ const {
   getExploreCategories,
   searchMedia,
   getHomeSections,
-} = require("../controllers/MediaControllers");
-const { getOttProviders } = require("../controllers/OTTController");
+} = require("../../controllers/media/mediaController");
+const { getOttProviders } = require("../../controllers/media/ottController");
 
 router.get("/media/ott-providers", getOttProviders);
 router.get("/media/home-sections", getHomeSections);

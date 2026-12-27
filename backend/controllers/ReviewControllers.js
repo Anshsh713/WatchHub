@@ -3,7 +3,7 @@ const MediaReview = require("../models/Media_Reviews");
 const User = require("../src/models/auth/watchHubUserModel");
 const { detectSpoilerAI } = require("../src/services/spoilerDetector");
 const { RATINGS, normalizeRatingId } = require("../src/utils/ratingConfig");
-const { invalidateHomeRatingCaches } = require("./MediaControllers");
+const { invalidateHomeRatingCaches } = require("../src/controllers/media/mediaController");
 
 exports.createReview = async (req, res) => {
   try {

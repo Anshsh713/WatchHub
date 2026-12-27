@@ -8,7 +8,7 @@ const {
 } = require("../controllers/FranchiseControllers");
 const cors = require("cors");
 const UserRoutes = require("./routes/auth/userRoutes");
-const MediaRoutes = require("../routes/MediaRoutes");
+const MediaRoutes = require("./routes/media/mediaRoutes");
 const ReviewsRoutes = require("../routes/ReviewsRoutes");
 const NewsRoutes = require("../routes/NewsRoutes");
 const CommentsRoutes = require("../routes/CommentsRoutes");

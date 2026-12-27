@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import "./mainNews.css";
 import "../home/home.css";
-import EventsPage from "../../Components/News/Events_page.jsx";
+import EventsPage from "../events/EventsPage.jsx";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Main_Page() {

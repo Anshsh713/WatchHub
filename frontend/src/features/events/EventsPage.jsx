@@ -1,10 +1,10 @@
 import React, { useEffect } from "react";
-import { useEvent } from "../../Context/EventContext.jsx";
+import { useEvent } from "./EventContext.jsx";
 import { useLocationContext } from "../../Context/LocationContext.jsx";
 import { Calendar, MapPin, ArrowRight } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import VideoLoader from "../../Components/Common/VideoLoader.jsx";
-import "../../features/news/mainNews.css";
+import "../news/mainNews.css";
 
 export default function EventsPage({ category = "all", searchQuery = "" }) {
   const { events, loading, error, fetchEvents } = useEvent();

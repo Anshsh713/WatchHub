@@ -8,9 +8,9 @@ const {
   deleteNotification,
   clearAllNotifications,
   seedSampleNotifications,
-} = require("../controllers/NotificationControllers");
+} = require("../../controllers/notifications/notificationController");
 
-const { protect } = require("../src/middleware/protect");
+const { protect } = require("../../middleware/protect");
 
 router.get("/", protect, getNotifications);
 router.put("/:id/read", protect, markAsRead);

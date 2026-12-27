@@ -1,4 +1,4 @@
-const WatchHub_Notification = require("../../models/WatchHub_Notification_model");
+const WatchHub_Notification = require("../models/notifications/watchHubNotificationModel");
 
 exports.sendNotification = async ({
   recipient,

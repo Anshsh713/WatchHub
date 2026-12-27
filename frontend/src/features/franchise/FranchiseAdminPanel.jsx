@@ -14,8 +14,8 @@ import {
   Trash2,
   Database,
 } from "lucide-react";
-import { useFranchise } from "../../../Context/FranchiseContext";
-import "./Franchise.css";
+import { useFranchise } from "./FranchiseContext";
+import "./franchise.css";
 
 export default function FranchiseAdminPanel() {
   const navigate = useNavigate();

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { X, Plus, Sparkles, Layers, Building, Key } from "lucide-react";
-import { useFranchise } from "../../../Context/FranchiseContext";
+import { useFranchise } from "./FranchiseContext";
 
 const INITIAL_FORM_STATE = {
   name: "",

@@ -9,7 +9,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import Search from "../../Common/Search";
 import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
-import FranchiseList from "../Franchise/FranchiseList";
+import FranchiseList from "../../../features/franchise/FranchiseList";
 import "./Explore.css";
 import "../../../features/home/home.css";
 

@@ -15,11 +15,11 @@ import {
   Filter,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useFranchise } from "../../../Context/FranchiseContext";
+import { useFranchise } from "./FranchiseContext";
 import { useSelector } from "react-redux";
 import CreateFranchiseModal from "./CreateFranchiseModal";
-import VideoLoader from "../../Common/VideoLoader";
-import "./Franchise.css";
+import VideoLoader from "../../Components/Common/VideoLoader";
+import "./franchise.css";
 
 // Default preset franchises to offer quick seed if server has none yet
 const DEFAULT_PRESET_FRANCHISES = [

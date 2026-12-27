@@ -12,14 +12,14 @@ import {
   Flame,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useFranchise } from "../../../Context/FranchiseContext";
-import VideoLoader from "../../Common/VideoLoader";
-import Search from "../../Common/Search";
-import AddToCollectionModal from "../../../features/collections/AddToCollectionModal";
-import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
-import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
-import "../../../features/home/home.css";
-import "./Franchise.css";
+import { useFranchise } from "./FranchiseContext";
+import VideoLoader from "../../Components/Common/VideoLoader";
+import Search from "../../Components/Common/Search";
+import AddToCollectionModal from "../collections/AddToCollectionModal";
+import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
+import { getDaysUntilRelease, getReleaseStatus } from "../../utils/releaseDate";
+import "../home/home.css";
+import "./franchise.css";
 
 export default function FranchiseDetails() {
   const [sortOpen, setSortOpen] = useState(false);

@@ -27,47 +27,50 @@ export const InterestedProvider = ({ children }) => {
   const [upcomingErrorMap, setUpcomingErrorMap] = useState({});
   const upcomingRequestRef = useRef({});
 
-  const fetchInterestCounts = useCallback(async (items, signal) => {
-    const uniqueItems = [];
-    const seen = new Set();
+  const fetchInterestCounts = useCallback(
+    async (items, signal) => {
+      const uniqueItems = [];
+      const seen = new Set();
 
-    for (const item of items || []) {
-      const tmdbId = Number(item?.tmdbId);
-      const tmdbType = item?.tmdbType;
-      if (!Number.isFinite(tmdbId) || !["movie", "tv"].includes(tmdbType)) {
-        continue;
+      for (const item of items || []) {
+        const tmdbId = Number(item?.tmdbId);
+        const tmdbType = item?.tmdbType;
+        if (!Number.isFinite(tmdbId) || !["movie", "tv"].includes(tmdbType)) {
+          continue;
+        }
+
+        const key = `${tmdbType}-${tmdbId}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        uniqueItems.push({ tmdbType, tmdbId });
       }
 
-      const key = `${tmdbType}-${tmdbId}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      uniqueItems.push({ tmdbType, tmdbId });
-    }
+      if (!uniqueItems.length) return;
 
-    if (!uniqueItems.length) return;
+      try {
+        const { data } = await API.post(
+          "/interested/counts",
+          { items: uniqueItems, region },
+          { signal },
+        );
 
-    try {
-      const { data } = await API.post(
-        "/interested/counts",
-        { items: uniqueItems },
-        { signal },
-      );
-
-      setInterestCountMap((current) => ({
-        ...current,
-        ...Object.fromEntries(
-          Object.entries(data || {}).map(([key, count]) => [
-            key,
-            Number(count) || 0,
-          ]),
-        ),
-      }));
-    } catch (error) {
-      if (!signal?.aborted) {
-        console.error("Failed to load interested counts:", error.message);
+        setInterestCountMap((current) => ({
+          ...current,
+          ...Object.fromEntries(
+            Object.entries(data || {}).map(([key, count]) => [
+              key,
+              Number(count) || 0,
+            ]),
+          ),
+        }));
+      } catch (error) {
+        if (!signal?.aborted) {
+          console.error("Failed to load interested counts:", error.message);
+        }
       }
-    }
-  }, []);
+    },
+    [region],
+  );
 
   const fetchInterestStatus = useCallback(
     async (tmdbType, tmdbId, signal) => {
@@ -75,10 +78,10 @@ export const InterestedProvider = ({ children }) => {
       setInterestLoadingMap((current) => ({ ...current, [key]: true }));
 
       try {
-        const { data } = await API.get(
-          `/interested/${tmdbType}/${tmdbId}`,
-          { signal },
-        );
+        const { data } = await API.get(`/interested/${tmdbType}/${tmdbId}`, {
+          params: { region },
+          signal,
+        });
         const interested = Boolean(data.interested);
         setInterestMap((current) => ({ ...current, [key]: interested }));
         setInterestCountMap((current) => ({
@@ -90,18 +93,11 @@ export const InterestedProvider = ({ children }) => {
         setInterestLoadingMap((current) => ({ ...current, [key]: false }));
       }
     },
-    [],
+    [region],
   );
 
   const toggleInterest = useCallback(
-    async ({
-      tmdbType,
-      tmdbId,
-      mediaType,
-      title,
-      posterPath,
-      releaseDate,
-    }) => {
+    async ({ tmdbType, tmdbId, mediaType, title, posterPath, releaseDate }) => {
       const key = interestKey(tmdbType, tmdbId);
       const next = !Boolean(interestMap[key]);
       setInterestLoadingMap((current) => ({ ...current, [key]: true }));
@@ -109,25 +105,23 @@ export const InterestedProvider = ({ children }) => {
 
       try {
         const url = `/interested/${tmdbType}/${tmdbId}`;
-        const { data } =
-          next
-            ? await API.put(url, {
-                mediaType,
-                title,
-                posterPath,
-                releaseDate,
-                region,
-              })
-            : await API.delete(url);
+        const { data } = next
+          ? await API.put(url, {
+              mediaType,
+              title,
+              posterPath,
+              releaseDate,
+              region,
+            })
+          : await API.delete(url);
 
         const interested = Boolean(data.interested);
         setInterestMap((current) => ({ ...current, [key]: interested }));
+        // Ask the server, so the count is right for the selected country.
+        const status = await API.get(url, { params: { region } });
         setInterestCountMap((current) => ({
           ...current,
-          [key]: Math.max(
-            0,
-            (current[key] ?? 0) + (next ? 1 : -1),
-          ),
+          [key]: Number(status.data.count) || 0,
         }));
         return interested;
       } catch (error) {
@@ -189,12 +183,7 @@ export const InterestedProvider = ({ children }) => {
         const rest =
           upcoming.status === "fulfilled" ? upcoming.value.data || [] : [];
         const seen = new Set(
-          top.map((row) =>
-            keyOfRow(
-              row.tmdbType,
-              row.tmdbId,
-            ),
-          ),
+          top.map((row) => keyOfRow(row.tmdbType, row.tmdbId)),
         );
 
         const rankedCards = top.map((row) => ({
@@ -203,8 +192,7 @@ export const InterestedProvider = ({ children }) => {
           title: row.title,
           poster_path: row.posterPath,
           release_date: row.releaseDate,
-          first_air_date:
-            row.tmdbType === "tv" ? row.releaseDate : undefined,
+          first_air_date: row.tmdbType === "tv" ? row.releaseDate : undefined,
           becauseOf: `${row.count} interested`,
         }));
 
@@ -219,8 +207,7 @@ export const InterestedProvider = ({ children }) => {
           : null;
 
         const restCards = rest.filter((item) => {
-          const tmdbType =
-            item.media_type === "movie" ? "movie" : "tv";
+          const tmdbType = item.media_type === "movie" ? "movie" : "tv";
           if (seen.has(keyOfRow(tmdbType, item.id))) return false;
 
           if (!endDate) {
@@ -241,10 +228,7 @@ export const InterestedProvider = ({ children }) => {
           [requestKey]: items,
         }));
 
-        if (
-          ranked.status === "rejected" &&
-          upcoming.status === "rejected"
-        ) {
+        if (ranked.status === "rejected" && upcoming.status === "rejected") {
           throw ranked.reason;
         }
 
@@ -254,8 +238,7 @@ export const InterestedProvider = ({ children }) => {
           setUpcomingErrorMap((current) => ({
             ...current,
             [requestKey]:
-              error.response?.data?.message ||
-              "Could not load upcoming media.",
+              error.response?.data?.message || "Could not load upcoming media.",
           }));
         }
         return [];

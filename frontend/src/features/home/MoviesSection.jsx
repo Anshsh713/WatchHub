@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import "./home.css";
 
-
 export default function Movies_Section() {
   const {
     homeSections,
@@ -68,6 +67,7 @@ export default function Movies_Section() {
   }, [
     currentType,
     targetCount,
+    userLocation.countryCode,
     fetchPlanToWatch,
     fetchStillWatching,
     fetchRecommendations,

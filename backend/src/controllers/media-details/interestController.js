@@ -1,5 +1,9 @@
 const Interest = require("../../models/media-details/interested");
 
+const { addReleaseInfo } = require("../media/mediaController");
+
+const regionOf = (value) => String(value || "IN").toUpperCase();
+
 const DAYS = { week: 7, month: 30, year: 365 };
 
 const interestKey = (req) => ({
@@ -13,26 +17,13 @@ exports.getUpcomingInterested = async (req, res) => {
     const { type = "all", scope = "global", period = "all" } = req.query;
     const today = new Date().toISOString().split("T")[0];
 
+    const region = regionOf(req.query.region);
     const match = {};
-    if (DAYS[period]) {
-      const end = new Date();
-      end.setUTCDate(end.getUTCDate() + DAYS[period]);
-      match.releaseDate = {
-        $gt: today,
-        $lte: end.toISOString().split("T")[0],
-      };
-    } else {
-      match.$or = [
-        { releaseDate: { $gt: today } },
-        { releaseDate: { $in: [null, ""] } },
-      ];
-    }
-
     if (["movie", "tv", "anime"].includes(type)) {
       match.mediaType = type;
     }
     if (scope === "country") {
-      match.region = String(req.query.region || "IN").toUpperCase();
+      match.region = region;
     }
     const rows = await Interest.aggregate([
       { $match: match },
@@ -48,10 +39,44 @@ exports.getUpcomingInterested = async (req, res) => {
         },
       },
       { $sort: { count: -1, releaseDate: 1, "_id.tmdbId": 1 } },
-      { $limit: 20 },
+      { $limit: 60 },
     ]);
 
-    res.json(rows.map(({ _id, ...row }) => ({ ..._id, ...row })));
+    // Saved dates belong to the country where the person clicked,
+    // so look up each movie's date for the country being viewed.
+    const items = await addReleaseInfo(
+      rows.map(({ _id, ...row }) => ({
+        ..._id,
+        ...row,
+        id: _id.tmdbId,
+        media_type: _id.tmdbType,
+        release_date: row.releaseDate,
+      })),
+      region,
+    );
+
+    const end = new Date();
+    end.setUTCDate(end.getUTCDate() + (DAYS[period] || 0));
+    const endDate = DAYS[period] ? end.toISOString().split("T")[0] : null;
+
+    const upcoming = items
+      .map((item) => ({
+        tmdbType: item.tmdbType,
+        tmdbId: item.tmdbId,
+        count: item.count,
+        mediaType: item.mediaType,
+        title: item.title,
+        posterPath: item.posterPath,
+        releaseDate:
+          item.tmdbType === "movie" ? item.release_date : item.releaseDate,
+      }))
+      .filter(({ releaseDate }) => {
+        if (!releaseDate) return !endDate;
+        return releaseDate > today && (!endDate || releaseDate <= endDate);
+      })
+      .slice(0, 20);
+
+    res.json(upcoming);
   } catch (err) {
     console.error("Interest upcoming error:", err.message);
     res.status(500).json({ message: "Failed to load upcoming interest" });
@@ -66,6 +91,7 @@ exports.getInterestStatus = async (req, res) => {
       Interest.countDocuments({
         tmdbType: key.tmdbType,
         tmdbId: key.tmdbId,
+        region: regionOf(req.query.region),
       }),
     ]);
 
@@ -105,6 +131,7 @@ exports.getInterestCounts = async (req, res) => {
     const rows = await Interest.aggregate([
       {
         $match: {
+          region: regionOf(req.body.region),
           $or: keys.map(({ tmdbType, tmdbId }) => ({
             tmdbType,
             tmdbId,
@@ -128,8 +155,7 @@ exports.getInterestCounts = async (req, res) => {
     });
 
     keys.forEach(({ tmdbType, tmdbId }) => {
-      counts[`${tmdbType}-${tmdbId}`] =
-        counts[`${tmdbType}-${tmdbId}`] || 0;
+      counts[`${tmdbType}-${tmdbId}`] = counts[`${tmdbType}-${tmdbId}`] || 0;
     });
 
     res.json(counts);
@@ -151,7 +177,7 @@ exports.addInterest = async (req, res) => {
           title,
           posterPath,
           releaseDate,
-          region: String(region || "IN").toUpperCase(),
+          region: regionOf(region),
         },
       },
       { upsert: true, runValidators: true },

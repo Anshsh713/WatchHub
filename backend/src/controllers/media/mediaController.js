@@ -1,3 +1,8 @@
+const {
+  buildVibeChart,
+  genreParams,
+  TV_SPLIT,
+} = require("../../utils/genreInsights");
 const { fetchFromTMDB } = require("../../services/tmdbService");
 const {
   addWatchHubRatings,
@@ -62,6 +67,9 @@ const addReleaseInfo = (items, region) => {
     }),
   );
 };
+
+// Also used by the interest controller.
+exports.addReleaseInfo = addReleaseInfo;
 
 const isEmbeddable = async (key) => {
   try {
@@ -449,42 +457,19 @@ exports.getMediaDetails = async (req, res) => {
     // Normalize keywords (movie vs tv difference)
     const keywordList = keywords.keywords || keywords.results || [];
 
-    const genres = details.genres || [];
-    const genreWeightMap = {};
+    let vibeRelated = similar.results || [];
+    try {
+      const recs = await fetchFromTMDB(`/${mediaType}/${id}/recommendations`);
+      if (recs.results?.length) vibeRelated = recs.results;
+    } catch (e) {
+      console.log("Recommendations not found");
+    }
 
-    // Initialize weights
-    genres.forEach((g) => {
-      genreWeightMap[g.id] = 1; // base weight
+    const vibeChart = buildVibeChart({
+      genres: details.genres,
+      keywords: keywordList,
+      related: vibeRelated,
     });
-
-    // Boost weight based on similar titles frequency
-    similar.results?.forEach((item) => {
-      item.genre_ids?.forEach((gid) => {
-        if (genreWeightMap[gid] !== undefined) {
-          genreWeightMap[gid] += 2;
-        }
-      });
-    });
-
-    // Boost weight if keyword matches genre name
-    keywordList.forEach((kw) => {
-      genres.forEach((g) => {
-        if (kw.name.toLowerCase().includes(g.name.toLowerCase())) {
-          genreWeightMap[g.id] += 3;
-        }
-      });
-    });
-
-    // Convert weights to percentage
-    const totalWeight = Object.values(genreWeightMap).reduce(
-      (a, b) => a + b,
-      0,
-    );
-
-    const vibeChart = genres.map((g) => ({
-      name: g.name,
-      percent: Math.round((genreWeightMap[g.id] / totalWeight) * 100),
-    }));
 
     const targetRegion = (
       req.query.region ||
@@ -621,6 +606,8 @@ exports.getAllGenres = async (req, res) => {
     movieGenres.genres.forEach((g) => map.set(g.id, g));
     tvGenres.genres.forEach((g) => map.set(g.id, g));
 
+    // Combined TV genres are already covered by the separate movie genres.
+    Object.keys(TV_SPLIT).forEach((id) => map.delete(Number(id)));
     const genres = Array.from(map.values());
     memCache["genres"] = genres;
 
@@ -677,45 +664,55 @@ exports.getMediaByGenre = async (req, res) => {
     if (!genreId && mediaType !== "anime") {
       return res.status(400).json({ message: "Missing genreId" });
     }
-
-    let params = { page };
-    let endpoints = [];
-
-    if (mediaType === "movie") {
-      endpoints = ["/discover/movie"];
-      params.with_genres = genreId;
-    } else if (mediaType === "tv") {
-      endpoints = ["/discover/tv"];
-      params.with_genres = genreId;
-    } else if (mediaType === "anime") {
-      endpoints = ["/discover/tv"];
-      params.with_genres = genreId ? `${genreId},16` : "16";
-      params.with_original_language = "ja";
-    } else if (mediaType === "all") {
-      endpoints = ["/discover/movie", "/discover/tv"];
-      params.with_genres = genreId;
-    } else {
+    if (!["all", "movie", "tv", "anime"].includes(mediaType)) {
       return res.status(400).json({ message: "Invalid mediaType" });
     }
 
-    const results = await Promise.allSettled(
-      endpoints.map((ep) => fetchFromTMDB(ep, params)),
+    const types =
+      mediaType === "all"
+        ? ["movie", "tv"]
+        : [mediaType === "movie" ? "movie" : "tv"];
+
+    const settled = await Promise.allSettled(
+      types.map(async (type) => {
+        const filter = genreId
+          ? await genreParams(type, genreId, fetchFromTMDB)
+          : {};
+        if (!filter) return [];
+
+        const params = {
+          page,
+          ...filter,
+          sort_by: "popularity.desc",
+          "vote_count.gte": 50,
+          include_adult: false,
+        };
+        if (mediaType === "anime") {
+          params.with_genres = params.with_genres
+            ? `${params.with_genres},16`
+            : "16";
+          params.with_original_language = "ja";
+        }
+
+        const data = await fetchFromTMDB(`/discover/${type}`, params);
+        return (data.results || []).map((item) => ({
+          ...item,
+          media_type: type,
+        }));
+      }),
     );
 
-    let merged = results
-      .filter((r) => r.status === "fulfilled")
-      .flatMap((r) => r.value.results);
+    if (settled.every((r) => r.status === "rejected")) throw settled[0].reason;
 
-    merged = merged.map((item) => ({
-      ...item,
-      media_type: item.first_air_date ? "tv" : "movie",
-    }));
+    // Mix movies and shows instead of listing all movies first.
+    const lists = settled.map((r) => (r.status === "fulfilled" ? r.value : []));
+    const length = Math.max(...lists.map((list) => list.length));
+    let merged = Array.from({ length }, (_, i) => lists.map((list) => list[i]))
+      .flat()
+      .filter(Boolean);
     merged = await addWatchHubRatings(merged);
 
-    res.json({
-      results: merged,
-      page: Number(page),
-    });
+    res.json({ results: merged, page: Number(page) });
   } catch (error) {
     console.error("Genre API Error:", error.message);
     res.status(500).json({ message: "Failed to fetch media by genre" });
@@ -1132,9 +1129,7 @@ const getRowSection = async (req, res) => {
     const isMovie = kind === "movie";
     const dateKey = isMovie ? "primary_release_date" : "first_air_date";
     const anime =
-      kind === "anime"
-        ? { with_genres: 16, with_original_language: "ja" }
-        : {};
+      kind === "anime" ? { with_genres: 16, with_original_language: "ja" } : {};
     const platform = (ids) => ({
       with_watch_providers: ids,
       watch_region: region,
@@ -1148,9 +1143,7 @@ const getRowSection = async (req, res) => {
       newThisWeek: { [`${dateKey}.gte`]: day(-7), [`${dateKey}.lte`]: day(0) },
       upcoming: {
         [`${dateKey}.gte`]: day(1),
-        sort_by: isMovie
-          ? "primary_release_date.asc"
-          : "first_air_date.asc",
+        sort_by: isMovie ? "primary_release_date.asc" : "first_air_date.asc",
       },
       inTheatres: {
         region,
@@ -1189,6 +1182,17 @@ const getRowSection = async (req, res) => {
     if (!options[section]) return null;
 
     const byOrigin = isLocal && !["inTheatres", "newOnOtt"].includes(section);
+
+    // "Upcoming in your country" means releasing there, not produced there.
+    if (section === "upcoming" && isLocal && isMovie) {
+      return {
+        sort_by: "popularity.desc",
+        include_adult: false,
+        region,
+        with_release_type: "2|3",
+        "release_date.gte": day(1),
+      };
+    }
 
     return {
       sort_by: "popularity.desc",
@@ -1250,8 +1254,7 @@ const getRowSection = async (req, res) => {
         .filter((x) => {
           const releaseDate = dateOf(x);
           if (!releaseDate) return period === "all";
-          return releaseDate > today &&
-            (!endDate || releaseDate <= endDate);
+          return releaseDate > today && (!endDate || releaseDate <= endDate);
         })
         .sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
     }

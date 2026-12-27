@@ -1,5 +1,5 @@
 const assert = require("assert");
-const { classifyArticle } = require("../ultils/newsClassifier");
+const { classifyArticle } = require("../src/utils/newsClassifier");
 
 // 1. "Super Mario Bros. Movie sequel" -> movie
 assert.strictEqual(

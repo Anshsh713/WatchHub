@@ -11,7 +11,7 @@ const {
   addView,
   getViews,
 } = require("../controllers/NewsControllers");
-const { protect, optionalProtect } = require("../middleware/Protect");
+const { protect, optionalProtect } = require("../src/middleware/protect");
 
 router.get("/", getNews);
 router.get("/for-you", optionalProtect, getForYouNews);

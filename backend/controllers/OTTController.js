@@ -1,4 +1,4 @@
-const { fetchFromTMDB } = require("../ultils/tmdbService");
+const { fetchFromTMDB } = require("../src/services/tmdbService");
 
 // "+" becomes "plus", so "Paramount+" and "Paramount Plus" match
 const clean = (name = "") =>

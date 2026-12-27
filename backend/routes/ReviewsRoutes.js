@@ -12,7 +12,7 @@ const {
   getSeasonRatings,
 } = require("../controllers/ReviewControllers");
 
-const { protect } = require("../middleware/Protect");
+const { protect } = require("../src/middleware/protect");
 router.post("/create", protect, createReview);
 router.get("/stats/:MediaID", getReviewsStats);
 router.get("/:MediaID", protect, getReviewsByMedia);

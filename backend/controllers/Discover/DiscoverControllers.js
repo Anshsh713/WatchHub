@@ -1,4 +1,4 @@
-const { fetchFromTMDB } = require("../../ultils/tmdbService");
+const { fetchFromTMDB } = require("../../src/services/tmdbService");
 const WatchHubAnnouncement = require("../../models/WatchHub_Announcement_model");
 const Franchise = require("../../models/Franchise/Franchise");
 const FranchiseFollow = require("../../models/Franchise/Franchise_Following");

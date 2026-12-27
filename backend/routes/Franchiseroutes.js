@@ -1,6 +1,6 @@
 const express = require("express");
-const { protect: authMiddleware } = require("../middleware/Protect");
-const adminMiddleware = require("../middleware/AdminProtect");
+const { protect: authMiddleware } = require("../src/middleware/protect");
+const adminMiddleware = require("../src/middleware/adminProtect");
 const router = express.Router();
 
 const {

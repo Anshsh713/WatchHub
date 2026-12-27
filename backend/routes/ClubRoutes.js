@@ -17,7 +17,7 @@ const {
   getUserClubs,
 } = require("../controllers/ClubControllers");
 
-const { protect, optionalProtect } = require("../middleware/Protect");
+const { protect, optionalProtect } = require("../src/middleware/protect");
 
 // Club listings & details
 router.get("/", optionalProtect, getClubs);

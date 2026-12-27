@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const { protect } = require("../middleware/Protect");
+const { protect } = require("../src/middleware/protect");
 const {
   getUpcomingInterested,
   getInterestStatus,

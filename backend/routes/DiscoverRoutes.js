@@ -1,5 +1,5 @@
 const express = require("express");
-const { optionalProtect } = require("../middleware/Protect");
+const { optionalProtect } = require("../src/middleware/protect");
 
 const {
   getUpcoming,

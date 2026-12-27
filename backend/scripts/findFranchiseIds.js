@@ -2,7 +2,7 @@ require("dotenv").config({
   path: require("path").join(__dirname, "..", ".env"),
 });
 
-const { fetchFromTMDB } = require("../ultils/tmdbService");
+const { fetchFromTMDB } = require("../src/services/tmdbService");
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

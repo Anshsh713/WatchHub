@@ -3,8 +3,8 @@ const MediaReview = require("../models/Media_Reviews");
 const {
   getWatchHubRatingMap,
   addWatchHubRatings,
-} = require("../ultils/watchHubRating");
-const { fetchFromTMDB } = require("../ultils/tmdbService");
+} = require("../src/utils/watchHubRating");
+const { fetchFromTMDB } = require("../src/services/tmdbService");
 const deleteUserReview = (userId, mediaType, mediaId) =>
   MediaReview.deleteOne({
     User: userId,

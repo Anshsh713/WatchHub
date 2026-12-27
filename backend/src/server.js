@@ -1,26 +1,26 @@
 require("dotenv").config();
 const express = require("express");
 const cron = require("node-cron");
-const WatchHub_Connect = require("./config/Database");
+const WatchHub_Connect = require("./config/database");
 const {
   runWeeklyReleaseScan,
   runWeeklyHealthCheck,
-} = require("./controllers/FranchiseControllers");
+} = require("../controllers/FranchiseControllers");
 const cors = require("cors");
-const UserRoutes = require("./routes/UserRoutes");
-const MediaRoutes = require("./routes/MediaRoutes");
-const ReviewsRoutes = require("./routes/ReviewsRoutes");
-const NewsRoutes = require("./routes/NewsRoutes");
-const CommentsRoutes = require("./routes/CommentsRoutes");
-const Franchiseroutes = require("./routes/Franchiseroutes");
-const DiscoverRoutes = require("./routes/DiscoverRoutes");
-const WatchlistRoutes = require("./routes/WatchlistRoutes");
-const CollectionRoutes = require("./routes/CollectionRoutes");
-const ClubRoutes = require("./routes/ClubRoutes");
-const NotificationRoutes = require("./routes/NotificationRoutes");
-const EventRoutes = require("./routes/EventRoutes");
-const InterestRoutes = require("./routes/interestRoutes");
-const { initializeAI } = require("./AI_ultils/spoilerDetector"); // Import AI Init
+const UserRoutes = require("../routes/UserRoutes");
+const MediaRoutes = require("../routes/MediaRoutes");
+const ReviewsRoutes = require("../routes/ReviewsRoutes");
+const NewsRoutes = require("../routes/NewsRoutes");
+const CommentsRoutes = require("../routes/CommentsRoutes");
+const Franchiseroutes = require("../routes/Franchiseroutes");
+const DiscoverRoutes = require("../routes/DiscoverRoutes");
+const WatchlistRoutes = require("../routes/WatchlistRoutes");
+const CollectionRoutes = require("../routes/CollectionRoutes");
+const ClubRoutes = require("../routes/ClubRoutes");
+const NotificationRoutes = require("../routes/NotificationRoutes");
+const EventRoutes = require("../routes/EventRoutes");
+const InterestRoutes = require("../routes/interestRoutes");
+const { initializeAI } = require("./services/spoilerDetector"); // Import AI Init
 const WatchHub = express();
 
 // Middlewares

@@ -1,7 +1,7 @@
 const axios = require("axios");
 const https = require("https");
 const Parser = require("rss-parser");
-const { classifyArticle } = require("./newsClassifier");
+const { classifyArticle } = require("../utils/newsClassifier");
 
 const NEWS_URL = "https://newsapi.org/v2";
 const CACHE_TTL_MS = 3 * 60 * 1000;

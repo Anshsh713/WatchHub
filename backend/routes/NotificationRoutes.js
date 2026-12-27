@@ -10,7 +10,7 @@ const {
   seedSampleNotifications,
 } = require("../controllers/NotificationControllers");
 
-const { protect } = require("../middleware/Protect");
+const { protect } = require("../src/middleware/protect");
 
 router.get("/", protect, getNotifications);
 router.put("/:id/read", protect, markAsRead);

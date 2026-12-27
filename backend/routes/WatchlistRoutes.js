@@ -1,5 +1,5 @@
 const express = require("express");
-const { protect } = require("../middleware/Protect");
+const { protect } = require("../src/middleware/protect");
 
 const {
   getWatchlist,

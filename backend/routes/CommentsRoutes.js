@@ -10,7 +10,7 @@ const {
   getReplies,
 } = require("../controllers/NewsCommentsControllers");
 
-const { protect } = require("../middleware/Protect");
+const { protect } = require("../src/middleware/protect");
 
 router.post("/create", protect, createComments);
 

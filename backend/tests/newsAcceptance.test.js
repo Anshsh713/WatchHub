@@ -1,6 +1,6 @@
 const assert = require("assert");
 const mongoose = require("mongoose");
-const NewsAPI = require("../ultils/NEWSAPI");
+const NewsAPI = require("../src/services/newsApi");
 const NewsReaction = require("../models/News/News_Reaction");
 const NewsView = require("../models/News/News_View");
 const SavedNews = require("../models/News/News_Saved");

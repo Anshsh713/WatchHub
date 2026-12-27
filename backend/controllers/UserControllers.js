@@ -6,9 +6,9 @@ const WatchHub_ClubMember = require("../models/WatchHub_ClubMember_model");
 const WatchHub_Watchlist = require("../models/WatchHub_Watchlist_model");
 const WatchHub_Collection = require("../models/WatchHub_Collection_model");
 const MediaReview = require("../models/Media_Reviews");
-const { sendNotification } = require("../ultils/NotificationHelper");
+const { sendNotification } = require("../src/utils/notificationHelper");
 const bcrypt = require("bcryptjs");
-const sendOTP = require("../ultils/SendOTP");
+const sendOTP = require("../src/services/sendOtp");
 const jwt = require("jsonwebtoken");
 
 const generateOTP = () => {

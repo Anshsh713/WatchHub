@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import "./Reply.css";
+import "./reply.css";
 
 import { motion, AnimatePresence } from "framer-motion";
 

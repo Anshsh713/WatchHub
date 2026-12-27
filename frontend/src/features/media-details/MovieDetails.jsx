@@ -8,7 +8,7 @@ import { Dot, ChevronRight, X, Calendar, User, ArrowRight } from "lucide-react";
 import { useLocationContext } from "../../Context/LocationContext";
 import VibeChart from "../../Components/Common/VideChart";
 import { useRef } from "react";
-import ReviewFilter from "../../Components/MediaReviews/Review";
+import ReviewFilter from "../reviews/Review";
 import WatchListButton from "../../Components/WatchList/WatchListButton";
 import WatchedButton from "../../Components/WatchList/WatchedButton";
 import AddToCollectionButton from "../../Components/Collections/AddToCollectionButton";

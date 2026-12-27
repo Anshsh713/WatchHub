@@ -10,8 +10,8 @@ import {
   Ellipsis,
 } from "lucide-react";
 import { useRef } from "react";
-import "./MediaReviewa.css";
-import Reply from "./MediaReview_Reply/Reply";
+import "./mediaReviews.css";
+import Reply from "./media-review-reply/Reply";
 import {
   formatRelativeTime,
   formatCompactNumber,

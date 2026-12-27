@@ -1,8 +1,8 @@
 import React from "react";
 import { Facebook, Twitter, Instagram, Youtube } from "lucide-react";
-import { useMedia } from "../../Context/MediaContext";
+import { useMedia } from "../../../Context/MediaContext";
 import { Link } from "react-router-dom";
-import "./Footer.css";
+import "./footer.css";
 
 export default function Footer() {
   const { currentType } = useMedia();

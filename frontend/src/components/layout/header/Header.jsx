@@ -20,11 +20,11 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
-import "./Header.css";
-import { useMedia } from "../../Context/MediaContext";
-import { useAuth } from "../../Context/UserContext";
-import { useNotifications } from "../../Context/NotificationContext";
-import { useLocationContext } from "../../Context/LocationContext";
+import "./header.css";
+import { useMedia } from "../../../Context/MediaContext";
+import { useAuth } from "../../../Context/UserContext";
+import { useNotifications } from "../../../Context/NotificationContext";
+import { useLocationContext } from "../../../Context/LocationContext";
 import LocationModal from "./LocationModal";
 
 export default function Header() {

@@ -8,7 +8,7 @@ const WatchHub_CollectionReview = require("../models/WatchHub_CollectionReview_m
 const WatchHub_CollectionActivity = require("../models/WatchHub_CollectionActivity_model");
 const WatchHub_CollectionReport = require("../models/WatchHub_CollectionReport_model");
 const WatchHub_Friendship = require("../models/WatchHub_Friendship_model");
-const WatchHub_User = require("../models/WatchHub_User_model");
+const WatchHub_User = require("../src/models/auth/watchHubUserModel");
 
 /*
 |--------------------------------------------------------------------------

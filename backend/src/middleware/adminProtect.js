@@ -1,4 +1,4 @@
-const User = require("../../models/WatchHub_User_model");
+const User = require("../models/auth/watchHubUserModel");
 
 const adminMiddleware = async (req, res, next) => {
   try {

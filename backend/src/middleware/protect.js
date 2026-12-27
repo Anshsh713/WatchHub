@@ -1,5 +1,5 @@
 const jwt = require("jsonwebtoken");
-const WatchHub_User = require("../../models/WatchHub_User_model");
+const WatchHub_User = require("../models/auth/watchHubUserModel");
 
 exports.protect = async (req, res, next) => {
   try {

@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const MediaReview = require("../models/Media_Reviews");
-const User = require("../models/WatchHub_User_model");
+const User = require("../src/models/auth/watchHubUserModel");
 const { detectSpoilerAI } = require("../src/services/spoilerDetector");
 const { RATINGS, normalizeRatingId } = require("../src/utils/ratingConfig");
 const { invalidateHomeRatingCaches } = require("./MediaControllers");

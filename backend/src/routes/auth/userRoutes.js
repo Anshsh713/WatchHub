@@ -24,9 +24,9 @@ const {
   GetUserRatingsForProfile,
   GetUserActivityForProfile,
   GetUserLikesForProfile,
-} = require("../controllers/UserControllers");
+} = require("../../controllers/auth/userController");
 
-const { protect, optionalProtect } = require("../src/middleware/protect");
+const { protect, optionalProtect } = require("../../middleware/protect");
 
 // Auth routes
 router.post("/signup/request", Signing_Up_Requesting);

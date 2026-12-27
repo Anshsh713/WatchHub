@@ -7,7 +7,7 @@ const {
   runWeeklyHealthCheck,
 } = require("../controllers/FranchiseControllers");
 const cors = require("cors");
-const UserRoutes = require("../routes/UserRoutes");
+const UserRoutes = require("./routes/auth/userRoutes");
 const MediaRoutes = require("../routes/MediaRoutes");
 const ReviewsRoutes = require("../routes/ReviewsRoutes");
 const NewsRoutes = require("../routes/NewsRoutes");

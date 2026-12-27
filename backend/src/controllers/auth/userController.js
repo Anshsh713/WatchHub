@@ -1,14 +1,14 @@
-const WatchHub_User = require("../models/WatchHub_User_model");
-const WatchHub_Otp = require("../models/OTP_model");
-const WatchHub_Follow = require("../models/WatchHub_Follow_model");
-const WatchHub_Club = require("../models/WatchHub_Club_model");
-const WatchHub_ClubMember = require("../models/WatchHub_ClubMember_model");
-const WatchHub_Watchlist = require("../models/WatchHub_Watchlist_model");
-const WatchHub_Collection = require("../models/WatchHub_Collection_model");
-const MediaReview = require("../models/Media_Reviews");
-const { sendNotification } = require("../src/utils/notificationHelper");
+const WatchHub_User = require("../../models/auth/watchHubUserModel");
+const WatchHub_Otp = require("../../models/auth/otpModel");
+const WatchHub_Follow = require("../../../models/WatchHub_Follow_model");
+const WatchHub_Club = require("../../../models/WatchHub_Club_model");
+const WatchHub_ClubMember = require("../../../models/WatchHub_ClubMember_model");
+const WatchHub_Watchlist = require("../../../models/WatchHub_Watchlist_model");
+const WatchHub_Collection = require("../../../models/WatchHub_Collection_model");
+const MediaReview = require("../../../models/Media_Reviews");
+const { sendNotification } = require("../../utils/notificationHelper");
 const bcrypt = require("bcryptjs");
-const sendOTP = require("../src/services/sendOtp");
+const sendOTP = require("../../services/sendOtp");
 const jwt = require("jsonwebtoken");
 
 const generateOTP = () => {

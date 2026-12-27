@@ -1,4 +1,4 @@
-const Event = require("../models/Events/Event");
+const Event = require("../../models/events/event");
 
 const CATEGORIES = ["movie", "show", "anime", "game"];
 // A hybrid event can be attended either way, so it matches both filters

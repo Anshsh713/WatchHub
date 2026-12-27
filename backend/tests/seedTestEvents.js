@@ -1,6 +1,6 @@
 require("dotenv").config();
 const mongoose = require("mongoose");
-const Event = require("../models/Events/Event");
+const Event = require("../src/models/events/event");
 
 async function run() {
   const mongoUrl = (

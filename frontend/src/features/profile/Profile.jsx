@@ -41,8 +41,8 @@ import {
   FaGithub,
 } from "react-icons/fa";
 
-import { useAuth } from "../../Context/UserContext";
-import { useClubs } from "../../Context/ClubContext";
+import { useAuth } from "../../context/UserContext";
+import { useClubs } from "../../context/ClubContext";
 import CollectionCard from "../collections/CollectionCard";
 import VideoLoader from "../../components/common/VideoLoader";
 import { getRatingConfig } from "../../utils/ratingConfig";

@@ -1,7 +1,7 @@
 import Header from "./components/layout/header/Header.jsx";
 import Footer from "./components/layout/footer/Footer.jsx";
 import { Outlet, useLocation } from "react-router-dom";
-import { useAuth } from "./Context/UserContext.jsx";
+import { useAuth } from "./context/UserContext.jsx";
 import Scroll from "./components/layout/Scroll.jsx";
 import "./app.css";
 import { useEffect } from "react";

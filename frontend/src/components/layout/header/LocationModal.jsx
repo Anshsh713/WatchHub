@@ -12,7 +12,7 @@ import {
   AlertCircle,
   Loader2,
 } from "lucide-react";
-import { useLocationContext } from "../../../Context/LocationContext";
+import { useLocationContext } from "../../../context/LocationContext";
 
 export default function LocationModal() {
   const {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { useMedia } from "../../Context/MediaContext";
+import { useMedia } from "../../context/MediaContext";
 import {
   ChevronLeft,
 } from "lucide-react";

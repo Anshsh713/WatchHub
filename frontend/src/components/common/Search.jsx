@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Search as SearchIcon, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useMedia } from "../../Context/MediaContext";
+import { useMedia } from "../../context/MediaContext";
 import API from "../../services/axiosApi";
 import "./search.css";
 

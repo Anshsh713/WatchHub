@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 import { CircleUser, Heart, MessageCircle } from "lucide-react";
 
-import { useMediaReviews } from "../../../Context/MediaReviewsContext";
+import { useMediaReviews } from "../../../context/MediaReviewsContext";
 import { useSelector } from "react-redux";
 import { getRatingConfig } from "../../../utils/ratingConfig";
 

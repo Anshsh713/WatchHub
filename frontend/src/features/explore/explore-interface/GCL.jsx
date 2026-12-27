@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { motion } from "framer-motion";
-import { useMedia } from "../../../Context/MediaContext";
+import { useMedia } from "../../../context/MediaContext";
 import { useNavigate } from "react-router-dom";
 import VideoLoader from "../../../components/common/VideoLoader";
 import "./interface.css";

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion"; // Changed from "motion/react" to "framer-motion" based on package.json
-import { useMedia } from "../../Context/MediaContext";
+import { useMedia } from "../../context/MediaContext";
 import "./home.css";
 
 export default function HeroCarousel() {

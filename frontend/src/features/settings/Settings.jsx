@@ -14,7 +14,7 @@ import {
   EyeOff,
   LogOut,
 } from "lucide-react";
-import { useAuth } from "../../Context/UserContext";
+import { useAuth } from "../../context/UserContext";
 import VideoLoader from "../../components/common/VideoLoader";
 import "./settings.css";
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useMediaReviews } from "../../Context/MediaReviewsContext";
+import { useMediaReviews } from "../../context/MediaReviewsContext";
 import { useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import {

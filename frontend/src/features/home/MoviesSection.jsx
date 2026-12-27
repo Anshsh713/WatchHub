@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
-import { useMedia } from "../../Context/MediaContext";
-import { useWatchList } from "../../Context/WatchListContext";
-import { useLocationContext } from "../../Context/LocationContext";
+import { useMedia } from "../../context/MediaContext";
+import { useWatchList } from "../../context/WatchListContext";
+import { useLocationContext } from "../../context/LocationContext";
 import { getSeason } from "../../utils/season";
 import HorizontalMediaList from "./HorizontalMediaList";
 import UpcomingRow from "./UpcomingRow";

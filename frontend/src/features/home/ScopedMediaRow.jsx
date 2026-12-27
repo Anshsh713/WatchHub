@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import API from "../../services/axiosApi";
-import { useLocationContext } from "../../Context/LocationContext";
+import { useLocationContext } from "../../context/LocationContext";
 import HorizontalMediaList from "./HorizontalMediaList";
 
 const LIVE = ["newThisWeek", "upcoming", "inTheatres", "newOnOtt"];

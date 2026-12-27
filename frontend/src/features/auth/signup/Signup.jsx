@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useAuth } from "../../../Context/UserContext";
+import { useAuth } from "../../../context/UserContext";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, X } from "lucide-react";
 import Timer from "../Timer";

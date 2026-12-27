@@ -1,7 +1,7 @@
 import "./home.css";
 import Movies_Section from "./MoviesSection";
 import HeroCarousel from "./HeroCarousel";
-import { useMedia } from "../../Context/MediaContext";
+import { useMedia } from "../../context/MediaContext";
 import VideoLoader from "../../components/common/VideoLoader";
 import { AnimatePresence } from "framer-motion";
 

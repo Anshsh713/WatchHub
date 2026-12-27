@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Sparkles } from "lucide-react";
-import { useLocationContext } from "../../Context/LocationContext";
-import { useInterested } from "../../Context/InterestedContext";
+import { useLocationContext } from "../../context/LocationContext";
+import { useInterested } from "../../context/InterestedContext";
 import HorizontalMediaList from "./HorizontalMediaList";
 
 const PERIODS = [

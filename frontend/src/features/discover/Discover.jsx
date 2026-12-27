@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 
 import { useDiscover } from "./DiscoverContext";
-import { useLocationContext } from "../../Context/LocationContext";
+import { useLocationContext } from "../../context/LocationContext";
 import VideoLoader from "../../components/common/VideoLoader";
 import AddToCollectionButton from "../collections/AddToCollectionButton";
 import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";

@@ -7,20 +7,20 @@ import {
 } from "react-router-dom";
 import { Provider } from "react-redux";
 import { store } from "./app/store.js";
-import { UserProvider } from "./Context/UserContext.jsx";
-import { MediaProvider } from "./Context/MediaContext.jsx";
-import { MediaReviewsProvider } from "./Context/MediaReviewsContext.jsx";
+import { UserProvider } from "./context/UserContext.jsx";
+import { MediaProvider } from "./context/MediaContext.jsx";
+import { MediaReviewsProvider } from "./context/MediaReviewsContext.jsx";
 import { NewsProvider } from "./features/news/NewsContext.jsx";
 import { NewsCommentsProvider } from "./features/news/NewsCommentsContext.jsx";
 import { EventProvider } from "./features/events/EventContext.jsx";
 import { FranchiseProvider } from "./features/franchise/FranchiseContext.jsx";
 import { DiscoverProvider } from "./features/discover/DiscoverContext.jsx";
-import { WatchListProvider } from "./Context/WatchListContext.jsx";
+import { WatchListProvider } from "./context/WatchListContext.jsx";
 import { CollectionProvider } from "./features/collections/CollectionContext.jsx";
-import { ClubProvider } from "./Context/ClubContext.jsx";
-import { NotificationProvider } from "./Context/NotificationContext.jsx";
-import { LocationProvider } from "./Context/LocationContext.jsx";
-import { InterestedProvider } from "./Context/InterestedContext.jsx";
+import { ClubProvider } from "./context/ClubContext.jsx";
+import { NotificationProvider } from "./context/NotificationContext.jsx";
+import { LocationProvider } from "./context/LocationContext.jsx";
+import { InterestedProvider } from "./context/InterestedContext.jsx";
 
 import Home from "./features/home/Home.jsx";
 import Protected from "./app/Protected.jsx";

@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useEvent } from "./EventContext.jsx";
-import { useLocationContext } from "../../Context/LocationContext.jsx";
+import { useLocationContext } from "../../context/LocationContext.jsx";
 import { Calendar, MapPin, ArrowRight } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import VideoLoader from "../../components/common/VideoLoader.jsx";

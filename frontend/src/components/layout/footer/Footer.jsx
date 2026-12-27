@@ -1,6 +1,6 @@
 import React from "react";
 import { Facebook, Twitter, Instagram, Youtube } from "lucide-react";
-import { useMedia } from "../../../Context/MediaContext";
+import { useMedia } from "../../../context/MediaContext";
 import { Link } from "react-router-dom";
 import "./footer.css";
 

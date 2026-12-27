@@ -12,7 +12,7 @@ import {
   Trash2,
   Check,
 } from "lucide-react";
-import { useWatchList } from "../../Context/WatchListContext";
+import { useWatchList } from "../../context/WatchListContext";
 
 const STATUS_CONFIG = {
   want_to_watch: { label: "Want to Watch", color: "#3b82f6", icon: Clock },

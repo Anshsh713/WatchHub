@@ -21,10 +21,10 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
 import "./header.css";
-import { useMedia } from "../../../Context/MediaContext";
-import { useAuth } from "../../../Context/UserContext";
-import { useNotifications } from "../../../Context/NotificationContext";
-import { useLocationContext } from "../../../Context/LocationContext";
+import { useMedia } from "../../../context/MediaContext";
+import { useAuth } from "../../../context/UserContext";
+import { useNotifications } from "../../../context/NotificationContext";
+import { useLocationContext } from "../../../context/LocationContext";
 import LocationModal from "./LocationModal";
 
 export default function Header() {

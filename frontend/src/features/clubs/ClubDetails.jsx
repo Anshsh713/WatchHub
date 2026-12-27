@@ -15,7 +15,7 @@ import {
   Sparkles,
   BookOpen,
 } from "lucide-react";
-import { useClubs } from "../../Context/ClubContext";
+import { useClubs } from "../../context/ClubContext";
 import VideoLoader from "../../components/common/VideoLoader";
 import "./clubs.css";
 

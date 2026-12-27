@@ -23,7 +23,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 
-import { useWatchList } from "../../Context/WatchListContext";
+import { useWatchList } from "../../context/WatchListContext";
 import WatchListStats from "./WatchListStats";
 import WatchListCard from "./WatchListCard";
 import EmptyWatchList from "./EmptyWatchList";

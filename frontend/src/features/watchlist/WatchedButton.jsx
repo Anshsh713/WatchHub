@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { motion } from "framer-motion";
-import { useWatchList } from "../../Context/WatchListContext";
+import { useWatchList } from "../../context/WatchListContext";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import "./watchedButton.css";

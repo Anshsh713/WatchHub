@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import "./NewsCommentReply.css";
+import "./newsCommentReply.css";
 import { motion, AnimatePresence } from "framer-motion";
-import { useNewsComments } from "../../../../Context/News_CommentsConstext";
+import { useNewsComments } from "../../NewsCommentsContext";
 import { CircleUser, ThumbsUp, MessageCircle } from "lucide-react";
 import {
   formatRelativeTime,

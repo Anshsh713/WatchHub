@@ -1,10 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
-import { useNewsComments } from "../../../Context/News_CommentsConstext";
+import { useNewsComments } from "../NewsCommentsContext";
 import { useSelector } from "react-redux";
 import { motion, AnimatePresence } from "framer-motion";
 import { CircleUser, ThumbsUp, MessageCircle, Ellipsis, Trash2 } from "lucide-react";
-import "./NewsComments.css";
-import NewsCommentReply from "./NewsComment_Reply/NewsCommentReply";
+import "./newsComments.css";
+import NewsCommentReply from "./news-comment-reply/NewsCommentReply";
 import {
   formatRelativeTime,
   formatCompactNumber,

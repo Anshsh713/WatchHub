@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState } from "react";
-import API from "../Services/Axios_api";
+import API from "../../Services/Axios_api";
 
 const NewsCommentsContext = createContext();
 

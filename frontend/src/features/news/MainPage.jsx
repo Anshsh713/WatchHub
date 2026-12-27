@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useSelector } from "react-redux";
-import News_Page from "./News_Page";
+import News_Page from "./NewsPage";
 import {
   Globe,
   Film,
@@ -13,9 +13,9 @@ import {
   MapPin,
   Flame,
 } from "lucide-react";
-import "./Main_News.css";
-import "../../features/home/home.css";
-import EventsPage from "./Events_page.jsx";
+import "./mainNews.css";
+import "../home/home.css";
+import EventsPage from "../../Components/News/Events_page.jsx";
 import { motion, AnimatePresence } from "framer-motion";
 
 export default function Main_Page() {

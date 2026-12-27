@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
-import { useNews } from "../../Context/NewsContext";
+import { useNews } from "./NewsContext";
 import { useNavigate } from "react-router-dom";
 import API from "../../Services/Axios_api";
 import { Eye, ArrowRight } from "lucide-react";
-import "./Main_News.css";
+import "./mainNews.css";
 
 const CATEGORY_FALLBACK_IMAGES = {
   movie:

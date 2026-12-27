@@ -6,7 +6,7 @@ import React, {
   useRef,
   useMemo,
 } from "react";
-import API from "../Services/Axios_api";
+import API from "../../Services/Axios_api";
 
 const NewsContext = createContext();
 

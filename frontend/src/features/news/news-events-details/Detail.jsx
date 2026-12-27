@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { useNews } from "../../../Context/NewsContext";
+import { useNews } from "../NewsContext";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import VideoLoader from "../../Common/VideoLoader.jsx";
+import VideoLoader from "../../../Components/Common/VideoLoader.jsx";
 import {
   ArrowRight,
   Share2,
@@ -14,8 +14,8 @@ import {
   Eye,
   Smile,
 } from "lucide-react";
-import "./Detail.css";
-import NewsComments from "../NewsComments/NewsComments.jsx";
+import "./detail.css";
+import NewsComments from "../news-comments/NewsComments.jsx";
 
 export default function Detail() {
   const location = useLocation();

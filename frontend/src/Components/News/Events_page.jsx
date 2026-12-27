@@ -4,7 +4,7 @@ import { useLocationContext } from "../../Context/LocationContext.jsx";
 import { Calendar, MapPin, ArrowRight } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import VideoLoader from "../../Components/Common/VideoLoader.jsx";
-import "./Main_News.css";
+import "../../features/news/mainNews.css";
 
 export default function EventsPage({ category = "all", searchQuery = "" }) {
   const { events, loading, error, fetchEvents } = useEvent();

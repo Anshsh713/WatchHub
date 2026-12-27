@@ -10,8 +10,8 @@ const {
   CheckSavedNews,
   addView,
   getViews,
-} = require("../controllers/NewsControllers");
-const { protect, optionalProtect } = require("../src/middleware/protect");
+} = require("../../controllers/news/newsController");
+const { protect, optionalProtect } = require("../../middleware/protect");
 
 router.get("/", getNews);
 router.get("/for-you", optionalProtect, getForYouNews);

@@ -1,12 +1,12 @@
 const mongoose = require("mongoose");
-const NewsAPI = require("../src/services/newsApi");
-const { classifyArticle } = require("../src/utils/newsClassifier");
-const NewsReaction = require("../models/News/News_Reaction");
-const SavedNews = require("../models/News/News_Saved");
-const NewsView = require("../models/News/News_View");
-const WatchHubWatchlist = require("../src/models/watchlist/watchHubWatchlistModel");
-require("../src/models/franchise/franchise");
-const FranchiseFollow = require("../src/models/franchise/franchiseFollowing");
+const NewsAPI = require("../../services/newsApi");
+const { classifyArticle } = require("../../utils/newsClassifier");
+const NewsReaction = require("../../models/news/newsReaction");
+const SavedNews = require("../../models/news/newsSaved");
+const NewsView = require("../../models/news/newsView");
+const WatchHubWatchlist = require("../../models/watchlist/watchHubWatchlistModel");
+require("../../models/franchise/franchise");
+const FranchiseFollow = require("../../models/franchise/franchiseFollowing");
 
 mongoose.set("strictQuery", true);
 

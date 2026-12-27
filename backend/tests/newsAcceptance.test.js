@@ -1,18 +1,18 @@
 const assert = require("assert");
 const mongoose = require("mongoose");
 const NewsAPI = require("../src/services/newsApi");
-const NewsReaction = require("../models/News/News_Reaction");
-const NewsView = require("../models/News/News_View");
-const SavedNews = require("../models/News/News_Saved");
+const NewsReaction = require("../src/models/news/newsReaction");
+const NewsView = require("../src/models/news/newsView");
+const SavedNews = require("../src/models/news/newsSaved");
 const WatchHubWatchlist = require("../src/models/watchlist/watchHubWatchlistModel");
 const FranchiseFollow = require("../src/models/franchise/franchiseFollowing");
-const NewsComment = require("../models/News/News_Comments");
+const NewsComment = require("../src/models/news/newsComments");
 const {
   getNews,
   getNewsDetails,
   getForYouNews,
-} = require("../controllers/NewsControllers");
-const { getCommentsByNews } = require("../controllers/NewsCommentsControllers");
+} = require("../src/controllers/news/newsController");
+const { getCommentsByNews } = require("../src/controllers/news/newsCommentsController");
 
 const mockRes = () => {
   const out = { statusCode: 200, body: null, headers: {} };

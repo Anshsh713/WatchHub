@@ -1,5 +1,5 @@
 const mongoose = require("mongoose");
-const NewsComment = require("../models/News/News_Comments");
+const NewsComment = require("../../models/news/newsComments");
 
 const isHttpUrl = (value = "") => /^https?:\/\//i.test(String(value).trim());
 

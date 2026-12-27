@@ -8,9 +8,9 @@ const {
   deleteComment,
   getCommentsByNews,
   getReplies,
-} = require("../controllers/NewsCommentsControllers");
+} = require("../../controllers/news/newsCommentsController");
 
-const { protect } = require("../src/middleware/protect");
+const { protect } = require("../../middleware/protect");
 
 router.post("/create", protect, createComments);
 

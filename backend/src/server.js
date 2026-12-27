@@ -19,7 +19,7 @@ const CollectionRoutes = require("../routes/CollectionRoutes");
 const ClubRoutes = require("../routes/ClubRoutes");
 const NotificationRoutes = require("./routes/notifications/notificationRoutes");
 const EventRoutes = require("../routes/EventRoutes");
-const InterestRoutes = require("../routes/interestRoutes");
+const InterestRoutes = require("./routes/media-details/interestRoutes");
 const { initializeAI } = require("./services/spoilerDetector"); // Import AI Init
 const WatchHub = express();
 

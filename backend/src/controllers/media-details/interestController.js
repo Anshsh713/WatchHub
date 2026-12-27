@@ -1,4 +1,4 @@
-const Interest = require("../models/Interested/Interested");
+const Interest = require("../../models/media-details/interested");
 
 const DAYS = { week: 7, month: 30, year: 365 };
 

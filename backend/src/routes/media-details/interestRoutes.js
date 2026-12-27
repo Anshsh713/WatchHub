@@ -1,12 +1,12 @@
 const router = require("express").Router();
-const { protect } = require("../src/middleware/protect");
+const { protect } = require("../../middleware/protect");
 const {
   getUpcomingInterested,
   getInterestStatus,
   getInterestCounts,
   addInterest,
   removeInterest,
-} = require("../controllers/InterestControllers");
+} = require("../../controllers/media-details/interestController");
 
 // Public: returns totals only, never which users are interested
 router.get("/upcoming", getUpcomingInterested);

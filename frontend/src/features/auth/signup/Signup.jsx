@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useAuth } from "../../Context/UserContext";
+import { useAuth } from "../../../Context/UserContext";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, X } from "lucide-react";
-import Timer from "../../Services/Timer";
-import "./Signup.css";
+import Timer from "../Timer";
+import "./signup.css";
 
 export default function Signup({ stateReset }) {
   const [error, setError] = useState("");

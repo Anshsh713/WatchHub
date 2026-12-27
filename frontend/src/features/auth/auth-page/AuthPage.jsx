@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import "./AuthPage.css";
-import Login from "../Login/Login";
-import Signup from "../Signup/Signup";
+import "./authPage.css";
+import Login from "../login/Login";
+import Signup from "../signup/Signup";
 
 export default function AuthPage() {
   const [isLogin, setIsLogin] = useState(true);

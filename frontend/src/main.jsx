@@ -24,7 +24,7 @@ import { InterestedProvider } from "./Context/InterestedContext.jsx";
 
 import Home from "./features/home/Home.jsx";
 import Protected from "./app/Protected.jsx";
-import AuthPage from "./Login_Signup/AuthPage/AuthPage.jsx";
+import AuthPage from "./features/auth/auth-page/AuthPage.jsx";
 import MediaDetials from "./features/media-details/MovieDetails.jsx";
 import Explore_Interface from "./features/explore/explore-interface/Interface.jsx";
 import Explore from "./features/explore/Explore.jsx";

@@ -31,7 +31,7 @@ import Explore from "./Components/Explore/Explore/Explore.jsx";
 import FranchiseList from "./Components/Explore/Franchise/FranchiseList.jsx";
 import FranchiseDetails from "./Components/Explore/Franchise/FranchiseDetails.jsx";
 import FranchiseAdminPanel from "./Components/Explore/Franchise/FranchiseAdminPanel.jsx";
-import WatchList from "./Components/WatchList/WatchList.jsx";
+import WatchList from "./features/watchlist/WatchList.jsx";
 import Collections from "./Components/Collections/Collections.jsx";
 import CollectionDetails from "./Components/Collections/CollectionDetails.jsx";
 import Profile from "./Components/Profile/Profile.jsx";

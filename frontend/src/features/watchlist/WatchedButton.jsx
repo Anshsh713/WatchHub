@@ -4,7 +4,7 @@ import { motion } from "framer-motion";
 import { useWatchList } from "../../Context/WatchListContext";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import "./WatchedButton.css";
+import "./watchedButton.css";
 
 const MotionButton = motion.button;
 

@@ -27,10 +27,10 @@ import { useWatchList } from "../../Context/WatchListContext";
 import WatchListStats from "./WatchListStats";
 import WatchListCard from "./WatchListCard";
 import EmptyWatchList from "./EmptyWatchList";
-import VideoLoader from "../Common/VideoLoader";
-import WatchHubRatingPill from "../Common/WatchHubRatingPill";
+import VideoLoader from "../../Components/Common/VideoLoader";
+import WatchHubRatingPill from "../../Components/Common/WatchHubRatingPill";
 import { formatCompactNumber } from "../../utils/formatters";
-import "./WatchList.css";
+import "./watchList.css";
 
 const SORT_OPTIONS = [
   { id: "recent", label: "Recently Added" },

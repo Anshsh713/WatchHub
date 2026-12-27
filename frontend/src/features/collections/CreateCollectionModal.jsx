@@ -13,7 +13,7 @@ import {
   Check,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useCollections } from "../../Context/CollectionContext";
+import { useCollections } from "./CollectionContext";
 
 const TEMPLATES = [
   {

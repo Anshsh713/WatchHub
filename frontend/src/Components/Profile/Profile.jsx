@@ -43,7 +43,7 @@ import {
 
 import { useAuth } from "../../Context/UserContext";
 import { useClubs } from "../../Context/ClubContext";
-import CollectionCard from "../Collections/CollectionCard";
+import CollectionCard from "../../features/collections/CollectionCard";
 import VideoLoader from "../Common/VideoLoader";
 import { getRatingConfig } from "../../utils/ratingConfig";
 import "./Profile.css";

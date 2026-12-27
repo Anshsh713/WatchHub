@@ -24,8 +24,8 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
-import { useCollections } from "../../Context/CollectionContext";
-import VideoLoader from "../Common/VideoLoader";
+import { useCollections } from "./CollectionContext";
+import VideoLoader from "../../Components/Common/VideoLoader";
 
 import CollectionVoting from "./CollectionVoting";
 import CollectionMediaGrid from "./CollectionMediaGrid";
@@ -38,8 +38,8 @@ import CollectionActivity from "./CollectionActivity";
 import CollectionReportModal from "./CollectionReportModal";
 import EditCollectionModal from "./EditCollectionModal";
 
-import "./CollectionDetails.css";
-import "./Collections.css";
+import "./collectionDetails.css";
+import "./collections.css";
 
 export default function CollectionDetails() {
   const { identifier, slug: routeSlug } = useParams();

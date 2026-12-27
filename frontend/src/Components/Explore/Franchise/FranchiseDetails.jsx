@@ -15,7 +15,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useFranchise } from "../../../Context/FranchiseContext";
 import VideoLoader from "../../Common/VideoLoader";
 import Search from "../../Common/Search";
-import AddToCollectionModal from "../../Collections/AddToCollectionModal";
+import AddToCollectionModal from "../../../features/collections/AddToCollectionModal";
 import WatchHubRatingPill from "../../Common/WatchHubRatingPill";
 import { getDaysUntilRelease, getReleaseStatus } from "../../../utils/releaseDate";
 import "../../../features/home/home.css";

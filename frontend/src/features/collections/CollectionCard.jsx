@@ -15,7 +15,7 @@ import {
   Sparkle,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import "./CollectionCard.css";
+import "./collectionCard.css";
 
 export default function CollectionCard({ collection }) {
   const navigate = useNavigate();

@@ -19,12 +19,12 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
-import { useCollections } from "../../Context/CollectionContext";
+import { useCollections } from "./CollectionContext";
 import CollectionCard from "./CollectionCard";
 import CollectionEmptyState from "./CollectionEmptyState";
 import CreateCollectionModal from "./CreateCollectionModal";
-import VideoLoader from "../Common/VideoLoader";
-import "./Collections.css";
+import VideoLoader from "../../Components/Common/VideoLoader";
+import "./collections.css";
 
 const DISCOVERY_TABS = [
   { id: "trending", label: "Trending", icon: Flame },

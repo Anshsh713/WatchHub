@@ -1,6 +1,6 @@
 import React from "react";
 import { Layers, BookmarkPlus, Search, Film, Users } from "lucide-react";
-import "./Collections.css";
+import "./collections.css";
 
 export default function CollectionEmptyState({
   type = "no_collections",

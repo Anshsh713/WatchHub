@@ -13,7 +13,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
-import { useCollections } from "../../Context/CollectionContext";
+import { useCollections } from "./CollectionContext";
 
 export default function AddToCollectionModal({
   isOpen,

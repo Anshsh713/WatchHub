@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Flag, X, ShieldAlert } from "lucide-react";
 import { motion } from "framer-motion";
-import { useCollections } from "../../Context/CollectionContext";
+import { useCollections } from "./CollectionContext";
 
 const REASONS = [
   "Spam",

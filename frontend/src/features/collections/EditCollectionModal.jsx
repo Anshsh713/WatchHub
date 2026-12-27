@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { X, Layers, Globe, Users, Lock } from "lucide-react";
 import { motion } from "framer-motion";
-import { useCollections } from "../../Context/CollectionContext";
+import { useCollections } from "./CollectionContext";
 
 export default function EditCollectionModal({ isOpen, collection, onClose, onSuccess }) {
   const { updateCollection, actionLoading } = useCollections();

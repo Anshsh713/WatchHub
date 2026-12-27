@@ -9,7 +9,7 @@ import {
   Copy,
   Clock,
 } from "lucide-react";
-import { useCollections } from "../../Context/CollectionContext";
+import { useCollections } from "./CollectionContext";
 
 export default function CollectionActivity({ collectionId }) {
   const { collectionActivity, fetchActivity } = useCollections();

@@ -37,7 +37,7 @@ import CollectionDetails from "./features/collections/CollectionDetails.jsx";
 import Profile from "./features/profile/Profile.jsx";
 import Clubs from "./features/clubs/Clubs.jsx";
 import ClubDetails from "./features/clubs/ClubDetails.jsx";
-import Settings from "./Components/Settings/Settings.jsx";
+import Settings from "./features/settings/Settings.jsx";
 import Main_Page from "./features/news/MainPage.jsx";
 import Detail from "./features/news/news-events-details/Detail.jsx";
 import Discover from "./features/discover/Discover.jsx";

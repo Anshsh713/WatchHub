@@ -15,8 +15,8 @@ import {
   LogOut,
 } from "lucide-react";
 import { useAuth } from "../../Context/UserContext";
-import VideoLoader from "../Common/VideoLoader";
-import "./Settings.css";
+import VideoLoader from "../../Components/Common/VideoLoader";
+import "./settings.css";
 
 const THEMES = [
   { id: "dark", name: "Dark Cinematic", bg: "#0f0f0f", accent: "#e50914" },

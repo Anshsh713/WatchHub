@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Flame } from "lucide-react";
 import { useInterested } from "../../../Context/InterestedContext";
-import "./InterestedButton.css";
+import "./interestedButton.css";
 
 const SPARKS = [-70, -42, -14, 14, 42, 70];
 

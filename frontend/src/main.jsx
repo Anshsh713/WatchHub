@@ -25,7 +25,7 @@ import { InterestedProvider } from "./Context/InterestedContext.jsx";
 import Home from "./features/home/Home.jsx";
 import Protected from "./app/Protected.jsx";
 import AuthPage from "./Login_Signup/AuthPage/AuthPage.jsx";
-import MediaDetials from "./Components/MovieDetails/MovieDetails.jsx";
+import MediaDetials from "./features/media-details/MovieDetails.jsx";
 import Explore_Interface from "./Components/Explore/Explore_Interface/Interface.jsx";
 import Explore from "./Components/Explore/Explore/Explore.jsx";
 import FranchiseList from "./Components/Explore/Franchise/FranchiseList.jsx";

@@ -4,7 +4,7 @@ const NewsAPI = require("../src/services/newsApi");
 const NewsReaction = require("../models/News/News_Reaction");
 const NewsView = require("../models/News/News_View");
 const SavedNews = require("../models/News/News_Saved");
-const WatchHubWatchlist = require("../models/WatchHub_Watchlist_model");
+const WatchHubWatchlist = require("../src/models/watchlist/watchHubWatchlistModel");
 const FranchiseFollow = require("../models/Franchise/Franchise_Following");
 const NewsComment = require("../models/News/News_Comments");
 const {

@@ -1,5 +1,5 @@
 const express = require("express");
-const { protect } = require("../src/middleware/protect");
+const { protect } = require("../../middleware/protect");
 
 const {
   getWatchlist,
@@ -15,7 +15,7 @@ const {
   getUpcomingWatchlist,
   getWatchlistStats,
   getRecommendations,
-} = require("../controllers/WatchlistControllers");
+} = require("../../controllers/watchlist/watchlistController");
 
 const router = express.Router();
 

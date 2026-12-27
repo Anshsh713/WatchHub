@@ -1,10 +1,10 @@
-const Watchlist = require("../models/WatchHub_Watchlist_model");
-const MediaReview = require("../src/models/reviews/mediaReviews");
+const Watchlist = require("../../models/watchlist/watchHubWatchlistModel");
+const MediaReview = require("../../models/reviews/mediaReviews");
 const {
   getWatchHubRatingMap,
   addWatchHubRatings,
-} = require("../src/utils/watchHubRating");
-const { fetchFromTMDB } = require("../src/services/tmdbService");
+} = require("../../utils/watchHubRating");
+const { fetchFromTMDB } = require("../../services/tmdbService");
 const deleteUserReview = (userId, mediaType, mediaId) =>
   MediaReview.deleteOne({
     User: userId,

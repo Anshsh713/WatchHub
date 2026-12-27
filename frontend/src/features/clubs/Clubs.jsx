@@ -15,8 +15,8 @@ import {
   X,
 } from "lucide-react";
 import { useClubs } from "../../Context/ClubContext";
-import VideoLoader from "../Common/VideoLoader";
-import "./Clubs.css";
+import VideoLoader from "../../Components/Common/VideoLoader";
+import "./clubs.css";
 
 const CLUB_CATEGORIES = [
   "All",

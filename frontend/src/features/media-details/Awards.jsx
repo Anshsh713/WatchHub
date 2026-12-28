@@ -89,7 +89,7 @@ export default function Awards({ tmdbId, tmdbType }) {
   ].filter(Boolean);
 
   return (
-    <section className="awards">
+    <section className="awards" id="awards">
       <header className="awards-header">
         <h3>
           <Trophy size={20} /> Awards

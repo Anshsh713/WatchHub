@@ -320,6 +320,21 @@ exports.getMediaDetails = async (req, res) => {
 
     const trailer = await pickTrailer(videos.results, originalLang);
 
+    const moreVideos = (videos.results || [])
+      .filter((v) => v.site === "YouTube" && ["Trailer", "Teaser", "Clip"].includes(v.type))
+      .slice(0, 8)
+      .map(({ key, name }) => ({ key, name }));
+
+    let photos = [];
+    try {
+      const images = await fetchFromTMDB(`/${mediaType}/${id}/images`, {
+        include_image_language: "en,null",
+      });
+      photos = (images.backdrops || []).slice(0, 12).map((i) => i.file_path);
+    } catch (e) {
+      console.log("Images not found");
+    }
+
     let directorName = null;
 
     if (mediaType === "movie") {
@@ -530,11 +545,7 @@ exports.getMediaDetails = async (req, res) => {
       }
     }
 
-    const regionalPlatforms =
-      providers.results?.[targetRegion] ||
-      providers.results?.IN ||
-      providers.results?.US ||
-      null;
+    const regionalPlatforms = providers.results?.[targetRegion] || null;
 
     res.json({
       id: details.id,
@@ -570,7 +581,15 @@ exports.getMediaDetails = async (req, res) => {
 
       relatedcontent,
 
-      cast: credits.cast?.slice(0, 10) || [],
+      videos: moreVideos,
+      photos,
+      seasons: (details.seasons || [])
+        .filter((s) => s.season_number > 0 && s.episode_count > 0)
+        .map(({ season_number, episode_count }) => ({ season_number, episode_count })),
+      nextEpisode: details.next_episode_to_air || null,
+      lastEpisode: details.last_episode_to_air || null,
+
+      cast: credits.cast || [],
       crew: credits.crew || [],
 
       productionHouses: details.production_companies,
@@ -582,6 +601,12 @@ exports.getMediaDetails = async (req, res) => {
         theatricalReleaseDate,
         isInTheatre,
         isUpcomingInTheatre,
+        // True only if TMDB lists a cinema release for this country.
+        hasCinemaRelease: Boolean(
+          releaseDates?.results
+            ?.find((r) => r.iso_3166_1 === targetRegion)
+            ?.release_dates?.some((d) => d.type === 2 || d.type === 3),
+        ),
         region: targetRegion,
       },
 

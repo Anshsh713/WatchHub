@@ -4,7 +4,7 @@ import { useMedia } from "../../context/MediaContext";
 import { motion, AnimatePresence } from "framer-motion";
 import "./movieDetails.css";
 import VideoLoader from "../../components/common/VideoLoader";
-import { Dot, ChevronRight, X, Calendar, User, ArrowRight } from "lucide-react";
+import { Dot, X, Calendar, User, ArrowRight } from "lucide-react";
 import { useLocationContext } from "../../context/LocationContext";
 import VibeChart from "../../components/common/VibeChart";
 import Awards, { AwardsSummary } from "./Awards";
@@ -14,12 +14,19 @@ import WatchListButton from "../watchlist/WatchListButton";
 import WatchedButton from "../watchlist/WatchedButton";
 import AddToCollectionButton from "../collections/AddToCollectionButton";
 import API from "../../services/axiosApi";
-import { getDaysUntilRelease, getReleaseStatus, getToday } from "../../utils/releaseDate";
+import {
+  getDaysUntilRelease,
+  getReleaseStatus,
+  getToday,
+} from "../../utils/releaseDate";
 import { useMediaReviews } from "../../context/MediaReviewsContext";
 import { getRatingConfig } from "../../utils/ratingConfig";
 import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import InterestedButton from "./interested-button/InterestedButton";
-import { isPopularOtt } from "../../utils/ottList";
+import WatchOptions from "./WatchOptions";
+import ContinueWatching from "./ContinueWatching";
+import { formatDate } from "./formatDate";
+import { DetailsSkeleton, Overview, PhotosVideos, ShareButton } from "./DetailExtras";
 
 const DEFAULT_PROFILE =
   "https://static.vecteezy.com/system/resources/previews/024/983/914/non_2x/simple-user-default-icon-free-png.png";
@@ -36,20 +43,6 @@ const getYouTubeEmbedUrl = (trailer) => {
     : null;
 };
 
-const formatReleaseDate = (releaseDate) => {
-  if (!releaseDate) return "";
-
-  const date = new Date(releaseDate);
-  if (Number.isNaN(date.getTime())) return releaseDate.slice(0, 12);
-
-  const twoMonthsAgo = new Date();
-  twoMonthsAgo.setMonth(twoMonthsAgo.getMonth() - 2);
-
-  return date < twoMonthsAgo
-    ? releaseDate.slice(0, 4)
-    : releaseDate.slice(0, 12);
-};
-
 const getLanguageName = (langCode) => {
   if (!langCode) return "N/A";
   try {
@@ -62,53 +55,56 @@ const getLanguageName = (langCode) => {
   }
 };
 
-const getDirectPlatformLink = (providerName, movieTitle, fallbackLink) => {
-  if (!movieTitle) return fallbackLink;
-  const q = encodeURIComponent(movieTitle);
-  const name = providerName?.toLowerCase() || "";
+// One card per person, with all their roles joined.
+const KEY_JOBS = [
+  "Director",
+  "Creator",
+  "Writer",
+  "Screenplay",
+  "Story",
+  "Producer",
+];
 
-  if (name.includes("netflix")) {
-    return `https://www.netflix.com/search?q=${q}`;
-  }
-  if (name.includes("amazon") || name.includes("prime video")) {
-    return `https://www.primevideo.com/search/ref=atv_sr_sug_l?phrase=${q}`;
-  }
-  if (name.includes("hotstar") || name.includes("disney")) {
-    return `https://www.hotstar.com/in/explore?q=${q}`;
-  }
-  if (name.includes("jio")) {
-    return `https://www.jiocinema.com/search/${q}`;
-  }
-  if (name.includes("apple")) {
-    return `https://tv.apple.com/search?term=${q}`;
-  }
-  if (name.includes("zee5")) {
-    return `https://www.zee5.com/search?q=${q}`;
-  }
-  if (name.includes("sonyliv") || name.includes("sony liv")) {
-    return `https://www.sonyliv.com/search?query=${q}`;
-  }
-  if (name.includes("crunchyroll")) {
-    return `https://www.crunchyroll.com/search?q=${q}`;
-  }
-  if (name.includes("youtube")) {
-    return `https://www.youtube.com/results?search_query=${q}+movie`;
-  }
-
-  return (
-    fallbackLink ||
-    `https://www.google.com/search?q=${encodeURIComponent(`${providerName} watch ${movieTitle}`)}`
-  );
+const mergePeople = (people) => {
+  const byPerson = new Map();
+  people.forEach((person) => {
+    const key = person.id || person.name;
+    const entry = byPerson.get(key) || { ...person, roles: new Set() };
+    const role = person.character || person.job;
+    if (role) entry.roles.add(role);
+    byPerson.set(key, entry);
+  });
+  const rank = ({ roles }) =>
+    Math.min(
+      KEY_JOBS.length,
+      ...[...roles].map((r) => KEY_JOBS.indexOf(r)).filter((i) => i >= 0),
+    );
+  const list = [...byPerson.values()];
+  // Cast keeps TMDB's billing order; crew shows the main jobs first.
+  if (list.some((p) => p.job)) list.sort((a, b) => rank(a) - rank(b));
+  return list.map((p) => ({ ...p, role: [...p.roles].join(", ") }));
 };
 
 const ScrollablePeople = ({ title, data }) => {
   const ref = useRef(null);
+  const [count, setCount] = useState(10);
+  const people = mergePeople(data);
+  const loadMore = () => {
+    const el = ref.current;
+    if (el && el.scrollWidth - el.scrollLeft - el.clientWidth < 300) {
+      setCount((n) => Math.min(n + 10, people.length));
+    }
+  };
+  // Also fill wide screens where the first 10 do not overflow.
+  useEffect(() => {
+    if (count < people.length) loadMore();
+  }, [count, people.length]);
   return (
     <div className="scroll-section">
       <h2>{title}</h2>
 
-      <motion.div ref={ref} className="scroll-container">
-        {data.map((person, idx) => (
+      <motion.div ref={ref} className="scroll-container" onScroll={loadMore}>
+        {people.slice(0, count).map((person, idx) => (
           <div
             key={person.credit_id || `${person.id}-${idx}`}
             className="person-card"
@@ -127,6 +123,11 @@ const ScrollablePeople = ({ title, data }) => {
               }}
             />
             <p>{person.name}</p>
+            {person.role && (
+              <span className="person-role" title={person.role}>
+                {person.role}
+              </span>
+            )}
           </div>
         ))}
       </motion.div>
@@ -149,6 +150,7 @@ export default function MediaDetail() {
   const [selectedArticle, setSelectedArticle] = useState(null);
   const { stats } = useMediaReviews();
   const [selectedSeason, setSelectedSeason] = useState(null);
+  const [activeVideo, setActiveVideo] = useState(null);
   const [seasonRatings, setSeasonRatings] = useState({});
   const reviewsRef = useRef(null);
   const today = getToday();
@@ -156,6 +158,8 @@ export default function MediaDetail() {
   useEffect(() => {
     setSelectedSeason(null);
     setSeasonRatings({});
+    setActiveVideo(null);
+    setVideo(false);
   }, [id, type]);
 
   useEffect(() => {
@@ -255,6 +259,13 @@ export default function MediaDetail() {
     };
   }, [video, selectedArticle]);
 
+  useEffect(() => {
+    if (!video) return undefined;
+    const close = (event) => event.key === "Escape" && setVideo(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [video]);
+
   function formatDuration(minutes) {
     if (!minutes) return null;
 
@@ -269,9 +280,13 @@ export default function MediaDetail() {
   if (loading || (isMismatch && !error)) {
     return (
       <div className="Main-box">
-        <AnimatePresence>
-          <VideoLoader />
-        </AnimatePresence>
+        {mediaDetails ? (
+          <DetailsSkeleton />
+        ) : (
+          <AnimatePresence>
+            <VideoLoader />
+          </AnimatePresence>
+        )}
       </div>
     );
   }
@@ -333,50 +348,16 @@ export default function MediaDetail() {
     { title: "Age Rating", content: mediaDetails.ageRating || "N/A" },
   ];
 
-  const normalizePlatforms = (platforms) => {
-    if (!platforms) return [];
-
-    const allProviders = [
-      ...(platforms.flatrate || []),
-      ...(platforms.free || []),
-      ...(platforms.ads || []),
-    ];
-    const unique = [];
-
-    const seen = new Set();
-
-    for (const provider of allProviders) {
-      if (
-        !seen.has(provider.provider_id) &&
-        isPopularOtt(
-          provider.provider_name,
-          userLocation?.countryCode || "IN",
-        )
-      ) {
-        seen.add(provider.provider_id);
-        unique.push({
-          name: provider.provider_name,
-          logo: `https://image.tmdb.org/t/p/w200${provider.logo_path}`,
-          link: getDirectPlatformLink(
-            provider.provider_name,
-            mediaDetails?.name,
-            platforms.link,
-          ),
-        });
-      }
-    }
-
-    return unique;
-  };
-
-  const streamingPlatforms = normalizePlatforms(mediaDetails.platforms);
-  const trailerEmbedUrl = getYouTubeEmbedUrl(mediaDetails.trailer);
+  const trailerEmbedUrl = getYouTubeEmbedUrl(activeVideo || mediaDetails.trailer);
 
   return (
     <div className="Main-box">
       <div
         className="banner"
-        onClick={() => trailerEmbedUrl && setVideo(!video)}
+        onClick={() => {
+          setActiveVideo(null);
+          if (mediaDetails.trailer) setVideo(true);
+        }}
         style={{ cursor: trailerEmbedUrl ? "pointer" : "default" }}
       >
         {!backdropError && mediaDetails.images?.backdrop ? (
@@ -422,7 +403,7 @@ export default function MediaDetail() {
             {mediaDetails.theatreStatus?.releaseDate && (
               <>
                 <Dot size={30} />
-                {formatReleaseDate(mediaDetails.theatreStatus.releaseDate)}
+                {formatDate(mediaDetails.theatreStatus.releaseDate)}
               </>
             )}
             {(mediaDetails.duration || mediaDetails.episodeRuntime) && (
@@ -447,7 +428,7 @@ export default function MediaDetail() {
             ) : null}
             {mediaDetails.nextEpisodeDate >= today && (
               <>
-                <Dot size={30} /> Next episode: {mediaDetails.nextEpisodeDate}
+                <Dot size={30} /> Next episode: {formatDate(mediaDetails.nextEpisodeDate)}
               </>
             )}
           </div>
@@ -479,7 +460,13 @@ export default function MediaDetail() {
                 posterPath={mediaDetails.images?.poster}
                 backdropPath={mediaDetails.images?.backdrop}
                 releaseDate={mediaDetails.theatreStatus?.releaseDate}
-                tmdbType={effectiveType === "anime" ? (mediaFormat === "movie" ? "movie" : "tv") : mediaDetails.type}
+                tmdbType={
+                  effectiveType === "anime"
+                    ? mediaFormat === "movie"
+                      ? "movie"
+                      : "tv"
+                    : mediaDetails.type
+                }
                 size="icon"
               />
               <AddToCollectionButton
@@ -507,11 +494,36 @@ export default function MediaDetail() {
                   posterPath={mediaDetails.images?.poster}
                   backdropPath={mediaDetails.images?.backdrop}
                   releaseDate={mediaDetails.theatreStatus?.releaseDate}
-                  tmdbType={effectiveType === "anime" ? (mediaFormat === "movie" ? "movie" : "tv") : mediaDetails.type}
+                  tmdbType={
+                    effectiveType === "anime"
+                      ? mediaFormat === "movie"
+                        ? "movie"
+                        : "tv"
+                      : mediaDetails.type
+                  }
                 />
               ) : null}
+              <ShareButton title={mediaDetails.name} />
             </div>
           </div>
+          <button
+            type="button"
+            className="awards-jump"
+            onClick={() =>
+              document.getElementById("awards")?.scrollIntoView({ behavior: "smooth" })
+            }
+          >
+            <AwardsSummary
+              tmdbId={id}
+              tmdbType={
+                effectiveType === "anime"
+                  ? mediaFormat === "movie"
+                    ? "movie"
+                    : "tv"
+                  : type
+              }
+            />
+          </button>
           <div className="media-idea">
             <div className="media-title">
               {media_details.map((data) => (
@@ -522,37 +534,53 @@ export default function MediaDetail() {
               ))}
             </div>
           </div>
-          <AwardsSummary
-            tmdbId={id}
-            tmdbType={
-              effectiveType === "anime"
-                ? mediaFormat === "movie"
-                  ? "movie"
-                  : "tv"
-                : type
-            }
-          />
         </div>
       </div>
       <div className="content">
         <div className="overview-cast-crew">
           <div className="Overview">
             <h1>Overview</h1>
-            <p>{mediaDetails.overview}</p>
+            <Overview key={id} text={mediaDetails.overview} />
           </div>
+          {effectiveType !== "movie" && mediaDetails.seasons?.length > 0 && (
+            <ContinueWatching
+              media={{
+                tmdbId: Number(id),
+                mediaType: effectiveType,
+                tmdbType: "tv",
+                title: mediaDetails.name,
+                posterPath: mediaDetails.images?.poster,
+                backdropPath: mediaDetails.images?.backdrop,
+                releaseDate,
+              }}
+              seasons={mediaDetails.seasons}
+              nextEpisode={mediaDetails.nextEpisode}
+              lastEpisode={mediaDetails.lastEpisode}
+            />
+          )}
           <div className="cast-crew">
             {mediaDetails.cast?.length > 0 && (
-              <ScrollablePeople title="Cast" data={mediaDetails.cast} />
+              <ScrollablePeople key={`cast-${id}`} title="Cast" data={mediaDetails.cast} />
             )}
 
             {mediaDetails.crew?.length > 0 && (
-              <ScrollablePeople title="Crew" data={mediaDetails.crew} />
+              <ScrollablePeople key={`crew-${id}`} title="Crew" data={mediaDetails.crew} />
             )}
+            <PhotosVideos
+              videos={mediaDetails.videos}
+              photos={mediaDetails.photos}
+              onPlay={(url) => {
+                setActiveVideo(url);
+                setVideo(true);
+              }}
+            />
             <Awards
               tmdbId={id}
               tmdbType={
                 effectiveType === "anime"
-                  ? mediaFormat === "movie" ? "movie" : "tv"
+                  ? mediaFormat === "movie"
+                    ? "movie"
+                    : "tv"
                   : type
               }
             />
@@ -575,41 +603,13 @@ export default function MediaDetail() {
             <VibeChart data={mediaDetails.vibeChart} />
           </div>
           <div className="watch">
-            {streamingPlatforms.length > 0 ? (
-              <div className="theatre">
-                <h3>Watch On</h3>
-                {streamingPlatforms.map((platform) => (
-                  <a
-                    key={platform.name}
-                    href={platform.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="whaton"
-                  >
-                    <div className="logo-show">
-                      <img
-                        src={platform.logo}
-                        alt={platform.name}
-                        onError={(e) => {
-                          e.target.onerror = null;
-                          e.target.src =
-                            "https://via.placeholder.com/40?text=▶";
-                        }}
-                      />
-                    </div>
-
-                    <span>{platform.name}</span>
-
-                    <ChevronRight />
-                  </a>
-                ))}
-                <p className="watch-source">Streaming data by JustWatch</p>
-              </div>
-            ) : (
-              <div className="theatre">
-                <p>Currently not available on any platform.</p>
-              </div>
-            )}
+            <WatchOptions
+              title={mediaDetails.name}
+              platforms={mediaDetails.platforms}
+              theatre={mediaDetails.theatreStatus}
+              region={userLocation?.countryCode || "IN"}
+              country={userLocation?.country || "India"}
+            />
           </div>
         </div>
         {/**<pre>{JSON.stringify(mediaDetails, null, 2)}</pre>**/}
@@ -654,8 +654,7 @@ export default function MediaDetail() {
                 item.first_air_date ||
                 "";
               const daysRemaining = getDaysUntilRelease(releaseDate);
-              const isUpcoming =
-                daysRemaining !== null && daysRemaining >= 0;
+              const isUpcoming = daysRemaining !== null && daysRemaining >= 0;
               const itemType = item.media_type || mediaDetails.type;
               const cardType = isSeason
                 ? "Season"
@@ -697,9 +696,7 @@ export default function MediaDetail() {
                   role="button"
                   tabIndex={0}
                   aria-label={
-                    isSeason
-                      ? undefined
-                      : `Open ${title || "related title"}`
+                    isSeason ? undefined : `Open ${title || "related title"}`
                   }
                 >
                   {image ? (
@@ -724,9 +721,8 @@ export default function MediaDetail() {
                       item={{
                         watchhub_rating: {
                           total: seasonRating.total,
-                          dominantRatingId: getRatingConfig(
-                            seasonRating.rating,
-                          )?.id,
+                          dominantRatingId: getRatingConfig(seasonRating.rating)
+                            ?.id,
                           dominantPercent: seasonRating.percent,
                         },
                       }}
@@ -960,6 +956,14 @@ export default function MediaDetail() {
             transition={{ duration: 0.25 }}
             onClick={() => setVideo(false)}
           >
+            <button
+              type="button"
+              className="trailer-close"
+              aria-label="Close video"
+              onClick={() => setVideo(false)}
+            >
+              ✕
+            </button>
             <div
               className="trailer-content"
               onClick={(e) => e.stopPropagation()}
@@ -974,7 +978,7 @@ export default function MediaDetail() {
               />
               <a
                 className="trailer-fallback"
-                href={mediaDetails.trailer}
+                href={activeVideo || mediaDetails.trailer}
                 target="_blank"
                 rel="noopener noreferrer"
               >

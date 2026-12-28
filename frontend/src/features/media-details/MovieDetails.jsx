@@ -26,7 +26,12 @@ import InterestedButton from "./interested-button/InterestedButton";
 import WatchOptions from "./WatchOptions";
 import ContinueWatching from "./ContinueWatching";
 import { formatDate } from "./formatDate";
-import { DetailsSkeleton, Overview, PhotosVideos, ShareButton } from "./DetailExtras";
+import {
+  DetailsSkeleton,
+  Overview,
+  PhotosVideos,
+  ShareButton,
+} from "./DetailExtras";
 
 const DEFAULT_PROFILE =
   "https://static.vecteezy.com/system/resources/previews/024/983/914/non_2x/simple-user-default-icon-free-png.png";
@@ -348,7 +353,9 @@ export default function MediaDetail() {
     { title: "Age Rating", content: mediaDetails.ageRating || "N/A" },
   ];
 
-  const trailerEmbedUrl = getYouTubeEmbedUrl(activeVideo || mediaDetails.trailer);
+  const trailerEmbedUrl = getYouTubeEmbedUrl(
+    activeVideo || mediaDetails.trailer,
+  );
 
   return (
     <div className="Main-box">
@@ -428,7 +435,8 @@ export default function MediaDetail() {
             ) : null}
             {mediaDetails.nextEpisodeDate >= today && (
               <>
-                <Dot size={30} /> Next episode: {formatDate(mediaDetails.nextEpisodeDate)}
+                <Dot size={30} /> Next episode:{" "}
+                {formatDate(mediaDetails.nextEpisodeDate)}
               </>
             )}
           </div>
@@ -506,11 +514,23 @@ export default function MediaDetail() {
               <ShareButton title={mediaDetails.name} />
             </div>
           </div>
+          <div className="media-idea">
+            <div className="media-title">
+              {media_details.map((data) => (
+                <div key={data.title} className="title">
+                  <h5>{data.title}</h5>
+                  <p>{data.content}</p>
+                </div>
+              ))}
+            </div>
+          </div>
           <button
             type="button"
             className="awards-jump"
             onClick={() =>
-              document.getElementById("awards")?.scrollIntoView({ behavior: "smooth" })
+              document
+                .getElementById("awards")
+                ?.scrollIntoView({ behavior: "smooth" })
             }
           >
             <AwardsSummary
@@ -524,16 +544,6 @@ export default function MediaDetail() {
               }
             />
           </button>
-          <div className="media-idea">
-            <div className="media-title">
-              {media_details.map((data) => (
-                <div key={data.title} className="title">
-                  <h5>{data.title}</h5>
-                  <p>{data.content}</p>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
       <div className="content">
@@ -542,59 +552,21 @@ export default function MediaDetail() {
             <h1>Overview</h1>
             <Overview key={id} text={mediaDetails.overview} />
           </div>
-          {effectiveType !== "movie" && mediaDetails.seasons?.length > 0 && (
-            <ContinueWatching
-              media={{
-                tmdbId: Number(id),
-                mediaType: effectiveType,
-                tmdbType: "tv",
-                title: mediaDetails.name,
-                posterPath: mediaDetails.images?.poster,
-                backdropPath: mediaDetails.images?.backdrop,
-                releaseDate,
-              }}
-              seasons={mediaDetails.seasons}
-              nextEpisode={mediaDetails.nextEpisode}
-              lastEpisode={mediaDetails.lastEpisode}
-            />
-          )}
           <div className="cast-crew">
             {mediaDetails.cast?.length > 0 && (
-              <ScrollablePeople key={`cast-${id}`} title="Cast" data={mediaDetails.cast} />
+              <ScrollablePeople
+                key={`cast-${id}`}
+                title="Cast"
+                data={mediaDetails.cast}
+              />
             )}
 
             {mediaDetails.crew?.length > 0 && (
-              <ScrollablePeople key={`crew-${id}`} title="Crew" data={mediaDetails.crew} />
-            )}
-            <PhotosVideos
-              videos={mediaDetails.videos}
-              photos={mediaDetails.photos}
-              onPlay={(url) => {
-                setActiveVideo(url);
-                setVideo(true);
-              }}
-            />
-            <Awards
-              tmdbId={id}
-              tmdbType={
-                effectiveType === "anime"
-                  ? mediaFormat === "movie"
-                    ? "movie"
-                    : "tv"
-                  : type
-              }
-            />
-            {mediaDetails.productionHouses?.length > 0 && (
-              <div className="section">
-                <h2>Production</h2>
-                <div className="production-list">
-                  {mediaDetails.productionHouses.map((house) => (
-                    <div key={house.id} className="production-card">
-                      {house.name}
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ScrollablePeople
+                key={`crew-${id}`}
+                title="Crew"
+                data={mediaDetails.crew}
+              />
             )}
           </div>
         </div>
@@ -613,6 +585,57 @@ export default function MediaDetail() {
           </div>
         </div>
         {/**<pre>{JSON.stringify(mediaDetails, null, 2)}</pre>**/}
+      </div>
+
+      <div className="details-bottom">
+        <PhotosVideos
+          videos={mediaDetails.videos}
+          photos={mediaDetails.photos}
+          onPlay={(url) => {
+            setActiveVideo(url);
+            setVideo(true);
+          }}
+        />
+        {mediaDetails.productionHouses?.length > 0 && (
+          <div className="section">
+            <h2>Production</h2>
+            <div className="production-list">
+              {mediaDetails.productionHouses.map((house) => (
+                <div key={house.id} className="production-card">
+                  {house.name}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="details-last">
+          <Awards
+            tmdbId={id}
+            tmdbType={
+              effectiveType === "anime"
+                ? mediaFormat === "movie"
+                  ? "movie"
+                  : "tv"
+                : type
+            }
+          />
+          {effectiveType !== "movie" && mediaDetails.seasons?.length > 0 && (
+            <ContinueWatching
+              media={{
+                tmdbId: Number(id),
+                mediaType: effectiveType,
+                tmdbType: "tv",
+                title: mediaDetails.name,
+                posterPath: mediaDetails.images?.poster,
+                backdropPath: mediaDetails.images?.backdrop,
+                releaseDate,
+              }}
+              seasons={mediaDetails.seasons}
+              nextEpisode={mediaDetails.nextEpisode}
+              lastEpisode={mediaDetails.lastEpisode}
+            />
+          )}
+        </div>
       </div>
 
       {mediaDetails.relatedcontent?.results?.length > 0 && (

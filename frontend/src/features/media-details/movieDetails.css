@@ -1196,3 +1196,36 @@
   line-height: 1.3;
   color: #a1a1aa;
 }
+
+/* Full-width area below the two columns */
+.details-bottom {
+  padding: 0 45px 30px;
+}
+.details-bottom .section {
+  margin: 32px 0;
+}
+.details-bottom h2 {
+  margin-bottom: 12px;
+}
+.details-last {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+.details-last > * {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .content {
+    flex-direction: column;
+  }
+  .vide-watch {
+    min-width: 0;
+    width: 100%;
+  }
+  .details-bottom {
+    padding: 0 20px 30px;
+  }
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Trophy, Award } from "lucide-react";
+import { Trophy } from "lucide-react";
 import API from "../../services/axiosApi";
 import "./awards.css";
 
@@ -81,33 +81,18 @@ export default function Awards({ tmdbId, tmdbType }) {
 
   const active = tab === "wins" && wins.length ? "wins" : "nominations";
   const list = active === "wins" ? wins : nominations;
-  const oscars = wins.filter(isOscar).length;
-  const stats = [
-    oscars > 0 && { label: "Oscars", value: oscars, gold: true },
-    { label: "Wins", value: wins.length },
-    { label: "Nominations", value: nominations.length },
-  ].filter(Boolean);
+  const hasBoth = wins.length > 0 && nominations.length > 0;
 
   return (
-    <section className="awards" id="awards">
-      <header className="awards-header">
-        <h3>
-          <Trophy size={20} /> Awards
-        </h3>
-        <div className="awards-stats">
-          {stats.map((s) => (
-            <div key={s.label} className={s.gold ? "awards-stat gold" : "awards-stat"}>
-              <strong>{s.value}</strong>
-              <span>{s.label}</span>
-            </div>
-          ))}
-        </div>
-      </header>
-
-      <div className="awards-tabs">
-        {[["wins", "Won", wins], ["nominations", "Nominated", nominations]].map(
-          ([id, label, items]) =>
-            items.length > 0 && (
+    <section className="section awards-section" id="awards">
+      <div className="awards-header">
+        <h2>Awards</h2>
+        {hasBoth && (
+          <div className="awards-tabs">
+            {[
+              ["wins", `Won (${wins.length})`],
+              ["nominations", `Nominated (${nominations.length})`],
+            ].map(([id, label]) => (
               <button
                 key={id}
                 type="button"
@@ -120,30 +105,39 @@ export default function Awards({ tmdbId, tmdbType }) {
               >
                 {label}
               </button>
-            ),
+            ))}
+          </div>
         )}
       </div>
 
-      <ul className="awards-grid">
-        {(showAll ? list : list.slice(0, 6)).map((a, i) => (
-          <li key={`${a.name}-${a.year}-${i}`} className={isOscar(a) ? "gold" : ""}>
-            <Award size={18} />
-            <div>
-              <p>{a.name}</p>
-              {a.year && <span>{a.year}</span>}
+      <div className="awards-list">
+        {(showAll ? list : list.slice(0, 6)).map((a, i) => {
+          const oscar = isOscar(a);
+          return (
+            <div
+              key={`${a.name}-${a.year}-${i}`}
+              className={oscar ? "award-card gold" : "award-card"}
+            >
+              {oscar && <Trophy size={14} aria-hidden="true" />}
+              <span>{a.name}</span>
+              {a.year && <span className="award-year">({a.year})</span>}
             </div>
-          </li>
-        ))}
-      </ul>
+          );
+        })}
+      </div>
 
-      <footer className="awards-footer">
+      <div className="awards-footer">
         {list.length > 6 && (
-          <button type="button" onClick={() => setShowAll(!showAll)}>
+          <button
+            type="button"
+            className="awards-toggle-btn"
+            onClick={() => setShowAll(!showAll)}
+          >
             {showAll ? "Show less" : `Show all ${list.length}`}
           </button>
         )}
         <small>Source: Wikidata. The list may be incomplete.</small>
-      </footer>
+      </div>
     </section>
   );
 }

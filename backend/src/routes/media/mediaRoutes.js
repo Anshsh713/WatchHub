@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { getAwards } = require("../../controllers/media/awardsController");
+router.use(require("./awardRoutes"));
 
 const {
   getMedia,
@@ -28,7 +28,6 @@ router.get("/media/language", getMediaByLanguage);
 router.get("/media/explore", getExploreCategories);
 router.get("/media/search", searchMedia);
 router.get("/media", getMedia);
-router.get("/media/:id/awards", getAwards);
 router.get("/media/:id", getMediaDetails);
 
 module.exports = router;

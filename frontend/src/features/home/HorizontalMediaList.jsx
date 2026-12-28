@@ -213,7 +213,7 @@ export default function HorizontalMediaList({
                   isAnimeMovie || item.media_type === "movie" ? "movie" : "tv";
                 const interestedCount =
                   Number(interestCountMap[`${cardTmdbType}-${item.id}`]) || 0;
-                const interestedLabel = `${interestedCount} ${interestedCount === 1 ? "interested" : "interested"}`;
+                const interestedLabel = `${Intl.NumberFormat("en", { notation: "compact" }).format(interestedCount)} ${interestedCount === 1 ? "interested" : "interested"}`;
 
                 return (
                   <li

@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
+import { Trophy, Award } from "lucide-react";
 import API from "../../services/axiosApi";
 import "./awards.css";
 
+const isOscar = (award) => award.name.startsWith("Academy Award");
 const awardsRequests = new Map();
 
 function loadAwards(tmdbId, tmdbType) {
@@ -57,10 +59,12 @@ export function AwardsSummary({ tmdbId, tmdbType }) {
 export default function Awards({ tmdbId, tmdbType }) {
   const key = `${tmdbType}-${tmdbId}`;
   const [result, setResult] = useState(null);
+  const [tab, setTab] = useState("wins");
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     let active = true;
+    setTab("wins");
     setShowAll(false);
     loadAwards(tmdbId, tmdbType)
       .then((data) => active && setResult({ key, ...data }))
@@ -75,26 +79,71 @@ export default function Awards({ tmdbId, tmdbType }) {
   const { wins, nominations } = result;
   if (!wins.length && !nominations.length) return null;
 
-  const list = wins.length ? wins : nominations;
+  const active = tab === "wins" && wins.length ? "wins" : "nominations";
+  const list = active === "wins" ? wins : nominations;
+  const oscars = wins.filter(isOscar).length;
+  const stats = [
+    oscars > 0 && { label: "Oscars", value: oscars, gold: true },
+    { label: "Wins", value: wins.length },
+    { label: "Nominations", value: nominations.length },
+  ].filter(Boolean);
 
   return (
-    <section className="section awards-section">
-      <h2>Awards</h2>
-      <div className="awards-list">
-        {(showAll ? list : list.slice(0, 5)).map((a, i) => (
-          <div className="award-card" key={i}>
-            {!wins.length && "Nominated: "}
-            {a.name}
-            {a.year && ` (${a.year})`}
-          </div>
-        ))}
+    <section className="awards">
+      <header className="awards-header">
+        <h3>
+          <Trophy size={20} /> Awards
+        </h3>
+        <div className="awards-stats">
+          {stats.map((s) => (
+            <div key={s.label} className={s.gold ? "awards-stat gold" : "awards-stat"}>
+              <strong>{s.value}</strong>
+              <span>{s.label}</span>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      <div className="awards-tabs">
+        {[["wins", "Won", wins], ["nominations", "Nominated", nominations]].map(
+          ([id, label, items]) =>
+            items.length > 0 && (
+              <button
+                key={id}
+                type="button"
+                className={active === id ? "active" : ""}
+                aria-pressed={active === id}
+                onClick={() => {
+                  setTab(id);
+                  setShowAll(false);
+                }}
+              >
+                {label}
+              </button>
+            ),
+        )}
       </div>
-      {list.length > 5 && (
-        <button type="button" onClick={() => setShowAll(!showAll)}>
-          {showAll ? "Show less" : `Show all ${list.length}`}
-        </button>
-      )}
-      <small>Source: Wikidata. The list may be incomplete.</small>
+
+      <ul className="awards-grid">
+        {(showAll ? list : list.slice(0, 6)).map((a, i) => (
+          <li key={`${a.name}-${a.year}-${i}`} className={isOscar(a) ? "gold" : ""}>
+            <Award size={18} />
+            <div>
+              <p>{a.name}</p>
+              {a.year && <span>{a.year}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
+
+      <footer className="awards-footer">
+        {list.length > 6 && (
+          <button type="button" onClick={() => setShowAll(!showAll)}>
+            {showAll ? "Show less" : `Show all ${list.length}`}
+          </button>
+        )}
+        <small>Source: Wikidata. The list may be incomplete.</small>
+      </footer>
     </section>
   );
 }

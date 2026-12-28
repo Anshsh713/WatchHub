@@ -6,6 +6,7 @@ import { getSeason } from "../../utils/season";
 import HorizontalMediaList from "./HorizontalMediaList";
 import UpcomingRow from "./UpcomingRow";
 import ScopedMediaRow from "./ScopedMediaRow";
+import { AwardGemsRow, MostAwardedRow, TopRatedRow } from "./AwardRows";
 import OttRows from "./OttRows";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -234,16 +235,8 @@ export default function Movies_Section() {
               onRetry={() => fetchHomeSections(currentType)}
             />
             {/* 2. Top Rated */}
-            <ScopedMediaRow
-              section="topRated"
-              title="Top Rated"
-              icon={<Star size={22} className="icon-top-rated" />}
-              media={homeSections?.topRated}
-              type={currentType}
-              loading={homeLoading}
-              error={homeFailed}
-              onRetry={() => fetchHomeSections(currentType)}
-            />
+            <TopRatedRow type={currentType} />
+            <MostAwardedRow type={currentType} />
             {/* 3. New This Week */}
             <ScopedMediaRow
               section="newThisWeek"
@@ -253,16 +246,7 @@ export default function Movies_Section() {
               showCountdown
             />
             {/* 5. Hidden Gems */}
-            <ScopedMediaRow
-              section="hiddenGems"
-              title="Hidden Gems"
-              icon={<Gem size={22} className="icon-hidden-gems" />}
-              media={homeSections?.hiddenGems}
-              type={currentType}
-              loading={homeLoading}
-              error={homeFailed}
-              onRetry={() => fetchHomeSections(currentType)}
-            />
+            <AwardGemsRow type={currentType} />
             {/* 6-9. OTT platform rows */}
             <OttRows type={currentType} />
           </motion.div>

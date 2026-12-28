@@ -233,6 +233,7 @@ const ExploreCard = ({ item }) => {
 
           <div className="media-info">
             <h4>{item.title || item.name}</h4>
+            {item.awardText && <p className="award-line">{item.awardText}</p>}
             <div className="media-meta">
               {year && <span>{year}</span>}
               {mediaType && (

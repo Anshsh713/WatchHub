@@ -68,10 +68,19 @@ export default function WatchOptions({
     ...(platforms?.flatrate || []),
     ...(platforms?.free || []),
     ...(platforms?.ads || []),
-  ].map((p) => String(p.provider_id));
-  const available = providers.list.filter((p) =>
-    p.ids.split("|").some((id) => offered.includes(id)),
+  ];
+  const offeredIds = offered.map((p) => String(p.provider_id));
+  const main = providers.list.filter((p) =>
+    p.ids.split("|").some((id) => offeredIds.includes(id)),
   );
+  // Also show services outside the main list, such as Amazon Channels.
+  const mainIds = main.flatMap((p) => p.ids.split("|"));
+  const others = [
+    ...new Map(offered.map((p) => [String(p.provider_id), p])).values(),
+  ]
+    .filter((p) => !mainIds.includes(String(p.provider_id)))
+    .map((p) => ({ name: p.provider_name, logo: p.logo_path }));
+  const available = [...main, ...others];
   const loading = providers.region !== region;
 
   // Same window as "In Theatres Now" on the home page: the last 45 days.
@@ -112,7 +121,7 @@ export default function WatchOptions({
               ? "Checking platforms…"
               : providers.failed
                 ? "Couldn’t load platforms."
-                : `Not on the main streaming platforms in ${country}.`}
+                : `No streaming listing found for ${country}.`}
           </p>
         )}
         {platforms?.link && (

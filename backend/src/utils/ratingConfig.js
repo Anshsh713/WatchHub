@@ -1,8 +1,8 @@
 const RATINGS = [
-  { id: 1, label: "Pass", icon: "👎", color: "#9CA3AF" },
-  { id: 2, label: "Streaming Night", icon: "🙂", color: "#FACC15" },
-  { id: 3, label: "Big Screen", icon: "👍", color: "#22C55E" },
-  { id: 4, label: "All-Time Great", icon: "🔥", color: "#EC4899" },
+  { id: 1, label: "Skip", icon: "👎", color: "#9CA3AF" },
+  { id: 2, label: "One-Time Watch", icon: "🙂", color: "#FACC15" },
+  { id: 3, label: "Must Watch", icon: "👍", color: "#22C55E" },
+  { id: 4, label: "Masterpiece", icon: "🔥", color: "#EC4899" },
 ];
 
 const LEGACY_RATING_MAP = {
@@ -16,6 +16,9 @@ const LEGACY_RATING_MAP = {
   "streaming night": 2,
   "big screen": 3,
   "all-time great": 4,
+  "one-time watch": 2,
+  "must watch": 3,
+  masterpiece: 4,
 };
 
 const normalizeRatingId = (raw) => {

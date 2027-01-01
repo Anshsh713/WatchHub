@@ -3,10 +3,10 @@ import { RATINGS, normalizeRatingId } from "../../utils/ratingConfig";
 import "./ratingChart.css";
 
 const DISPLAY_LABELS = {
-  1: "Pass",
-  2: "Streaming Night",
-  3: "Big Screen",
-  4: "All-Time Great",
+  1: "Skip",
+  2: "One-Time Watch",
+  3: "Must Watch",
+  4: "Masterpiece",
 };
 
 const CHART_COLORS = {

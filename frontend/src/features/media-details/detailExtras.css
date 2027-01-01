@@ -58,19 +58,6 @@
   scroll-margin-top: 90px;
 }
 
-.continue-card {
-  margin: 24px 0;
-  padding: 18px;
-  border: 1px solid #2a2a2f;
-  border-radius: 14px;
-  background: #141416;
-  color: #e4e4e7;
-}
-
-.continue-card > * {
-  margin: 0 0 10px;
-}
-
 .media-gallery h2 {
   font-family: var(--font-heading);
   font-size: clamp(1.35rem, 2vw, 1.7rem);
@@ -253,6 +240,27 @@
   color: #fff;
   font-size: 1.2rem;
   cursor: pointer;
+}
+
+.photo-modal-content {
+  max-width: 90vw;
+  max-height: 85vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 1);
+  background: #000;
+}
+
+.photo-modal-content img {
+  display: block;
+  max-width: 90vw;
+  max-height: 85vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
 }
 
 .details-skeleton {

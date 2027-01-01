@@ -24,7 +24,6 @@ import { getRatingConfig } from "../../utils/ratingConfig";
 import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import InterestedButton from "./interested-button/InterestedButton";
 import WatchOptions from "./WatchOptions";
-import ContinueWatching from "./ContinueWatching";
 import { formatDate } from "./formatDate";
 import {
   DetailsSkeleton,
@@ -156,6 +155,7 @@ export default function MediaDetail() {
   const { stats } = useMediaReviews();
   const [selectedSeason, setSelectedSeason] = useState(null);
   const [activeVideo, setActiveVideo] = useState(null);
+  const [activePhoto, setActivePhoto] = useState(null);
   const [seasonRatings, setSeasonRatings] = useState({});
   const reviewsRef = useRef(null);
   const today = getToday();
@@ -164,6 +164,7 @@ export default function MediaDetail() {
     setSelectedSeason(null);
     setSeasonRatings({});
     setActiveVideo(null);
+    setActivePhoto(null);
     setVideo(false);
   }, [id, type]);
 
@@ -183,24 +184,43 @@ export default function MediaDetail() {
   }, [id, type, stats]);
 
   useEffect(() => {
-    if (!mediaDetails?.name) return undefined;
+    if (!mediaDetails?.name || String(mediaDetails.id) !== String(id)) {
+      return undefined;
+    }
     const controller = new AbortController();
+    setRelatedNews([]);
 
     const fetchRelatedNews = async () => {
-      try {
-        const mappedType =
-          mediaDetails.type === "tv" ? "show" : mediaDetails.type;
-        const { data } = await API.get("/news", {
-          params: {
-            search: mediaDetails.name,
-            contentType: mappedType,
-            page: 1,
-          },
-          signal: controller.signal,
-        });
-        setRelatedNews(data.articles || []);
-      } catch (err) {
-        if (err.code !== "ERR_CANCELED") {
+      const { Director = [], Producer = [], Actor = [] } =
+        mediaDetails.keyPeople || {};
+      // Title first, then director, producer and actors.
+      const terms = [
+        ...new Set([mediaDetails.name, ...Director, ...Producer, ...Actor]),
+      ];
+      const found = new Map();
+
+      // One term at a time, stopping at 3, to save news API calls.
+      for (const term of terms) {
+        try {
+          const { data } = await API.get("/news", {
+            params: { search: term, contentType: "all", page: 1 },
+            signal: controller.signal,
+          });
+          // Whole-phrase match, so a short title like "Up" skips "update".
+          const phrase = new RegExp(
+            `(^|[^\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^\\p{L}\\p{N}])`,
+            "iu",
+          );
+          (data.articles || [])
+            .filter((a) => phrase.test(`${a.title} ${a.description}`))
+            .forEach((a) => {
+              if (found.size < 3) found.set(a.url || a.id, a);
+            });
+          if (controller.signal.aborted) return;
+          setRelatedNews([...found.values()]);
+          if (found.size >= 3) return;
+        } catch (err) {
+          if (err.code === "ERR_CANCELED") return;
           console.error("Error fetching related news:", err);
         }
       }
@@ -208,7 +228,7 @@ export default function MediaDetail() {
 
     fetchRelatedNews();
     return () => controller.abort();
-  }, [mediaDetails?.id, mediaDetails?.name, mediaDetails?.type]);
+  }, [id, mediaDetails?.id, mediaDetails?.name]);
 
   const isAnimeDetails =
     type === "anime" ||
@@ -253,7 +273,7 @@ export default function MediaDetail() {
   }, [selectedArticle]);
 
   useEffect(() => {
-    if (video || selectedArticle) {
+    if (video || activePhoto || selectedArticle) {
       document.body.style.overflow = "hidden";
     } else {
       document.body.style.overflow = "auto";
@@ -262,14 +282,19 @@ export default function MediaDetail() {
     return () => {
       document.body.style.overflow = "auto";
     };
-  }, [video, selectedArticle]);
+  }, [video, activePhoto, selectedArticle]);
 
   useEffect(() => {
-    if (!video) return undefined;
-    const close = (event) => event.key === "Escape" && setVideo(false);
+    if (!video && !activePhoto) return undefined;
+    const close = (event) => {
+      if (event.key === "Escape") {
+        setVideo(false);
+        setActivePhoto(null);
+      }
+    };
     window.addEventListener("keydown", close);
     return () => window.removeEventListener("keydown", close);
-  }, [video]);
+  }, [video, activePhoto]);
 
   function formatDuration(minutes) {
     if (!minutes) return null;
@@ -592,8 +617,13 @@ export default function MediaDetail() {
           videos={mediaDetails.videos}
           photos={mediaDetails.photos}
           onPlay={(url) => {
+            setActivePhoto(null);
             setActiveVideo(url);
             setVideo(true);
+          }}
+          onOpenPhoto={(path) => {
+            setVideo(false);
+            setActivePhoto(path);
           }}
         />
         {mediaDetails.productionHouses?.length > 0 && (
@@ -619,43 +649,29 @@ export default function MediaDetail() {
                 : type
             }
           />
-          {effectiveType !== "movie" && mediaDetails.seasons?.length > 0 && (
-            <ContinueWatching
-              media={{
-                tmdbId: Number(id),
-                mediaType: effectiveType,
-                tmdbType: "tv",
-                title: mediaDetails.name,
-                posterPath: mediaDetails.images?.poster,
-                backdropPath: mediaDetails.images?.backdrop,
-                releaseDate,
-              }}
-              seasons={mediaDetails.seasons}
-              nextEpisode={mediaDetails.nextEpisode}
-              lastEpisode={mediaDetails.lastEpisode}
-            />
-          )}
         </div>
       </div>
 
-      {mediaDetails.relatedcontent?.results?.length > 0 && (
-        <section className="related-content-section">
+      {[mediaDetails.relatedcontent, mediaDetails.peopleRelated]
+        .filter((section) => section?.results?.length > 0)
+        .map((section) => (
+        <section className="related-content-section" key={section.kind}>
           <h2 className="related-content-heading">
-            {mediaDetails.relatedcontent.kind === "collection"
-              ? mediaDetails.relatedcontent.title
-              : mediaDetails.relatedcontent.kind === "seasons"
+            {section.kind === "collection"
+              ? section.title
+              : section.kind === "seasons"
                 ? "Seasons"
-                : mediaDetails.relatedcontent.title ||
+                : section.title ||
                   (effectiveType === "anime"
                     ? "Similar Anime"
-                    : mediaDetails.relatedcontent.kind === "similar" &&
+                    : section.kind === "similar" &&
                         mediaDetails.type === "tv"
                       ? "Similar Shows"
                       : "Similar Movies")}
           </h2>
           <div className="related-content-grid">
-            {mediaDetails.relatedcontent.results.map((item, index) => {
-              const isSeason = mediaDetails.relatedcontent.kind === "seasons";
+            {section.results.map((item, index) => {
+              const isSeason = section.kind === "seasons";
               const title = isSeason ? item.name : item.title || item.name;
               const image = item.poster_path;
               const year = (
@@ -778,13 +794,16 @@ export default function MediaDetail() {
                         </span>
                       )}
                     </div>
+                    {item.reason && (
+                      <div className="related-content-meta">{item.reason}</div>
+                    )}
                   </div>
                 </div>
               );
             })}
           </div>
         </section>
-      )}
+        ))}
 
       {/* Related News Section */}
       {relatedNews && relatedNews.length > 0 && (
@@ -793,7 +812,7 @@ export default function MediaDetail() {
             <h2>Related News</h2>
             <p>
               Catch the latest stories, developments, and reviews about{" "}
-              {mediaDetails.name}
+              {mediaDetails.name} and the people behind it
             </p>
           </div>
           <div className="related-news-grid">
@@ -969,6 +988,36 @@ export default function MediaDetail() {
           />
         </div>
       ) : null}
+      <AnimatePresence>
+        {activePhoto && (
+          <motion.div
+            className="trailer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            onClick={() => setActivePhoto(null)}
+          >
+            <button
+              type="button"
+              className="trailer-close"
+              aria-label="Close photo"
+              onClick={() => setActivePhoto(null)}
+            >
+              ✕
+            </button>
+            <div
+              className="photo-modal-content"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <img
+                src={`https://image.tmdb.org/t/p/original${activePhoto}`}
+                alt={mediaDetails.name || "Photo"}
+              />
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {video && trailerEmbedUrl && (
           <motion.div

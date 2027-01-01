@@ -5,6 +5,7 @@ const {
   TV_SPLIT,
 } = require("../../utils/genreInsights");
 const { fetchFromTMDB } = require("../../services/tmdbService");
+const { getRelatedByPeople } = require("../../services/relatedByPeople");
 const {
   addWatchHubRatings,
   getWatchHubRatingMap,
@@ -455,7 +456,15 @@ exports.getMediaDetails = async (req, res) => {
       }
     }
 
-    if (!relatedcontent.kind) {
+    const { keyPeople, results: peopleResults } = await getRelatedByPeople({
+      details,
+      mediaType,
+      credits,
+      fetch: cachedTMDB,
+    });
+
+    // Genre-based picks are only a fallback for when nothing shares a person.
+    if (!relatedcontent.kind && !peopleResults.length) {
       relatedcontent = {
         kind: "mixed",
         title: "More Like This",
@@ -522,6 +531,12 @@ exports.getMediaDetails = async (req, res) => {
       );
     }
 
+    const peopleRelated = {
+      kind: "people",
+      title: "More From the Cast & Crew",
+      results: await addReleaseInfo(peopleResults, targetRegion),
+    };
+
     let duration = null;
     let totalSeasons = null;
     let totalEpisodes = null;
@@ -580,6 +595,8 @@ exports.getMediaDetails = async (req, res) => {
       status,
 
       relatedcontent,
+      peopleRelated,
+      keyPeople,
 
       videos: moreVideos,
       photos,

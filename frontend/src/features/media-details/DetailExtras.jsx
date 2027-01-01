@@ -44,7 +44,7 @@ export function ShareButton({ title }) {
   );
 }
 
-export function PhotosVideos({ videos = [], photos = [], onPlay }) {
+export function PhotosVideos({ videos = [], photos = [], onPlay, onOpenPhoto }) {
   const rowRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -117,15 +117,15 @@ export function PhotosVideos({ videos = [], photos = [], onPlay }) {
           </button>
         ))}
         {photos.map((path) => (
-          <a
+          <button
             key={path}
+            type="button"
             className="gallery-item"
-            href={`https://image.tmdb.org/t/p/original${path}`}
-            target="_blank"
-            rel="noopener noreferrer"
+            onClick={() => onOpenPhoto?.(path)}
+            aria-label="Open photo"
           >
             <img loading="lazy" src={`https://image.tmdb.org/t/p/w500${path}`} alt="Still" />
-          </a>
+          </button>
         ))}
       </div>
     </section>

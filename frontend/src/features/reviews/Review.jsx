@@ -37,7 +37,7 @@ export default function ReviewFilter({
   const { fetchWatchlistItem, getWatchlistItemData } = useWatchList();
   const { status: authStatus } = useSelector((state) => state.auth);
   const optionsSort = ["Most Liked", "Most Recent", "Oldest"];
-  const optionsType = ["All", "Following", "Friends", "By Me"];
+  const optionsType = ["All", "By Me"];
 
   const [isOn, setIsOn] = useState(false);
   const [writingReviewKey, setWritingReviewKey] = useState(null);
@@ -69,10 +69,10 @@ export default function ReviewFilter({
     watchlistItemRef.current = watchlistItem;
 
     if (leftCompleted || removedFromWatchlist) {
-      fetchReviews(mediaID, 1, sortMap[sortValue], filterMap[typeValue]);
-      fetchStats(mediaID);
+      fetchReviews(mediaID, 1, sortMap[sortValue], filterMap[typeValue], mediaType);
+      fetchStats(mediaID, mediaType);
     }
-  }, [fetchReviews, fetchStats, mediaID, sortValue, typeValue, watchlistItem]);
+  }, [fetchReviews, fetchStats, mediaID, mediaType, sortValue, typeValue, watchlistItem]);
 
   const toggleSwitch = () => {
     setIsOn(!isOn);
@@ -115,8 +115,8 @@ export default function ReviewFilter({
   }, []);
 
   useEffect(() => {
-    fetchStats(mediaID);
-  }, [fetchStats, mediaID]);
+    fetchStats(mediaID, mediaType);
+  }, [fetchStats, mediaID, mediaType]);
 
   return (
     <div className="review">

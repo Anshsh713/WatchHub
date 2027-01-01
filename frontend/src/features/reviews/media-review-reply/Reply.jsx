@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import "./reply.css";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -14,143 +14,82 @@ import {
   formatCompactNumber,
 } from "../../../utils/formatters";
 
-export default function Reply({ review, replies, closing }) {
-  const [newReply, setNewReply] = useState("");
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loadingReplies, setLoadingReplies] = useState(true);
-  const { user } = useSelector((state) => state.auth);
+// Loads one page at a time and never shows the same reply twice.
+function useReplyPages(reviewId, parent) {
+  const { fetchReplies } = useMediaReviews();
+  const [items, setItems] = useState([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [status, setStatus] = useState("idle");
+  const [total, setTotal] = useState(null);
 
-  const { addReply, toggleLikeReply, fetchReplies, repliesPagination } =
-    useMediaReviews();
+  const add = useCallback(
+    (reply, atStart) =>
+      setItems((prev) => {
+        const rest = prev.filter((r) => r._id !== reply._id);
+        return atStart ? [reply, ...rest] : [...rest, reply];
+      }),
+    [],
+  );
 
-  const pagination = repliesPagination?.[review._id];
-
-  // =========================
-  // LOAD REPLIES ON OPEN — new
-  // Nothing previously called fetchReplies for page 1. handleLoadMore
-  // only fires once pagination exists, and pagination only ever gets
-  // set BY a fetchReplies call — so the modal opened empty every time.
-  // =========================
-  useEffect(() => {
-    let cancelled = false;
-    setLoadingReplies(true);
-
-    fetchReplies(review._id, 1)
-      .catch((error) => {
+  const load = useCallback(
+    async (next) => {
+      setStatus("loading");
+      try {
+        const data = await fetchReplies(reviewId, { parent, page: next });
+        setItems((prev) => {
+          const fresh = new Map(data.replies.map((r) => [r._id, r]));
+          return [...prev.filter((r) => !fresh.has(r._id)), ...fresh.values()];
+        });
+        setPage(next);
+        setHasMore(data.hasMore);
+        setTotal(data.totalReplies);
+        setStatus("done");
+      } catch (error) {
         console.error("Failed to load replies:", error);
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setLoadingReplies(false);
-        }
-      });
+        setStatus("error");
+      }
+    },
+    [fetchReplies, reviewId, parent],
+  );
 
-    return () => {
-      cancelled = true;
-    };
-    // fetchReplies is a new function reference every render (not
-    // wrapped in useCallback in the context), so it's deliberately
-    // left out of the deps array to avoid an infinite fetch loop.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [review._id]);
+  return { items, page, hasMore, status, total, load, add, setTotal };
+}
 
-  const handleLoadMore = async () => {
-    if (!pagination?.hasMore || loadingMore) {
-      return;
-    }
+export default function Reply({ review, closing }) {
+  const [newReply, setNewReply] = useState("");
+  const [sending, setSending] = useState(false);
+  const { user } = useSelector((state) => state.auth);
+  const { addReply } = useMediaReviews();
+  const { items, page, hasMore, status, total, load, add, setTotal } = useReplyPages(review._id);
 
-    setLoadingMore(true);
+  useEffect(() => {
+    load(1);
+  }, [load]);
 
-    try {
-      await fetchReplies(review._id, pagination.currentPage + 1);
-    } catch (error) {
-      console.error("Failed to load more replies:", error);
-    } finally {
-      setLoadingMore(false);
-    }
-  };
+  useEffect(() => {
+    const close = (event) => event.key === "Escape" && closing(null);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [closing]);
+
+  const refreshCount = () => setTotal((n) => (n || 0) + 1);
 
   const handlePostReply = async () => {
-    if (!newReply.trim()) {
-      return;
-    }
-
+    if (!newReply.trim() || sending) return;
+    setSending(true);
     try {
-      await addReply(review._id, newReply.trim());
+      const reply = await addReply(review._id, newReply.trim());
+      add({ ...reply, childCount: 0 }, true);
+      refreshCount();
       setNewReply("");
     } catch (error) {
       console.error("Failed to post reply:", error);
+    } finally {
+      setSending(false);
     }
   };
 
-  const buildReplyThreads = (replies) => {
-    const map = {};
-    replies.forEach((reply) => {
-      map[reply._id] = reply;
-    });
-
-    const threadsById = {};
-    const threads = [];
-
-    replies.forEach((reply) => {
-      if (!reply.replyingTo) {
-        const thread = { ...reply, children: [] };
-        threadsById[reply._id] = thread;
-        threads.push(thread);
-      }
-    });
-
-    const findThreadRoot = (reply) => {
-      let current = reply;
-      const seen = new Set();
-
-      while (current.replyingTo) {
-        if (seen.has(current._id)) {
-          return null;
-        }
-        seen.add(current._id);
-
-        const parent = map[current.replyingTo];
-        if (!parent) {
-          return null;
-        }
-        current = parent;
-      }
-
-      return current;
-    };
-
-    replies.forEach((reply) => {
-      if (!reply.replyingTo) {
-        return;
-      }
-
-      const root = findThreadRoot(reply);
-      if (!root || !threadsById[root._id]) {
-        return;
-      }
-
-      const immediateParent = map[reply.replyingTo];
-
-      threadsById[root._id].children.push({
-        ...reply,
-        replyingToUsername:
-          immediateParent?.user?.User_Name ||
-          immediateParent?.User?.User_Name ||
-          null,
-      });
-    });
-
-    threads.forEach((thread) => {
-      thread.children.sort(
-        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-      );
-    });
-
-    return threads;
-  };
-
-  const replyThreads = buildReplyThreads(replies || []);
   const reviewUsername =
     review.User?.User_Name ||
     review.user?.User_Name ||
@@ -158,7 +97,7 @@ export default function Reply({ review, replies, closing }) {
     "User";
   const ratingConfig = getRatingConfig(review.rating);
 
-  const totalReplies = pagination?.totalReplies ?? replies?.length ?? 0;
+  const totalReplies = total ?? review.repliesCount ?? 0;
 
   return (
     <motion.div
@@ -220,51 +159,37 @@ export default function Reply({ review, replies, closing }) {
           </div>
 
           <div className="replies-list">
-            <AnimatePresence initial={false}>
-              {loadingReplies ? (
-                <motion.div
-                  className="no-replies"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                >
-                  <p>Loading replies...</p>
-                </motion.div>
-              ) : replyThreads.length > 0 ? (
-                replyThreads.map((reply) => (
-                  <ReplyItem
-                    key={reply._id}
-                    reply={reply}
-                    reviewId={review._id}
-                    addReply={addReply}
-                    toggleLikeReply={toggleLikeReply}
-                  />
-                ))
-              ) : (
-                <motion.div
-                  className="no-replies"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                >
+            {status === "loading" && !items.length ? (
+              <div className="no-replies">
+                <p>Loading replies...</p>
+              </div>
+            ) : items.length > 0 ? (
+              items.map((reply) => (
+                <ReplyItem key={reply._id} reply={reply} reviewId={review._id} onPosted={refreshCount} />
+              ))
+            ) : (
+              status === "done" && (
+                <div className="no-replies">
                   <MessageCircle size={40} opacity={0.3} />
                   <p>No replies yet. Be the first to reply!</p>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            {pagination?.hasMore && (
-              <motion.div
-                className="load-more-container"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-              >
+                </div>
+              )
+            )}
+            {(hasMore || status === "error") && (
+              <div className="load-more-container">
                 <button
+                  type="button"
                   className="load-more-btn"
-                  onClick={handleLoadMore}
-                  disabled={loadingMore}
+                  disabled={status === "loading"}
+                  onClick={() => load(status === "error" && !items.length ? 1 : page + 1)}
                 >
-                  {loadingMore ? "Loading..." : "Load More Replies"}
+                  {status === "loading"
+                    ? "Loading..."
+                    : status === "error"
+                      ? "Couldn’t load. Retry"
+                      : "Load more replies"}
                 </button>
-              </motion.div>
+              </div>
             )}
           </div>
 
@@ -277,6 +202,7 @@ export default function Reply({ review, replies, closing }) {
                 placeholder="Add a reply..."
                 value={newReply}
                 onChange={(e) => setNewReply(e.target.value)}
+                maxLength={1000}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     handlePostReply();
@@ -287,7 +213,7 @@ export default function Reply({ review, replies, closing }) {
               <button
                 onClick={handlePostReply}
                 className={newReply.trim() ? "active" : ""}
-                disabled={!newReply.trim()}
+                disabled={!newReply.trim() || sending}
               >
                 Post
               </button>
@@ -299,173 +225,164 @@ export default function Reply({ review, replies, closing }) {
   );
 }
 
-// =====================================================
-// REPLY ITEM — unchanged, no bugs found here
-// =====================================================
-
-const ReplyItem = ({
-  reply,
-  reviewId,
-  addReply,
-  toggleLikeReply,
-  isNested = false,
-}) => {
-  const [showReplyInput, setShowReplyInput] = useState(false);
-  const [showChildren, setShowChildren] = useState(false);
+// One comment. Its sub-replies load only when asked, a few at a time.
+const ReplyItem = ({ reply, reviewId, onPosted, onChildPosted, isNested = false }) => {
+  const { addReply, toggleLikeReply } = useMediaReviews();
+  const thread = useReplyPages(reviewId, reply._id);
+  const [open, setOpen] = useState(false);
+  const [showInput, setShowInput] = useState(false);
   const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [like, setLike] = useState({ isLiked: reply.isLiked, likesCount: reply.likesCount || 0 });
+  const [childCount, setChildCount] = useState(reply.childCount || 0);
 
-  const handleReply = async () => {
-    if (!text.trim()) {
-      return;
-    }
+  const username = reply.user?.User_Name || "Deleted user";
+  const mention = reply.replyingToUsername ? `@${reply.replyingToUsername} ` : null;
+  const hasMention = mention && reply.comment?.startsWith(mention);
+  const remaining = childCount - thread.items.length;
 
+  const toggleLike = async () => {
     try {
-      await addReply(reviewId, text.trim(), reply._id);
-      setText("");
-      setShowReplyInput(false);
-      setShowChildren(true);
+      const data = await toggleLikeReply(reviewId, reply._id);
+      setLike({ isLiked: data.isLiked, likesCount: data.likesCount });
     } catch (error) {
-      console.error("Failed to add nested reply:", error);
+      console.error("Failed to like reply:", error);
     }
   };
 
-  const username = reply.user?.User_Name || reply.User?.User_Name || "User";
+  // A sub-reply joins the thread of the top comment.
+  const addToThread = (child) => {
+    thread.add(child);
+    setChildCount((n) => n + 1);
+    setOpen(true);
+  };
 
-  const mentionPrefix = reply.replyingToUsername
-    ? `@${reply.replyingToUsername} `
-    : null;
-  const hasMention = mentionPrefix && reply.comment?.startsWith(mentionPrefix);
+  const handleReply = async () => {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    try {
+      const saved = await addReply(reviewId, text.trim(), reply._id);
+      const child = { ...saved, replyingToUsername: username };
+      if (isNested) onChildPosted(child);
+      else addToThread(child);
+      onPosted();
+      setText("");
+      setShowInput(false);
+    } catch (error) {
+      console.error("Failed to add reply:", error);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const showThread = () => {
+    setOpen(true);
+    if (remaining > 0 && thread.status !== "loading") {
+      // A failed request leaves the page unchanged, so this also retries it.
+      thread.load(thread.page + 1);
+    }
+  };
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.95 }}
-      transition={{ type: "spring", stiffness: 400, damping: 30 }}
       className={`reply-card ${isNested ? "is-nested" : ""}`}
     >
       <CircleUser size={isNested ? 26 : 32} className="reply-avatar" />
-
       <div className="reply-body">
         <div className="reply-main">
           <p className="reply-comment">
             <span className="reply-username">{username}</span>{" "}
             {hasMention ? (
               <>
-                <span className="reply-mention">
-                  @{reply.replyingToUsername}
-                </span>{" "}
-                {reply.comment.slice(mentionPrefix.length)}
+                <span className="reply-mention">{mention}</span>
+                {reply.comment.slice(mention.length)}
               </>
             ) : (
               reply.comment
             )}
           </p>
-
-          <button
-            className="reply-like-btn"
-            onClick={() => toggleLikeReply(reviewId, reply._id)}
-          >
-            <Heart size={14} className={reply.isLiked ? "liked" : ""} />
+          <button type="button" className="reply-like-btn" aria-label="Like reply" onClick={toggleLike}>
+            <Heart size={14} className={like.isLiked ? "liked" : ""} />
           </button>
         </div>
 
         <div className="reply-meta">
-          <span className="reply-time">
-            {formatRelativeTime(reply.createdAt)}
-          </span>
-
-          {reply.likesCount > 0 && (
+          <span className="reply-time">{formatRelativeTime(reply.createdAt)}</span>
+          {like.likesCount > 0 && (
             <span className="reply-likes-count">
-              {formatCompactNumber(reply.likesCount)}{" "}
-              {reply.likesCount === 1 ? "like" : "likes"}
+              {formatCompactNumber(like.likesCount)} {like.likesCount === 1 ? "like" : "likes"}
             </span>
           )}
-
           <button
-            className={`reply-btn-text ${showReplyInput ? "active" : ""}`}
+            type="button"
+            className={`reply-btn-text ${showInput ? "active" : ""}`}
             onClick={() => {
-              setShowReplyInput(!showReplyInput);
-              if (!showReplyInput) {
-                setText(`@${username} `);
-              } else {
-                setText("");
-              }
+              setShowInput(!showInput);
+              setText(showInput ? "" : `@${username} `);
             }}
           >
             Reply
           </button>
         </div>
 
-        <AnimatePresence>
-          {showReplyInput && (
-            <motion.div
-              initial={{ opacity: 0, height: 0, marginTop: 0 }}
-              animate={{ opacity: 1, height: "auto", marginTop: 10 }}
-              exit={{ opacity: 0, height: 0, marginTop: 0 }}
-              className="nested-input-container"
-            >
-              <div className="nested-input">
-                <input
-                  type="text"
-                  placeholder={`Reply to ${username}`}
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      handleReply();
-                    }
-                  }}
-                  autoFocus
-                />
-
-                <button
-                  onClick={handleReply}
-                  disabled={!text.trim()}
-                  className={text.trim() ? "active" : ""}
-                >
-                  Post
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {reply.children && reply.children.length > 0 && (
-          <button
-            className="toggle-replies-btn"
-            onClick={() => setShowChildren(!showChildren)}
-          >
-            <span className="line"></span>
-            {showChildren
-              ? "Hide Replies"
-              : `View ${reply.children.length} Repl${
-                  reply.children.length === 1 ? "y" : "ies"
-                }`}
-          </button>
+        {showInput && (
+          <div className="nested-input-container">
+            <div className="nested-input">
+              <input
+                type="text"
+                placeholder={`Reply to ${username}`}
+                value={text}
+                maxLength={1000}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleReply()}
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={handleReply}
+                disabled={!text.trim() || sending}
+                className={text.trim() ? "active" : ""}
+              >
+                Post
+              </button>
+            </div>
+          </div>
         )}
 
-        <AnimatePresence>
-          {showChildren && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="nested-replies"
-            >
-              {reply.children?.map((child) => (
-                <ReplyItem
-                  key={child._id}
-                  reply={child}
-                  reviewId={reviewId}
-                  addReply={addReply}
-                  toggleLikeReply={toggleLikeReply}
-                  isNested={true}
-                />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {open && thread.items.length > 0 && (
+          <div className="nested-replies">
+            {thread.items.map((child) => (
+              <ReplyItem
+                key={child._id}
+                reply={child}
+                reviewId={reviewId}
+                onPosted={onPosted}
+                onChildPosted={addToThread}
+                isNested
+              />
+            ))}
+          </div>
+        )}
+
+        {childCount > 0 && (
+          <button
+            type="button"
+            className="toggle-replies-btn"
+            disabled={thread.status === "loading"}
+            onClick={open && remaining <= 0 ? () => setOpen(false) : showThread}
+          >
+            <span className="line"></span>
+            {thread.status === "loading"
+              ? "Loading..."
+              : open && remaining <= 0
+                ? "Hide replies"
+                : `View ${open ? remaining : childCount} ${open ? "more " : ""}${
+                    (open ? remaining : childCount) === 1 ? "reply" : "replies"
+                  }`}
+          </button>
+        )}
       </div>
     </motion.div>
   );

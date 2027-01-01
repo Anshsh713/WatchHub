@@ -3,6 +3,7 @@ import React, {
   useContext,
   useState,
   useCallback,
+  useRef,
 } from "react";
 import API from "../services/axiosApi";
 
@@ -16,38 +17,52 @@ export const MediaReviewsProvider = ({ children }) => {
   const [error, setError] = useState(null);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
-  const [repliesMap, setRepliesMap] = useState({});
-  const [repliesPagination, setRepliesPagination] = useState({});
+  // Lets us ignore slow answers that belong to a title already left.
+  const latestList = useRef(0);
+  const shownTitle = useRef("");
+  const statsTitle = useRef("");
 
   const fetchReviews = useCallback(
-    async (mediaId, page = 1, sort = "mostLiked", filter = "all") => {
+    async (mediaId, page = 1, sort = "mostLiked", filter = "all", type) => {
+      const request = ++latestList.current;
+      const title = `${type}-${mediaId}`;
+      if (shownTitle.current !== title) {
+        shownTitle.current = title;
+        setReviews([]);
+        setTotalPages(1);
+      }
       try {
         setLoading(true);
-        const res = await API.get(
-          `/reviews/${mediaId}?page=${page}&sort=${sort}&filter=${filter}`,
-        );
-        if (page === 1) {
-          setReviews(res.data.reviews);
-        } else {
-          setReviews((prev) => [...prev, ...res.data.reviews]);
-        }
+        setError(null);
+        const res = await API.get(`/reviews/${mediaId}`, {
+          params: { page, sort, filter, type },
+        });
+        if (request !== latestList.current) return;
+        setReviews((prev) => {
+          if (page === 1) return res.data.reviews;
+          const seen = new Set(prev.map((r) => r._id));
+          return [...prev, ...res.data.reviews.filter((r) => !seen.has(r._id))];
+        });
         setTotalPages(res.data.totalPages);
         setCurrentPage(res.data.currentPage);
       } catch (error) {
-        setError(error);
+        if (request === latestList.current) setError(error);
       } finally {
-        setLoading(false);
+        if (request === latestList.current) setLoading(false);
       }
     },
     [],
   );
 
-  const fetchStats = useCallback(async (mediaId) => {
+  const fetchStats = useCallback(async (mediaId, type) => {
+    const title = `${type}-${mediaId}`;
+    if (statsTitle.current !== title) setStats(null);
+    statsTitle.current = title;
     try {
-      const res = await API.get(`/reviews/stats/${mediaId}`);
-      setStats(res.data);
+      const res = await API.get(`/reviews/stats/${mediaId}`, { params: { type } });
+      if (statsTitle.current === title) setStats(res.data);
     } catch (error) {
-      setError(error);
+      console.error("Review stats:", error);
     }
   }, []);
 
@@ -93,6 +108,7 @@ export const MediaReviewsProvider = ({ children }) => {
         "Create Review Error:",
         error.response?.data || error.message,
       );
+      throw error;
     } finally {
       setCreating(false);
     }
@@ -126,136 +142,30 @@ export const MediaReviewsProvider = ({ children }) => {
     }
   };
 
-  // =========================
-  // ADD REPLY — fixed
-  // Now appends the single reply the server sends back, instead of
-  // replacing the whole repliesMap[reviewId] array. This is what
-  // stopped both main replies and sub-replies from stomping on
-  // each other / getting wiped whenever a new reply was posted.
-  // =========================
-  const addReply = async (reviewId, comment, replyingTo = null) => {
-    try {
-      const res = await API.post(
-        `/reviews/reply/${reviewId}`,
-        { comment, replyingTo },
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
-      );
+  const addReply = useCallback(async (reviewId, comment, replyingTo = null) => {
+    const res = await API.post(`/reviews/reply/${reviewId}`, { comment, replyingTo });
+    setReviews((prev) =>
+      prev.map((r) =>
+        r._id === reviewId ? { ...r, repliesCount: res.data.totalReplies } : r,
+      ),
+    );
+    return res.data.reply;
+  }, []);
 
-      const newReply = res.data.reply;
+  const toggleLikeReply = useCallback(async (reviewId, replyId) => {
+    const res = await API.put(`/reviews/like-reply/${reviewId}/${replyId}`);
+    return res.data;
+  }, []);
 
-      setRepliesMap((prev) => ({
-        ...prev,
-        [reviewId]: [
-          newReply,
-          ...(prev[reviewId] || []).filter(
-            (reply) => String(reply._id) !== String(newReply._id),
-          ),
-        ],
-      }));
+  const fetchReplies = useCallback(async (reviewId, params) => {
+    const res = await API.get(`/reviews/replies/${reviewId}`, { params });
+    return res.data;
+  }, []);
 
-      setRepliesPagination((prev) => ({
-        ...prev,
-        [reviewId]: {
-          ...prev[reviewId],
-          totalReplies: res.data.totalReplies,
-        },
-      }));
-
-      setReviews((prev) =>
-        prev.map((review) =>
-          review._id === reviewId
-            ? { ...review, repliesCount: (review.repliesCount || 0) + 1 }
-            : review,
-        ),
-      );
-
-      return newReply;
-    } catch (err) {
-      console.error(err);
-      throw err;
-    }
-  };
-
-  const toggleLikeReply = async (reviewId, replyId) => {
-    try {
-      const res = await API.put(
-        `/reviews/like-reply/${reviewId}/${replyId}`,
-        {},
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        },
-      );
-
-      setRepliesMap((prev) => ({
-        ...prev,
-        [reviewId]: prev[reviewId]?.map((reply) =>
-          reply._id === replyId
-            ? {
-                ...reply,
-                likesCount: res.data.likesCount,
-                isLiked: res.data.isLiked,
-              }
-            : reply,
-        ),
-      }));
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
-  const fetchReplies = async (reviewId, page = 1) => {
-    try {
-      const res = await API.get(`/reviews/replies/${reviewId}?page=${page}`);
-
-      const newReplies = res.data.replies || [];
-      const pagination = res.data.pagination;
-
-      setRepliesMap((prev) => ({
-        ...prev,
-        [reviewId]:
-          page === 1
-            ? [
-                ...newReplies,
-                ...(prev[reviewId] || []),
-              ].filter(
-                (reply, index, allReplies) =>
-                  allReplies.findIndex(
-                    (item) => String(item._id) === String(reply._id),
-                  ) === index,
-              ).sort(
-                (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
-              )
-            : [
-                ...(prev[reviewId] || []),
-                ...newReplies,
-              ].filter(
-                (reply, index, allReplies) =>
-                  allReplies.findIndex(
-                    (item) => String(item._id) === String(reply._id),
-                  ) === index,
-              ),
-      }));
-
-      setRepliesPagination((prev) => ({
-        ...prev,
-        [reviewId]: pagination,
-      }));
-
-      return res.data;
-    } catch (error) {
-      console.error(
-        "Fetch replies error:",
-        error.response?.data || error.message,
-      );
-      throw error;
-    }
-  };
+  const deleteReview = useCallback(async (reviewId) => {
+    await API.delete(`/reviews/${reviewId}`);
+    setReviews((prev) => prev.filter((r) => r._id !== reviewId));
+  }, []);
 
   return (
     <MediaReviewsContext.Provider
@@ -274,8 +184,7 @@ export const MediaReviewsProvider = ({ children }) => {
         addReply,
         toggleLikeReply,
         fetchReplies,
-        repliesMap,
-        repliesPagination,
+        deleteReview,
       }}
     >
       {children}

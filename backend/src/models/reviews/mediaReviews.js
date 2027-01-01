@@ -93,6 +93,6 @@ const mediaReviewSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-mediaReviewSchema.index({ MediaID: 1, User: 1 }, { unique: true });
+mediaReviewSchema.index({ MediaID: 1, MediaType: 1, User: 1 }, { unique: true });
 
 module.exports = mongoose.model("Media_Review", mediaReviewSchema);

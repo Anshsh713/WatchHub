@@ -7,9 +7,7 @@ import {
   User,
   ThumbsUp,
   MessageCircle,
-  Ellipsis,
 } from "lucide-react";
-import { useRef } from "react";
 import "./mediaReviews.css";
 import Reply from "./media-review-reply/Reply";
 import {
@@ -38,8 +36,7 @@ export default function MediaReviews({
     totalPages,
     currentPage,
     fetchStats,
-    repliesMap,
-    fetchReplies,
+    deleteReview,
   } = useMediaReviews();
   const { user } = useSelector((state) => state.auth);
   const [selectedRating, setSelectedRating] = React.useState(null);
@@ -49,8 +46,8 @@ export default function MediaReviews({
   const [isspoiler, setIsSpoiler] = React.useState(false);
   const [revealedSpoilers, setRevealedSpoilers] = React.useState({});
   const [revealReply, setRevealReply] = React.useState(null);
-  const [isFetchingMore, setIsFetchingMore] = useState(false);
-  const reviewRef = useRef();
+  const [expanded, setExpanded] = useState({});
+  const [postError, setPostError] = useState("");
 
   const handleSelectRating = (id) => {
     if (selectedRating !== id) {
@@ -67,7 +64,8 @@ export default function MediaReviews({
   };
 
   const CreatingReview = async () => {
-    if (!selectedRating || !limit.trim()) return;
+    if (!selectedRating || !limit.trim() || creating) return;
+    setPostError("");
 
     try {
       const createdRes = await CreateReview({
@@ -83,7 +81,7 @@ export default function MediaReviews({
       }
 
       // Update the rating graph
-      await fetchStats(mediaID);
+      await fetchStats(mediaID, mediaType);
 
       setLimit("");
       setSelectedRating(null);
@@ -91,42 +89,30 @@ export default function MediaReviews({
       setWritingReview(false);
     } catch (error) {
       console.error("Error creating/updating review:", error);
+      setPostError(
+        error.response?.status === 401
+          ? "Log in to post a review."
+          : "Couldn’t post your review. Your text is still here.",
+      );
     }
   };
 
   useEffect(() => {
     if (mediaID) {
-      fetchReviews(mediaID, 1, sort, filter);
+      fetchReviews(mediaID, 1, sort, filter, mediaType);
     }
-  }, [mediaID, sort, filter]);
+  }, [mediaID, mediaType, sort, filter, fetchReviews]);
 
-  useEffect(() => {
-    if (!reviewRef.current) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (
-          entries[0].isIntersecting &&
-          currentPage < totalPages &&
-          !loading &&
-          !isFetchingMore
-        ) {
-          setIsFetchingMore(true);
-
-          fetchReviews(mediaID, currentPage + 1, sort, filter).finally(() =>
-            setIsFetchingMore(false),
-          );
-        }
-      },
-      { threshold: 1 },
-    );
-
-    observer.observe(reviewRef.current);
-
-    return () => observer.disconnect();
-  }, [reviewRef, currentPage, totalPages, loading, mediaID, sort, filter]);
-
-  if (error) return <p>Error loading reviews</p>;
+  const removeReview = async (reviewId) => {
+    if (!window.confirm("Delete your review?")) return;
+    try {
+      await deleteReview(reviewId);
+      fetchStats(mediaID, mediaType);
+    } catch (error) {
+      console.error("Delete review:", error);
+    }
+  };
+  const myId = user?._id || user?.id;
 
   return (
     <motion.div layout className="Review-container">
@@ -232,6 +218,7 @@ export default function MediaReviews({
               />
             </div>
             <div className="limit">{limit.length}/1000</div>
+            {postError && <p role="alert">{postError}</p>}
             <div className="posting">
               {limit.trim() !== "" && selectedRating && (
                 <div className="spoiler-button">
@@ -262,7 +249,19 @@ export default function MediaReviews({
             </p>
           </div>
         )}
-        {!loading && reviews.filter((r) => showSpoiler || !r.isSpoiler).length === 0 && (
+        {error && (
+          <div className="notfound">
+            <p>Couldn’t load reviews.</p>
+            <button
+              type="button"
+              className="more-reviews"
+              onClick={() => fetchReviews(mediaID, 1, sort, filter, mediaType)}
+            >
+              Retry
+            </button>
+          </div>
+        )}
+        {!error && !loading && reviews.filter((r) => showSpoiler || !r.isSpoiler).length === 0 && (
           <div className="notfound">
             <video
               src="/notreviews.mp4"
@@ -299,7 +298,7 @@ export default function MediaReviews({
                     <CircleUser size={24} />
                     <div className="user-date">
                       <div className="username">
-                        <h4>{review.User?.User_Name || user?.User_Name}</h4>
+                        <h4>{review.User?.User_Name || "Deleted user"}</h4>
                         <p>{review.isEdited && " (Edited)"}</p>
                       </div>
                       <p>{formatRelativeTime(review.updatedAt)}</p>
@@ -368,8 +367,19 @@ export default function MediaReviews({
                 >
                   <div className={`review-content${isBlurred ? " spoiler" : ""}`}>
                     <p>
-                      {review.comment.slice(0, 400)}
-                      {review.comment.length > 400 ? " ...more" : ""}
+                      {expanded[review._id] ? review.comment : review.comment.slice(0, 400)}
+                      {review.comment.length > 400 && (
+                        <button
+                          type="button"
+                          className="read-more"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setExpanded((prev) => ({ ...prev, [review._id]: !prev[review._id] }));
+                          }}
+                        >
+                          {expanded[review._id] ? " Show less" : "… Read more"}
+                        </button>
+                      )}
                     </p>
                   </div>
 
@@ -410,30 +420,28 @@ export default function MediaReviews({
 
                     <button
                       className="action-btn"
-                      onClick={() => {
-                        if (review.repliesCount >= 0) {
-                          if (revealReply === review._id) {
-                            setRevealReply(null);
-                          } else {
-                            setRevealReply(review._id);
-                            fetchReplies(review._id);
-                          }
-                        }
-                      }}
+                      onClick={() =>
+                        setRevealReply(revealReply === review._id ? null : review._id)
+                      }
                     >
                       <MessageCircle size={18} />
                       <span>{formatCompactNumber(review.repliesCount || 0)}</span>
                     </button>
                   </div>
-                  <div className="report">
-                    <Ellipsis size={18} />
-                  </div>
+                  {myId && String(review.User?._id) === String(myId) && (
+                    <button
+                      type="button"
+                      className="action-btn"
+                      onClick={() => removeReview(review._id)}
+                    >
+                      Delete
+                    </button>
+                  )}
                 </div>
 
                 {revealReply === review._id && (
                   <Reply
                     review={review}
-                    replies={repliesMap[review._id] || []}
                     closing={setRevealReply}
                   />
                 )}
@@ -441,7 +449,16 @@ export default function MediaReviews({
             );
           })}
       </div>
-      <div ref={reviewRef} style={{ height: "20px" }} />
+      {currentPage < totalPages && (
+        <button
+          type="button"
+          className="more-reviews"
+          disabled={loading}
+          onClick={() => fetchReviews(mediaID, currentPage + 1, sort, filter, mediaType)}
+        >
+          {loading ? "Loading…" : "Load more reviews"}
+        </button>
+      )}
     </motion.div>
   );
 }

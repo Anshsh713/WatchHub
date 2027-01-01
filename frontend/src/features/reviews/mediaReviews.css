@@ -494,3 +494,11 @@
     align-items: flex-end;
   }
 }
+
+.more-reviews {
+  display: block; margin: 16px auto; padding: 9px 22px;
+  border: 1px solid #3f3f46; border-radius: 999px;
+  background: transparent; color: #fff; cursor: pointer;
+}
+.more-reviews:disabled { opacity: 0.6; cursor: wait; }
+.read-more { padding: 0; border: 0; background: none; color: #a1a1aa; cursor: pointer; }

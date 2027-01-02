@@ -6,12 +6,36 @@ const {
   addWatchHubRatings,
 } = require("../../utils/watchHubRating");
 const { fetchFromTMDB } = require("../../services/tmdbService");
-const deleteUserReview = (userId, mediaType, mediaId) =>
-  MediaReview.deleteOne({
+// Series keep their reviews: status changes there are normal as episodes air.
+const isSeries = (item) => item.mediaType === "tv" || item.tmdbType === "tv";
+
+const deleteUserReview = async (userId, mediaType, mediaId) => {
+  const item = await Watchlist.findOne({
+    user: userId,
+    tmdbId: Number(mediaId),
+    mediaType,
+  }).select("mediaType tmdbType");
+  if (isSeries(item || { mediaType })) return;
+  await MediaReview.deleteOne({
     User: userId,
     MediaType: mediaType,
     MediaID: String(mediaId),
   });
+};
+
+// A finished show goes back to "watching" when a newer episode has aired.
+const reopenIfNewEpisode = async (item) => {
+  if (item?.status !== "completed" || !isSeries(item) || !item.watchedAt) return item;
+  try {
+    const show = await fetchFromTMDB(`/tv/${item.tmdbId}`);
+    const aired = show.last_episode_to_air?.air_date;
+    if (!aired || aired <= new Date(item.watchedAt).toISOString().slice(0, 10)) return item;
+    await Watchlist.updateOne({ _id: item._id }, { $set: { status: "watching" } });
+    return { ...item, status: "watching" };
+  } catch {
+    return item;
+  }
+};
 
 /*
 |--------------------------------------------------------------------------
@@ -185,11 +209,13 @@ exports.getWatchlistItem = async (req, res) => {
     const userId = req.user._id;
     const { mediaType, mediaId } = req.params;
 
-    const item = await Watchlist.findOne({
-      user: userId,
-      tmdbId: Number(mediaId),
-      mediaType,
-    }).lean();
+    const item = await reopenIfNewEpisode(
+      await Watchlist.findOne({
+        user: userId,
+        tmdbId: Number(mediaId),
+        mediaType,
+      }).lean(),
+    );
 
     res.json({
       success: true,
@@ -625,7 +651,7 @@ exports.clearWatchHistory = async (req, res) => {
       user: userId,
       $or: [{ watchedAt: { $ne: null } }, { status: "completed" }],
     })
-      .select("tmdbId mediaType")
+      .select("tmdbId mediaType tmdbType")
       .lean();
 
     await Watchlist.updateMany(
@@ -636,10 +662,11 @@ exports.clearWatchHistory = async (req, res) => {
       { $set: { watchedAt: null, status: "want_to_watch" } },
     );
 
-    if (historyItems.length > 0) {
+    const films = historyItems.filter((item) => !isSeries(item));
+    if (films.length > 0) {
       await MediaReview.deleteMany({
         User: userId,
-        $or: historyItems.map(({ tmdbId, mediaType }) => ({
+        $or: films.map(({ tmdbId, mediaType }) => ({
           MediaID: String(tmdbId),
           MediaType: mediaType,
         })),

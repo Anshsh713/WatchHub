@@ -24,6 +24,7 @@ import { getRatingConfig } from "../../utils/ratingConfig";
 import WatchHubRatingPill from "../../components/common/WatchHubRatingPill";
 import InterestedButton from "./interested-button/InterestedButton";
 import WatchOptions from "./WatchOptions";
+import EpisodeDrawer from "./EpisodeDrawer";
 import { formatDate } from "./formatDate";
 import {
   DetailsSkeleton,
@@ -154,6 +155,7 @@ export default function MediaDetail() {
   const [selectedArticle, setSelectedArticle] = useState(null);
   const { stats } = useMediaReviews();
   const [selectedSeason, setSelectedSeason] = useState(null);
+  const [episodeSeason, setEpisodeSeason] = useState(null);
   const [activeVideo, setActiveVideo] = useState(null);
   const [activePhoto, setActivePhoto] = useState(null);
   const [seasonRatings, setSeasonRatings] = useState({});
@@ -162,6 +164,7 @@ export default function MediaDetail() {
 
   useEffect(() => {
     setSelectedSeason(null);
+    setEpisodeSeason(null);
     setSeasonRatings({});
     setActiveVideo(null);
     setActivePhoto(null);
@@ -778,11 +781,21 @@ export default function MediaDetail() {
                       {isSeason
                         ? year && <span>{year}</span>
                         : year && <span>{year}</span>}
-                      <span className="related-content-type">
-                        {isSeason
-                          ? `${item.episode_count || 0} Episodes`
-                          : cardType}
-                      </span>
+                      {isSeason ? (
+                        <button
+                          type="button"
+                          className="season-episodes-btn"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setEpisodeSeason(item.season_number);
+                          }}
+                          onKeyDown={(event) => event.stopPropagation()}
+                        >
+                          {item.episode_count || 0} Episodes ›
+                        </button>
+                      ) : (
+                        <span className="related-content-type">{cardType}</span>
+                      )}
                       {isUpcoming && releaseDate && (
                         <span className="upcoming-exact-date">
                           {new Date(
@@ -804,6 +817,16 @@ export default function MediaDetail() {
           </div>
         </section>
         ))}
+
+      {episodeSeason !== null && (
+        <EpisodeDrawer
+          key={`${id}-${episodeSeason}`}
+          showId={id}
+          season={episodeSeason}
+          title={`${mediaDetails.name} · Season ${episodeSeason}`}
+          onClose={() => setEpisodeSeason(null)}
+        />
+      )}
 
       {/* Related News Section */}
       {relatedNews && relatedNews.length > 0 && (

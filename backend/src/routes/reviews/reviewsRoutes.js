@@ -13,6 +13,7 @@ const {
 } = require("../../controllers/reviews/reviewController");
 
 const { protect, optionalProtect } = require("../../middleware/protect");
+router.use("/episodes", require("./episodeRoutes"));
 router.post("/create", protect, createReview);
 router.get("/stats/:MediaID", getReviewsStats);
 router.get("/:MediaID", optionalProtect, getReviewsByMedia);
